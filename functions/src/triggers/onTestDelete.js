@@ -6,7 +6,7 @@ import { cleanupDeletedStudyMemberships } from '../shared/study/cleanupDeletedSt
 export const onTestDelete = functions.onTrigger({
   path: 'tests/{docId}',
   event: 'deleted',
-  opts: { retry: true },
+  opts: { retry: false },
   handler: async (event) => {
     const studyId = event.params?.docId
     if (!studyId || studyId.includes('/')) {
@@ -18,7 +18,11 @@ export const onTestDelete = functions.onTrigger({
     try {
       const study = event.data?.data()
       const answersDocId = study?.answersDocId
-      if (answersDocId !== undefined && answersDocId !== null && answersDocId !== '') {
+      if (
+        answersDocId !== undefined &&
+        answersDocId !== null &&
+        answersDocId !== ''
+      ) {
         if (
           typeof answersDocId !== 'string' ||
           answersDocId.includes('/') ||
