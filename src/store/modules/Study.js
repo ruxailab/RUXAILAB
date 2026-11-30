@@ -62,6 +62,11 @@ export default {
     SET_TESTS(state, payload) {
       state.tests = payload
     },
+    REMOVE_STUDY(state, studyId) {
+      state.tests = state.tests.filter((study) => study.id !== studyId)
+      state.publicTests = state.publicTests.filter((study) => study.id !== studyId)
+      if (state.Test?.id === studyId) state.Test = null
+    },
     SET_PUBLIC_TESTS(state, payload) {
       state.publicTests = payload
     },
@@ -168,13 +173,14 @@ export default {
     async deleteStudy({ commit }, payload) {
       commit('setLoading', true)
       try {
-        const res = await studyController.deleteStudy(payload)
-        commit('SET_TESTS', res)
+        await studyController.deleteStudy(payload)
+        commit('REMOVE_STUDY', payload.id)
       } catch (err) {
         commit('setError', {
           errorCode: 'studyError',
           message: err,
         })
+        throw err
       } finally {
         commit('setLoading', false)
       }
@@ -315,6 +321,21 @@ export default {
           message: err,
         })
 
+        throw err
+      } finally {
+        commit('setLoading', false)
+      }
+    },
+
+    async getStudyAdminDetails({ commit }, payload) {
+      commit('setLoading', true)
+      try {
+        return await studyController.getStudyAdminDetails(payload)
+      } catch (err) {
+        commit('setError', {
+          errorCode: 'studyDetailsError',
+          message: err,
+        })
         throw err
       } finally {
         commit('setLoading', false)

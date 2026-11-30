@@ -12,6 +12,9 @@ import { onTestDelete } from '../src/triggers/onTestDelete.js'
 const projectId = 'demo-ruxailab-delete-logging'
 
 beforeAll(() => {
+  if (!process.env.FIRESTORE_EMULATOR_HOST) {
+    throw new Error('These deletion tests require a Firestore emulator')
+  }
   if (!admin.apps.length) admin.initializeApp({ projectId })
 })
 
@@ -20,7 +23,24 @@ afterAll(async () => admin.app().delete())
 beforeEach(async () => {
   const db = admin.firestore()
   await db.recursiveDelete(db.collection('tests'))
-  await db.doc('tests/study-1').set({ testType: 'HEURISTIC' })
+  await db.doc('tests/study-1').set({
+    testType: 'HEURISTIC',
+    testAdmin: { userDocId: 'owner' },
+    cooperators: [
+      { userDocId: 'collaborator' },
+      { userDocId: 'owner' },
+      { userDocId: 'missing-user' },
+      { email: 'pending@example.test' },
+    ],
+    studyRoleMap: { owner: 0, member: 1 },
+  })
+  await Promise.all(['owner', 'collaborator', 'member'].map((uid) =>
+    db.doc(`users/${uid}`).set({
+      username: uid,
+      myTests: { 'study-1': { title: 'Deleted' }, keep: { title: 'Keep' } },
+      myAnswers: { 'study-1': { progress: 5 }, keep: { progress: 10 } },
+    }),
+  ))
   await Promise.all(
     ['studySessions', 'logs', 'logBatches', 'loggingMeta'].map((name) =>
       db.doc(`tests/study-1/${name}/child-1`).set({ retained: false }),
@@ -29,6 +49,25 @@ beforeEach(async () => {
 })
 
 describe('study deletion cleanup', () => {
+  it('removes only the deleted study references using trusted server writes', async () => {
+    const db = admin.firestore()
+    const ref = db.doc('tests/study-1')
+    const deletedSnapshot = await ref.get()
+    await ref.delete()
+
+    await onTestDelete.run({ params: { docId: 'study-1' }, data: deletedSnapshot })
+    await onTestDelete.run({ params: { docId: 'study-1' }, data: deletedSnapshot })
+
+    for (const uid of ['owner', 'collaborator', 'member']) {
+      expect((await db.doc(`users/${uid}`).get()).data()).toEqual({
+        username: uid,
+        myTests: { keep: { title: 'Keep' } },
+        myAnswers: { keep: { progress: 10 } },
+      })
+    }
+    expect((await db.doc('users/missing-user').get()).exists).toBe(false)
+  })
+
   it('recursively removes every logging collection after the parent is gone', async () => {
     const studyRef = admin.firestore().doc('tests/study-1')
     const deletedSnapshot = await studyRef.get()

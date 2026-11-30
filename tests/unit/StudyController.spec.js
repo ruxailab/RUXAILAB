@@ -3,6 +3,8 @@ import { createControllerSpies } from './helpers/testUtils'
 import { FirebaseFunctionsController } from '@/app/plugins/firebase/FirebaseFunctionsService'
 import { instantiateStudyByType } from '@/shared/constants/methodDefinitions'
 
+const mockRemoveTestFromUser = jest.fn()
+
 jest.mock('@/app/plugins/firebase/FirebaseFunctionsService', () => ({
   FirebaseFunctionsController: {
     callHttpsCallableFunction: jest.fn(),
@@ -37,7 +39,7 @@ jest.mock('@/shared/controllers/AnswerController', () => {
 
 jest.mock('@/features/auth/controllers/UserController', () => {
   return jest.fn().mockImplementation(() => ({
-    removeTestFromUser: jest.fn(),
+    removeTestFromUser: (...args) => mockRemoveTestFromUser(...args),
     update: jest.fn(),
     getById: jest.fn(),
   }))
@@ -67,6 +69,7 @@ jest.mock('@/shared/constants/methodDefinitions', () => ({
 describe('StudyController', () => {
   let studyController
   let spies
+  let extraSpies
   let mockAnswerController
   let mockUserController
 
@@ -95,9 +98,11 @@ describe('StudyController', () => {
 
     studyController = new StudyController()
     spies = createControllerSpies(studyController)
+    extraSpies = []
   })
 
   afterEach(() => {
+    extraSpies.forEach((spy) => spy.mockRestore())
     spies.restore()
   })
 
@@ -196,7 +201,42 @@ describe('StudyController', () => {
   })
 
   describe('deleteStudy', () => {
-    it('should delete study and remove collaborators', async () => {
+    it('deletes only the study and leaves cross-user cleanup to the server', async () => {
+      spies.readOne.mockResolvedValueOnce({
+        exists: () => true,
+        data: () => ({
+          testAdmin: { userDocId: 'current-owner' },
+          cooperators: [
+            { email: 'pending@example.com' },
+            { userDocId: 'collaborator' },
+            { userDocId: 'current-owner' },
+          ],
+        }),
+      })
+      spies.delete.mockResolvedValue()
+
+      await studyController.deleteStudy({
+        id: 'study-123', testAdmin: { userDocId: 'stale-owner' },
+      })
+
+      expect(mockRemoveTestFromUser).not.toHaveBeenCalled()
+      expect(spies.delete).toHaveBeenCalledWith('tests', 'study-123')
+    })
+
+    it('can delete an orphaned study without an owner', async () => {
+      spies.readOne.mockResolvedValueOnce({
+        exists: () => true,
+        data: () => ({ cooperators: [{ email: 'pending@example.com' }] }),
+      })
+      spies.delete.mockResolvedValue()
+
+      await studyController.deleteStudy({ id: 'orphaned-study' })
+
+      expect(mockRemoveTestFromUser).not.toHaveBeenCalled()
+      expect(spies.delete).toHaveBeenCalledWith('tests', 'orphaned-study')
+    })
+
+    it('should delete a study containing collaborators', async () => {
       const mockPayload = {
         id: 'study-123',
         testAdmin: { userDocId: 'admin-123' },
@@ -745,6 +785,70 @@ describe('StudyController', () => {
       spies.readAll.mockRejectedValue(mockError)
 
       await expect(studyController.getAllStudies()).rejects.toThrow(mockError)
+    })
+  })
+
+  describe('getStudyAdminDetails', () => {
+    it('returns invited participants and response-record count', async () => {
+      const readAllSpy = jest.spyOn(
+        Object.getPrototypeOf(Object.getPrototypeOf(studyController)),
+        'readAll',
+      )
+      extraSpies.push(readAllSpy)
+      readAllSpy.mockResolvedValue([
+        {
+          email: 'participant@example.com',
+          status: 'accepted',
+        },
+      ])
+      spies.readOne.mockResolvedValue({
+        exists: () => true,
+        data: () => ({
+          taskAnswers: {
+            participant1: { tasks: [] },
+            participant2: { tasks: [] },
+          },
+        }),
+      })
+
+      const details = await studyController.getStudyAdminDetails({
+        studyId: 'study-1',
+        answersDocId: 'answers-1',
+        testType: 'USER',
+      })
+
+      expect(details.participants).toHaveLength(1)
+      expect(details.answerDocumentExists).toBe(true)
+      expect(details.responseCount).toBe(2)
+    })
+
+    it('reports no answer document when a study has no linked answers', async () => {
+      const readAllSpy = jest.spyOn(
+        Object.getPrototypeOf(Object.getPrototypeOf(studyController)),
+        'readAll',
+      )
+      extraSpies.push(readAllSpy)
+      readAllSpy.mockResolvedValue([])
+      const querySpy = jest.spyOn(
+        Object.getPrototypeOf(Object.getPrototypeOf(studyController)),
+        'query',
+      )
+      extraSpies.push(querySpy)
+      querySpy.mockResolvedValue({ docs: [] })
+
+      const details = await studyController.getStudyAdminDetails({
+        studyId: 'study-without-answers',
+        testType: 'HEURISTIC',
+      })
+
+      expect(details.answerDocumentExists).toBe(false)
+      expect(details.responseCount).toBe(0)
+      expect(spies.readOne).not.toHaveBeenCalled()
+      expect(querySpy).toHaveBeenCalledWith('answers', {
+        field: 'studyId',
+        value: 'study-without-answers',
+        condition: '==',
+      })
     })
   })
 

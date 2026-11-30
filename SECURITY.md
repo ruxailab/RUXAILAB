@@ -37,6 +37,21 @@ We will review your report and respond as soon as possible. The timeline for fix
 
 We follow coordinated disclosure practices. Once a fix is released, we will publish a security advisory crediting the reporter (unless they prefer to remain anonymous).
 
+## Study membership writes
+
+Client updates to a user document are restricted to that account or a superadmin.
+Other study staff must use the authorized membership callables; they cannot
+directly change another user's `myTests` or `myAnswers`.
+
+Study deletion is authorized by Firestore Rules. After deletion, `onTestDelete`
+removes the deleted study's membership pointers from the owner, collaborators
+and role-map members using the Admin SDK, before recursively cleaning up nested
+documents. This cleanup is idempotent and retried on failure.
+
+Deploy the updated `onTestDelete` function first, then the client, then the
+restricted Firestore Rules. The protection takes effect only after the rules
+are deployed. Older clients must reload to use server-side deletion cleanup.
+
 ---
 
 _Last updated: February 2026_
