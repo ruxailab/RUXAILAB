@@ -1,14 +1,20 @@
 import { flushPromises, shallowMount } from '@vue/test-utils'
-import { reactive } from 'vue'
+import { reactive, watch } from 'vue'
 import { createI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { collection, collectionGroup, doc, getDocFromServer, getDocsFromServer, or, query, where } from 'firebase/firestore'
 import UserDetailView from '@/features/super/UserDetailView.vue'
 import en from '@/app/plugins/locales/en.json'
 import UserNotifications from '@/features/super/UserNotifications.vue'
+import ListComponent from '@/shared/components/tables/ListComponent.vue'
+import { getStudyStorageSize } from '@/shared/services/studyStorageService'
 
 jest.mock('vue-router', () => ({ useRoute: jest.fn(), useRouter: jest.fn() }))
+jest.mock('@/store', () => ({ getters: { loading: false, 'Language/lang': 'en' } }))
 jest.mock('@/app/plugins/firebase', () => ({ db: {} }))
+jest.mock('@/shared/services/studyStorageService', () => ({
+  getStudyStorageSize: jest.fn(),
+}))
 jest.mock('firebase/firestore', () => ({
   collection: jest.fn(),
   collectionGroup: jest.fn(),
@@ -28,7 +34,7 @@ const profile = {
   myAnswers: { history: {}, staff: {}, missingResult: { testTitle: 'Deleted result' } },
 }
 const studies = [
-  { id: 'owned', testTitle: 'Owned study', testType: 'HEURISTIC', testAdmin: { userDocId: 'user-1' } },
+  { id: 'owned', testTitle: 'Owned study', testType: 'HEURISTIC', testAdmin: { userDocId: 'user-1' }, creationDate: { toDate: () => new Date(2026, 10, 2, 12) } },
   {
     id: 'staff', testType: 'USER', subType: 'USER_MODERATED',
     cooperators: [{ email: 'USER@example.com', accepted: true }],
@@ -61,6 +67,7 @@ describe('Superadmin user detail page', () => {
     route = reactive({ query: {} })
     router = {
       replace: jest.fn(({ query }) => { route.query = query }),
+      push: jest.fn(),
     }
     useRoute.mockReturnValue(route)
     useRouter.mockReturnValue(router)
@@ -71,6 +78,7 @@ describe('Superadmin user detail page', () => {
     or.mockImplementation((...filters) => ({ or: filters }))
     query.mockImplementation((source, filter) => ({ source, filter }))
     getDocFromServer.mockResolvedValue(snapshot(profile))
+    getStudyStorageSize.mockResolvedValue(0)
     getDocsFromServer.mockImplementation(async (path) => {
       if (path === 'tests') return querySnapshot(studies)
       if (path?.source?.group === 'participants') return querySnapshot(participantRows)
@@ -88,16 +96,20 @@ describe('Superadmin user detail page', () => {
         renderStubDefaultSlot: true,
         stubs: {
           RawDataPanel: false,
+          ListComponent: false,
           VMain: true,
           VContainer: true,
           VBtn: {
             name: 'VBtn',
             props: ['to', 'disabled'],
             emits: ['click'],
-            template: '<button :disabled="disabled" @click="$emit(\'click\')"><slot /></button>',
+            template: '<button :disabled="disabled" @click="$emit(\'click\', $event)"><slot /></button>',
           },
           VChip: true,
-          VAlert: true,
+          VAlert: {
+            name: 'VAlert',
+            template: '<div><slot /><slot name="append" /></div>',
+          },
           VProgressLinear: true,
           VProgressCircular: true,
           VCard: true,
@@ -107,12 +119,20 @@ describe('Superadmin user detail page', () => {
           VTextField: true,
           VIcon: true,
           VDataTable: {
-            props: ['items', 'headers', 'search', 'loading'],
+            name: 'VDataTable',
+            props: ['items', 'headers', 'search', 'loading', 'sortBy'],
+            emits: ['update:currentItems', 'update:sortBy'],
+            setup(props, { emit }) {
+              watch(() => props.items, (items) => {
+                emit('update:currentItems', items.slice(0, 8).map((raw) => ({ raw })))
+              }, { immediate: true })
+            },
             template: `
               <div>
                 <div v-for="item in items" :key="item.id" :data-row="item.id">
-                  <slot name="item.testTitle" :item="item" />
-                  <slot name="item.actions" :item="item" />
+                  <template v-for="header in headers" :key="header.key">
+                    <slot :name="'item.' + header.key" :item="item">{{ item[header.key] }}</slot>
+                  </template>
                 </div>
               </div>`,
           },
@@ -158,6 +178,139 @@ describe('Superadmin user detail page', () => {
     })
     await selectTab('results')
     expect(listedStudies().map((study) => study.id)).not.toContain('unrelated')
+  })
+
+  it('uses the dashboard table with its date column and study storage cells', async () => {
+    mountView()
+    await flushPromises()
+
+    expect(wrapper.findComponent(ListComponent).props('type')).toBe('myTests')
+    const table = wrapper.findComponent({ name: 'VDataTable' })
+    expect(table.props('headers').map(({ key }) => key)).toEqual([
+      'type', 'name', 'tags', 'owner', 'participants', 'creationDate',
+      'storageSize', 'associations', 'actions',
+    ])
+    expect(wrapper.find('[data-row="owned"]').text()).toContain('November 2, 2026')
+    expect(getStudyStorageSize).toHaveBeenCalledWith('owned')
+    expect(getStudyStorageSize).not.toHaveBeenCalledWith('missingTest')
+    expect(wrapper.find('[data-row="owned"]').text()).toContain('0 B')
+    expect(wrapper.find('[data-row="missingTest"]').text()).toContain(en.superAdminDashboard.unavailableStudy)
+  })
+
+  it('loads sizes across every page and sorts by numeric bytes rather than formatted units', async () => {
+    const manyStudies = Array.from({ length: 12 }, (_, index) => ({
+      id: `study-${index}`,
+      testTitle: `Study ${index}`,
+      testType: 'HEURISTIC',
+      testAdmin: { userDocId: 'user-1' },
+    }))
+    const sizes = {
+      'study-0': 0,
+      'study-1': 1024 ** 3,
+      'study-2': 900 * 1024 ** 2,
+      'study-10': 2 * 1024 ** 3,
+    }
+    getDocFromServer.mockResolvedValue(snapshot({ ...profile, myTests: {}, myAnswers: {} }))
+    getDocsFromServer.mockImplementation(async (path) => querySnapshot(path === 'tests' ? manyStudies : []))
+    getStudyStorageSize.mockImplementation(async (id) => {
+      if (id === 'study-11') throw new Error('storage/unauthorized')
+      return sizes[id] ?? 1024
+    })
+    mountView()
+    await flushPromises()
+    expect(getStudyStorageSize).toHaveBeenCalledTimes(8)
+    expect(getStudyStorageSize).not.toHaveBeenCalledWith('study-10')
+
+    const table = wrapper.findComponent({ name: 'VDataTable' })
+    table.vm.$emit('update:sortBy', [{ key: 'storageSize', order: 'desc' }])
+    await flushPromises()
+    expect(getStudyStorageSize).toHaveBeenCalledTimes(12)
+    expect(table.props('loading')).toBe(false)
+    const header = table.props('headers').find(({ key }) => key === 'storageSize')
+    expect(header.sortable).toBe(true)
+    expect(header.value(manyStudies[10])).toBe(2 * 1024 ** 3)
+    const descending = [...listedStudies()].sort((a, b) => header.sortRaw(b, a))
+    expect(descending.slice(0, 3).map(({ id }) => id)).toEqual([
+      'study-10', 'study-1', 'study-2',
+    ])
+    expect(descending.at(-1).id).toBe('study-11')
+    table.vm.$emit('update:sortBy', [{ key: 'storageSize', order: 'asc' }])
+    await flushPromises()
+    const ascending = [...listedStudies()].sort(header.sortRaw)
+    expect(ascending[0].id).toBe('study-0')
+    expect(ascending.at(-2).id).toBe('study-10')
+    expect(ascending.at(-1).id).toBe('study-11')
+    expect(getStudyStorageSize).toHaveBeenCalledTimes(12)
+  })
+
+  it('surfaces storage read errors and allows retrying without reporting a false zero', async () => {
+    getStudyStorageSize.mockImplementation(async (id) => {
+      if (id === 'owned') throw new Error('storage/unauthorized')
+      return 0
+    })
+    mountView()
+    await flushPromises()
+    const row = wrapper.find('[data-row="owned"]')
+    expect(row.text()).toContain(en.storage.unknownSize)
+    expect(row.text()).not.toContain('0 B')
+    expect(row.find('.text-error').attributes('title')).toBe('storage/unauthorized')
+    getStudyStorageSize.mockResolvedValue(1024)
+    await row.find(`[aria-label="${en.superAdminDashboard.refresh}"]`).trigger('click')
+    await flushPromises()
+    expect(row.text()).toContain('1 KB')
+    expect(row.find('.text-error').exists()).toBe(false)
+  })
+
+  it('ignores a previous user storage response after changing the selected user', async () => {
+    let resolveOld
+    getStudyStorageSize
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveOld = resolve }))
+      .mockResolvedValue(2048)
+    mountView()
+    await flushPromises()
+    getDocFromServer.mockResolvedValue(snapshot({
+      username: 'Another user', myTests: { owned: {} },
+    }))
+    await wrapper.setProps({ userId: 'user-2' })
+    await flushPromises()
+    expect(wrapper.find('[data-row="owned"]').text()).toContain('2 KB')
+    resolveOld(1024 ** 3)
+    await flushPromises()
+    expect(wrapper.find('[data-row="owned"]').text()).toContain('2 KB')
+  })
+
+  it('keeps title and method search working and tolerates clearing it', async () => {
+    mountView()
+    await flushPromises()
+    const field = wrapper.findComponent({ name: 'VTextField' })
+
+    field.vm.$emit('update:modelValue', ' owned STUDY ')
+    await flushPromises()
+    expect(listedStudies().map(({ id }) => id)).toEqual(['owned'])
+    field.vm.$emit('update:modelValue', 'moderated')
+    await flushPromises()
+    expect(listedStudies().map(({ id }) => id)).toEqual(['staff'])
+    field.vm.$emit('update:modelValue', null)
+    await flushPromises()
+    expect(listedStudies()).toHaveLength(4)
+  })
+
+  it('opens the appropriate study view from shared table row clicks', async () => {
+    mountView()
+    await flushPromises()
+    const list = wrapper.findComponent(ListComponent)
+    list.vm.$emit('clicked', listedStudies().find(({ id }) => id === 'owned'))
+    expect(router.push).toHaveBeenLastCalledWith({
+      name: 'HeuristicManagerView', params: { id: 'owned' },
+    })
+    router.push.mockClear()
+    list.vm.$emit('clicked', listedStudies().find(({ id }) => id === 'missingTest'))
+    expect(router.push).not.toHaveBeenCalled()
+    await selectTab('results')
+    list.vm.$emit('clicked', listedStudies().find(({ id }) => id === 'history'))
+    expect(router.push).toHaveBeenLastCalledWith({
+      name: 'HeuristicAnswerView', params: { id: 'history' },
+    })
   })
 
   it('classifies participant-only roles as results without treating accepted cooperators as participants', async () => {
@@ -255,6 +408,14 @@ describe('Superadmin user detail page', () => {
 
     expect(wrapper.text()).toContain(en.superAdminDashboard.userDetailsError)
     expect(wrapper.text()).toContain('permission-denied')
+    getDocsFromServer.mockImplementation(async (path) => querySnapshot(
+      path === 'tests' ? studies : participantRows,
+    ))
+    await wrapper.findComponent({ name: 'VAlert' }).find('button').trigger('click')
+    await flushPromises()
+    expect(wrapper.findComponent({ name: 'VAlert' }).exists()).toBe(false)
+    await selectTab('results')
+    expect(listedStudies().map(({ id }) => id)).toContain('accepted')
   })
 
   it('clears the previous user and ignores their delayed response on a route change', async () => {

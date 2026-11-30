@@ -162,8 +162,7 @@
               </div>
               <v-data-table
                 :headers="usersHeaders"
-                :items="formattedUsers"
-                :search="search"
+                :items="filteredUsers"
                 :loading="refreshing || loading"
                 :items-per-page="8"
                 :items-per-page-options="[8, 15, 30]"
@@ -608,6 +607,7 @@ import { useStore } from 'vuex'
 import { useRouter } from 'vue-router'
 import Snackbar from '@/shared/components/Snackbar'
 import { useI18n } from 'vue-i18n'
+import { matchesSearch } from '@/shared/utils/searchUtils'
 import RawDataPanel from './RawDataPanel.vue'
 import DeleteStudyButton from './DeleteStudyButton.vue'
 import {
@@ -801,7 +801,9 @@ const studyStatusFilterItems = computed(() => {
 })
 
 const filteredStudies = computed(() => {
-  const searchTerm = search.value.trim().toLocaleLowerCase(locale.value)
+  const searchTerm = String(search.value || '')
+    .trim()
+    .toLocaleLowerCase(locale.value)
 
   return tests.value
     .filter((study) => {
@@ -898,6 +900,14 @@ const formattedUsers = computed(() =>
     mediaSize: formatMediaSize(Number(user.storageUsageMB) || 0),
     username: user.username || t('superAdminDashboard.unnamedUser'),
   })),
+)
+
+const filteredUsers = computed(() =>
+  formattedUsers.value.filter(
+    (user) =>
+      matchesSearch(user.username, search.value) ||
+      matchesSearch(user.email, search.value),
+  ),
 )
 
 const usersHeaders = computed(() => [

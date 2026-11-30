@@ -13,7 +13,14 @@ import {
   setDoc,
   updateDoc,
 } from 'firebase/firestore'
-import { deleteObject, getBytes, ref, uploadBytes } from 'firebase/storage'
+import {
+  deleteObject,
+  getBytes,
+  getMetadata,
+  listAll,
+  ref,
+  uploadBytes,
+} from 'firebase/storage'
 
 const projectId = 'demo-ruxailab-rbac'
 let testEnv
@@ -457,6 +464,28 @@ describe('Firestore study RBAC', () => {
 })
 
 describe('Storage study RBAC', () => {
+  it('lists study storage for superadmins so study sizes can include nested files', async () => {
+    await testEnv.withSecurityRulesDisabled(async (adminContext) => {
+      await setDoc(doc(adminContext.firestore(), 'users/superadmin'), {
+        accessLevel: 0,
+      })
+    })
+    await uploadBytes(
+      ref(context('admin').storage(), 'tests/study-1/admin/nested/file.txt'),
+      new Uint8Array([1, 2, 3]),
+    )
+    const storage = context('superadmin').storage()
+    const root = await assertSucceeds(listAll(ref(storage, 'tests/study-1')))
+    expect(root.prefixes.map((prefix) => prefix.fullPath)).toEqual([
+      'tests/study-1/admin',
+    ])
+    const folder = await listAll(root.prefixes[0])
+    const nested = await listAll(folder.prefixes[0])
+    expect((await getMetadata(nested.items[0])).size).toBe(3)
+    await assertFails(listAll(ref(context('stranger').storage(), 'tests/study-1')))
+    await assertFails(listAll(ref(context('manager').storage(), 'tests/study-1')))
+  })
+
   it('allows Admin storage operations and rejects Manager operations', async () => {
     const adminFile = ref(
       context('admin').storage(),

@@ -122,6 +122,8 @@ export function useDataTableConfig(type, t, options = {}) {
       value: (item) => getSortableCreationDate(item, currentType),
     })
 
+    baseHeaders.push(...(unref(options.additionalHeaders) || []))
+
     if (unref(options.showActions)) {
       baseHeaders.push({
         title: '',

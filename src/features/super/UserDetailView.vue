@@ -29,6 +29,16 @@
 
       <v-alert v-if="error" type="error" variant="tonal" class="mb-5">
         {{ error }}
+        <template #append>
+          <v-btn
+            variant="text"
+            :loading="loading"
+            :disabled="loading"
+            @click="loadUser"
+          >
+            {{ $t('superAdminDashboard.refresh') }}
+          </v-btn>
+        </template>
       </v-alert>
       <v-progress-linear
         v-if="loading"
@@ -87,15 +97,20 @@
               clearable
             />
           </div>
-          <v-data-table
-            :headers="headers"
-            :items="visibleStudies"
-            :search="search"
-            :loading="loading"
+          <ListComponent
+            v-model:sort-by="studySortBy"
+            type="myTests"
+            :items="filteredStudies"
+            :additional-headers="additionalHeaders"
+            :is-filtered="Boolean(search)"
+            show-actions
+            :loading="loading || sortingStorage"
             :items-per-page="8"
             class="user-studies-table"
+            @clicked="openStudy"
+            @update:current-items="loadVisibleStorageSizes"
           >
-            <template #[`item.testTitle`]="{ item }">
+            <template #[`item.name`]="{ item }">
               <div class="study-title">
                 <v-icon
                   :icon="
@@ -112,9 +127,34 @@
                 </div>
               </div>
             </template>
-            <template #[`item.method`]="{ item }">{{
-              methodLabel(item)
-            }}</template>
+            <template #[`item.storageSize`]="{ item }">
+              <span v-if="item.unavailable">—</span>
+              <v-progress-circular
+                v-else-if="storageStates[item.id]?.loading"
+                indeterminate
+                size="16"
+                width="2"
+                :aria-label="$t('superAdminDashboard.storage')"
+              />
+              <span
+                v-else-if="storageStates[item.id]?.error"
+                class="text-error"
+                :title="storageStates[item.id].error"
+              >
+                {{ $t('storage.unknownSize') }}
+                <v-btn
+                  icon="mdi-refresh"
+                  variant="text"
+                  size="x-small"
+                  :aria-label="$t('superAdminDashboard.refresh')"
+                  @click.stop="loadStorageSize(item, true)"
+                />
+              </span>
+              <span v-else-if="storageStates[item.id]?.bytes != null">
+                {{ formatBytes(storageStates[item.id].bytes) }}
+              </span>
+              <span v-else>—</span>
+            </template>
             <template #[`item.associations`]="{ item }">
               <v-chip
                 v-for="association in item.associations"
@@ -142,7 +182,7 @@
                   size="small"
                   variant="text"
                   :aria-label="$t('superAdminDashboard.viewRawData')"
-                  @click="showStudyRawData(item)"
+                  @click.stop="showStudyRawData(item)"
                 />
                 <v-btn
                   v-if="tab === 'results'"
@@ -152,6 +192,7 @@
                   :disabled="item.unavailable || !resultsRoute(item)"
                   :to="item.unavailable ? undefined : resultsRoute(item)"
                   :aria-label="$t('superAdminDashboard.viewResults')"
+                  @click.stop
                 />
                 <v-btn
                   v-else
@@ -161,6 +202,7 @@
                   :disabled="item.unavailable || !managerRoute(item)"
                   :to="item.unavailable ? undefined : managerRoute(item)"
                   :aria-label="$t('superAdminDashboard.openStudy')"
+                  @click.stop
                 />
                 <DeleteStudyButton
                   :study="item"
@@ -175,7 +217,7 @@
             <template #no-results>{{
               $t('superAdminDashboard.noResults')
             }}</template>
-          </v-data-table>
+          </ListComponent>
         </section>
       </v-card>
     </v-container>
@@ -203,6 +245,10 @@ import {
   normalizeStudyType,
 } from '@/shared/constants/methodDefinitions'
 import { STUDY_ROLE } from '@/shared/utils/studyAccessPolicy'
+import { matchesSearch } from '@/shared/utils/searchUtils'
+import { formatBytes } from '@/shared/utils/formatUtils'
+import { getStudyStorageSize } from '@/shared/services/studyStorageService'
+import ListComponent from '@/shared/components/tables/ListComponent.vue'
 import RawDataPanel from './RawDataPanel.vue'
 import UserNotifications from './UserNotifications.vue'
 import DeleteStudyButton from './DeleteStudyButton.vue'
@@ -218,6 +264,11 @@ const loading = ref(false)
 const error = ref('')
 const search = ref('')
 const rawStudyPath = ref('')
+const studySortBy = ref([{ key: 'creationDate', order: 'desc' }])
+const storageStates = ref({})
+const storageRequests = new Map()
+const sortingStorage = ref(false)
+let storageSortRequest = 0
 let requestId = 0
 
 const tab = computed({
@@ -360,9 +411,31 @@ const visibleStudies = computed(() => {
   if (tab.value === 'invitations') return invitationStudies.value
   return testStudies.value
 })
-const headers = computed(() => [
-  { title: t('common.title'), key: 'testTitle' },
-  { title: t('superAdminDashboard.method'), key: 'method', value: methodLabel },
+const filteredStudies = computed(() =>
+  visibleStudies.value.filter((study) =>
+    matchesSearch(
+      [
+        study.testTitle,
+        study.id,
+        study.testAdmin?.email,
+        study.testAuthorEmail,
+        methodLabel(study),
+      ]
+        .filter(Boolean)
+        .join(' '),
+      search.value,
+    ),
+  ),
+)
+const additionalHeaders = computed(() => [
+  {
+    title: t('superAdminDashboard.storage'),
+    key: 'storageSize',
+    sortable: true,
+    align: 'end',
+    value: (item) => storageStates.value[item.id]?.bytes,
+    sortRaw: compareStorageSizes,
+  },
   tab.value === 'invitations'
     ? {
         title: t('superAdminDashboard.studyStatusLabel'),
@@ -374,8 +447,67 @@ const headers = computed(() => [
         key: 'associations',
         sortable: false,
       },
-  { title: t('titles.actions'), key: 'actions', sortable: false },
 ])
+
+function compareStorageSizes(a, b) {
+  const sizeA = storageStates.value[a.id]?.bytes
+  const sizeB = storageStates.value[b.id]?.bytes
+  if (sizeA == null || sizeB == null) {
+    if (sizeA == null && sizeB == null) return 0
+    // Vuetify reverses the arguments for descending sorts; keep unknown sizes last.
+    const direction =
+      studySortBy.value.find(({ key }) => key === 'storageSize')?.order ===
+      'desc'
+        ? -1
+        : 1
+    return sizeA == null ? direction : -direction
+  }
+  return sizeA - sizeB
+}
+
+function loadStorageSize(study, retry = false) {
+  if (study.unavailable) return Promise.resolve()
+  if (storageRequests.has(study.id)) return storageRequests.get(study.id)
+  const state = storageStates.value[study.id]
+  if (!retry && (state?.bytes != null || state?.error)) return Promise.resolve()
+
+  const request = requestId
+  storageStates.value[study.id] = { loading: true, bytes: null, error: '' }
+  const promise = getStudyStorageSize(study.id)
+    .then((bytes) => {
+      if (request === requestId) {
+        storageStates.value[study.id] = { loading: false, bytes, error: '' }
+      }
+    })
+    .catch((err) => {
+      if (request === requestId) {
+        storageStates.value[study.id] = {
+          loading: false,
+          bytes: null,
+          error: err?.message || String(err),
+        }
+      }
+    })
+    .finally(() => {
+      if (request === requestId) storageRequests.delete(study.id)
+    })
+  storageRequests.set(study.id, promise)
+  return promise
+}
+
+async function loadStorageSizes(items) {
+  const request = requestId
+  for (let index = 0; index < items.length; index += 4) {
+    if (request !== requestId) return
+    await Promise.all(
+      items.slice(index, index + 4).map((item) => loadStorageSize(item)),
+    )
+  }
+}
+
+function loadVisibleStorageSizes(items) {
+  loadStorageSizes(items.map((item) => item.raw))
+}
 
 function methodLabel(study) {
   const definition = getMethodDefinition(study.testType, study.subType)
@@ -405,6 +537,13 @@ function resultsRoute(study) {
   return name ? { name, params: { id: study.id } } : undefined
 }
 
+function openStudy(study) {
+  if (study.unavailable) return
+  const destination =
+    tab.value === 'results' ? resultsRoute(study) : managerRoute(study)
+  if (destination) router.push(destination)
+}
+
 function showStudyRawData(study) {
   rawStudyPath.value = `tests/${study.id}`
   tab.value = 'raw'
@@ -417,6 +556,8 @@ async function loadUser() {
   studies.value = []
   participantRecords.value = {}
   rawStudyPath.value = ''
+  storageStates.value = {}
+  storageRequests.clear()
   error.value = ''
   loading.value = true
   try {
@@ -472,8 +613,16 @@ watch(() => props.userId, loadUser, { immediate: true })
 watch(tab, () => {
   search.value = ''
 })
+watch([studySortBy, filteredStudies], async ([sort, items]) => {
+  const request = ++storageSortRequest
+  sortingStorage.value = sort.some(({ key }) => key === 'storageSize')
+  if (!sortingStorage.value) return
+  await loadStorageSizes(items)
+  if (request === storageSortRequest) sortingStorage.value = false
+})
 onBeforeUnmount(() => {
   requestId += 1
+  storageSortRequest += 1
 })
 </script>
 

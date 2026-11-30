@@ -67,7 +67,12 @@ const mountView = (users) => {
         VSpacer: true,
         VTab: true,
         VTabs: true,
-        VTextField: true,
+        VTextField: {
+          name: 'VTextField',
+          props: ['modelValue'],
+          emits: ['update:modelValue'],
+          template: '<input :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
+        },
         VWindow: true,
         VWindowItem: true,
         VDataTable: {
@@ -94,6 +99,42 @@ const mountView = (users) => {
 }
 
 describe('SuperAdminView tables', () => {
+  it.each([
+    'qa.member+tag@example.test',
+    '  QA.MEMBER+TAG@EXAMPLE.TEST  ',
+    'member+tag@',
+  ])('finds a user by email even when their displayed name is different: %s', async (search) => {
+    const wrapper = mountView([
+      { id: 'matching', username: 'Research account', email: 'qa.member+tag@example.test' },
+      { id: 'other', username: 'Another account', email: 'other@another.test' },
+      { id: 'no-email', username: 'No email' },
+    ])
+    await wrapper.findAllComponents({ name: 'VTextField' })[0].vm.$emit('update:modelValue', search)
+
+    expect(wrapper.find('[data-row="matching"]').exists()).toBe(true)
+    expect(wrapper.find('[data-row="other"]').exists()).toBe(false)
+    expect(wrapper.find('[data-row="no-email"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('still searches by name and restores all users when the search is cleared', async () => {
+    const wrapper = mountView([
+      { id: 'matching', username: 'Research account', email: 'member@example.test' },
+      { id: 'other', username: 'Another account' },
+    ])
+    const input = wrapper.findAllComponents({ name: 'VTextField' })[0]
+    input.vm.$emit('update:modelValue', 'RESEARCH')
+    await flushPromises()
+    expect(wrapper.find('[data-row="matching"]').exists()).toBe(true)
+    expect(wrapper.find('[data-row="other"]').exists()).toBe(false)
+
+    input.vm.$emit('update:modelValue', null)
+    await flushPromises()
+    expect(wrapper.find('[data-row="matching"]').exists()).toBe(true)
+    expect(wrapper.find('[data-row="other"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
   it('ignores a stale study detail result without clearing the current loading state', async () => {
     const wrapper = mountView()
     const store = useStore.mock.results[useStore.mock.results.length - 1].value
