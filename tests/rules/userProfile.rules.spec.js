@@ -5,7 +5,7 @@ import {
   assertSucceeds,
   initializeTestEnvironment,
 } from '@firebase/rules-unit-testing'
-import { deleteDoc, deleteField, doc, setDoc, updateDoc } from 'firebase/firestore'
+import { deleteDoc, deleteField, doc, getDoc, setDoc, updateDoc } from 'firebase/firestore'
 
 const projectId = 'demo-ruxailab-user-profile'
 let testEnv
@@ -47,6 +47,26 @@ beforeEach(async () => {
       setDoc(doc(db, 'users/superadmin'), {
         accessLevel: 0,
         email: 'super@example.com',
+      }),
+      setDoc(doc(db, 'users/staff'), { accessLevel: 1 }),
+      setDoc(doc(db, 'users/member'), { accessLevel: 1 }),
+      setDoc(doc(db, 'users/collaborator'), {
+        accessLevel: 1,
+        username: 'Unchanged',
+        storageUsageMB: 12,
+        myTests: { 'study-1': { role: 1 }, 'study-2': { role: 1 } },
+        myAnswers: {
+          'study-1': { accessLevel: 1, progress: 50 },
+          'study-2': { progress: 25 },
+        },
+      }),
+      setDoc(doc(db, 'tests/study-1'), {
+        testAdmin: { userDocId: 'owner' },
+        studyRoleMap: { staff: 0, member: 1, collaborator: 1 },
+      }),
+      setDoc(doc(db, 'tests/study-2'), {
+        testAdmin: { userDocId: 'stranger' },
+        studyRoleMap: {},
       }),
     ])
   })
@@ -132,20 +152,66 @@ describe('users/{userId} profile ownership', () => {
     }))
   })
 
-  it('requires server-side cleanup even for authorized study administrators', async () => {
-    await testEnv.withSecurityRulesDisabled(async (ctx) => {
-      await setDoc(doc(ctx.firestore(), 'users/staff'), { accessLevel: 1 })
-      await setDoc(doc(ctx.firestore(), 'tests/study-1'), {
-        testAdmin: { userDocId: 'owner' },
-        studyRoleMap: { staff: 0 },
-      })
-    })
+  it('requires a scoped marker for direct study administrator reference writes', async () => {
     const staffDb = context('staff').firestore()
     await assertFails(updateDoc(doc(staffDb, 'users/owner'), {
       'myTests.study-1': deleteField(),
       'myAnswers.study-1': deleteField(),
     }))
     await assertSucceeds(deleteDoc(doc(staffDb, 'tests/study-1')))
+  })
+
+  it.each(['owner', 'staff'])('allows %s to update and remove only the administered study references', async (uid) => {
+    const ref = doc(context(uid).firestore(), 'users/collaborator')
+    await assertSucceeds(updateDoc(ref, {
+      studyMembershipUpdateId: 'study-1',
+      'myAnswers.study-1': { accessLevel: 2, progress: 50 },
+    }))
+    await assertSucceeds(updateDoc(ref, {
+      studyMembershipUpdateId: 'study-1',
+      'myAnswers.study-1': deleteField(),
+    }))
+
+    // UserController.removeTestFromUser sends a fresh full document update.
+    const remaining = (await getDoc(ref)).data()
+    delete remaining.myTests['study-1']
+    await assertSucceeds(updateDoc(ref, remaining))
+    expect((await getDoc(ref)).data()).toEqual({
+      accessLevel: 1,
+      username: 'Unchanged',
+      storageUsageMB: 12,
+      studyMembershipUpdateId: 'study-1',
+      myTests: { 'study-2': { role: 1 } },
+      myAnswers: { 'study-2': { progress: 25 } },
+    })
+  })
+
+  it.each(['stranger', 'member'])('denies scoped cross-user writes by non-administrator %s', async (uid) => {
+    await assertFails(updateDoc(doc(context(uid).firestore(), 'users/collaborator'), {
+      studyMembershipUpdateId: 'study-1',
+      'myAnswers.study-1': deleteField(),
+    }))
+  })
+
+  it('denies changes to other studies or profile fields even with an authorized marker', async () => {
+    const ref = doc(context('staff').firestore(), 'users/collaborator')
+    for (const patch of [
+      { studyMembershipUpdateId: 'study-2', 'myAnswers.study-2': deleteField() },
+      { studyMembershipUpdateId: 'study-1', 'myAnswers.study-2': deleteField() },
+      { studyMembershipUpdateId: 'study-1', myTests: {}, myAnswers: {} },
+      { studyMembershipUpdateId: 'study-1', 'myAnswers.study-1': deleteField(), username: 'Changed' },
+      { studyMembershipUpdateId: 'missing-study', 'myAnswers.study-1': deleteField() },
+      { studyMembershipUpdateId: 'nested/path', 'myAnswers.study-1': deleteField() },
+    ]) {
+      await assertFails(updateDoc(ref, patch))
+    }
+  })
+
+  it('does not let an administrator add references to an unrelated account', async () => {
+    await assertFails(updateDoc(doc(context('staff').firestore(), 'users/stranger'), {
+      studyMembershipUpdateId: 'study-1',
+      'myTests.study-1': { role: 1 },
+    }))
   })
 
   it('keeps the platform access level immutable for ordinary users', async () => {

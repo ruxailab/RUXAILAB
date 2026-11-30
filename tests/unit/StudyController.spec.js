@@ -201,39 +201,40 @@ describe('StudyController', () => {
   })
 
   describe('deleteStudy', () => {
-    it('deletes only the study and leaves cross-user cleanup to the server', async () => {
+    it('cleans up collaborators and the owner before deleting the study', async () => {
       spies.readOne.mockResolvedValueOnce({
         exists: () => true,
         data: () => ({
-          testAdmin: { userDocId: 'current-owner' },
           cooperators: [
-            { email: 'pending@example.com' },
             { userDocId: 'collaborator' },
-            { userDocId: 'current-owner' },
           ],
         }),
       })
       spies.delete.mockResolvedValue()
 
       await studyController.deleteStudy({
-        id: 'study-123', testAdmin: { userDocId: 'stale-owner' },
+        id: 'study-123', testAdmin: { userDocId: 'owner' },
       })
 
-      expect(mockRemoveTestFromUser).not.toHaveBeenCalled()
+      expect(mockRemoveTestFromUser).toHaveBeenNthCalledWith(1, 'collaborator', 'study-123')
+      expect(mockRemoveTestFromUser).toHaveBeenNthCalledWith(2, 'owner', 'study-123')
+      expect(mockRemoveTestFromUser.mock.invocationCallOrder[1])
+        .toBeLessThan(spies.delete.mock.invocationCallOrder[0])
       expect(spies.delete).toHaveBeenCalledWith('tests', 'study-123')
     })
 
-    it('can delete an orphaned study without an owner', async () => {
+    it('does not delete the study if membership cleanup fails', async () => {
       spies.readOne.mockResolvedValueOnce({
         exists: () => true,
-        data: () => ({ cooperators: [{ email: 'pending@example.com' }] }),
+        data: () => ({ cooperators: [] }),
       })
-      spies.delete.mockResolvedValue()
+      mockRemoveTestFromUser.mockRejectedValueOnce(new Error('Cleanup failed'))
 
-      await studyController.deleteStudy({ id: 'orphaned-study' })
+      await expect(studyController.deleteStudy({
+        id: 'study-123', testAdmin: { userDocId: 'owner' },
+      })).rejects.toThrow('Cleanup failed')
 
-      expect(mockRemoveTestFromUser).not.toHaveBeenCalled()
-      expect(spies.delete).toHaveBeenCalledWith('tests', 'orphaned-study')
+      expect(spies.delete).not.toHaveBeenCalled()
     })
 
     it('should delete a study containing collaborators', async () => {

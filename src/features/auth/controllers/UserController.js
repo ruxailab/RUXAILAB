@@ -168,7 +168,10 @@ export default class UserController extends Controller {
         delete userData.myAnswers[testIdToRemove]
       }
 
-      await super.update('users', userId, userData)
+      await super.update('users', userId, {
+        ...userData,
+        studyMembershipUpdateId: testIdToRemove,
+      })
     } catch (error) {
       throw error
     }

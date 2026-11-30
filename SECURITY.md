@@ -40,8 +40,13 @@ We follow coordinated disclosure practices. Once a fix is released, we will publ
 ## Study membership writes
 
 Client updates to a user document are restricted to that account or a superadmin.
-Other study staff must use the authorized membership callables; they cannot
-directly change another user's `myTests` or `myAnswers`.
+For compatibility with existing study administration, a study owner or role-0
+administrator can also update another member's references for that study only.
+These writes include `studyMembershipUpdateId`; rules verify the administrator's
+role against the actual study and restrict all changes to that study's entries
+in `myTests`/`myAnswers` and the marker. Profile fields and other studies cannot
+be changed through this exception. The marker itself grants no permissions.
+Other study staff must use the authorized membership callables.
 
 Study deletion is authorized by Firestore Rules. After deletion, `onTestDelete`
 recursively deletes the top-level `answers/{answersDocId}` document referenced by
@@ -51,9 +56,11 @@ role-map members using the Admin SDK, before recursively cleaning up nested
 study documents. Studies without an answer reference still receive the other
 cleanup steps. This cleanup is idempotent and retried on failure.
 
-Deploy the updated `onTestDelete` function first, then the client, then the
-restricted Firestore Rules. The protection takes effect only after the rules
-are deployed. Older clients must reload to use server-side deletion cleanup.
+The existing client-side deletion cleanup is retained, with idempotent cleanup
+in the trigger as a safety net. Deploy the updated `onTestDelete` function first,
+then the client that includes the membership marker, then the restricted
+Firestore Rules. The protection takes effect only after the rules are deployed.
+Older clients must reload to send the scoped membership marker.
 
 ---
 

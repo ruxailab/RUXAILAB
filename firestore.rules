@@ -71,6 +71,31 @@ service cloud.firestore {
       return isAdmin(study);
     }
 
+    function canManageStudyReferences(studyId, userId) {
+      let study = get(/databases/$(database)/documents/tests/$(studyId)).data;
+      return isAdmin(study) && (
+        study.testAdmin.userDocId == userId ||
+        userId in study.get('studyRoleMap', {}) ||
+        studyId in resource.data.get('myTests', {}) ||
+        studyId in resource.data.get('myAnswers', {})
+      );
+    }
+
+    function onlyAdminStudyMembershipChanged(userId) {
+      let studyId = request.resource.data.get('studyMembershipUpdateId', '');
+      let oldTests = resource.data.get('myTests', {});
+      let newTests = request.resource.data.get('myTests', {});
+      let oldAnswers = resource.data.get('myAnswers', {});
+      let newAnswers = request.resource.data.get('myAnswers', {});
+      return signedIn() && studyId is string &&
+        studyId.size() > 0 && !studyId.matches('.*[/].*') &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['myTests', 'myAnswers', 'studyMembershipUpdateId']) &&
+        newTests.diff(oldTests).affectedKeys().hasOnly([studyId]) &&
+        newAnswers.diff(oldAnswers).affectedKeys().hasOnly([studyId]) &&
+        canManageStudyReferences(studyId, userId);
+    }
+
     match /users/{userId} {
       allow create: if signedIn() &&
         request.auth.uid == userId &&
@@ -80,7 +105,7 @@ service cloud.firestore {
         signedIn() &&
         request.auth.uid == userId &&
         request.resource.data.accessLevel == resource.data.accessLevel
-      );
+      ) || onlyAdminStudyMembershipChanged(userId);
       allow delete: if isSuperAdmin() ||
         (signedIn() && request.auth.uid == userId);
 

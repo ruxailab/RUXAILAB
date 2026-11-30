@@ -9,6 +9,7 @@ import {
   writeBatch,
 } from 'firebase/firestore'
 import { db } from '@/app/plugins/firebase'
+import UserController from '../features/auth/controllers/UserController'
 import { instantiateStudyByType } from '@/shared/constants/methodDefinitions'
 import StudyAnswer from '@/shared/models/StudyAnswer'
 import { getAuth } from 'firebase/auth'
@@ -21,6 +22,7 @@ import {
 } from '@/shared/utils/studyUpdatePatch'
 
 const COLLECTION = 'tests'
+const userController = new UserController()
 const studySnapshots = new Map()
 
 const studyData = (study) =>
@@ -68,6 +70,25 @@ export default class StudyController extends Controller {
         return null
       }
 
+      const collaborators = await testToDelete.data()
+      const cooperators = collaborators.cooperators
+      if (cooperators) {
+        const promises = []
+
+        for (const cooperator of cooperators) {
+          // Add the call to remove notifications for the test being deleted
+          promises.push(
+            userController.removeTestFromUser(cooperator.userDocId, payload.id),
+          )
+        }
+        await Promise.all(promises)
+      }
+      // Remove only the deleted test from the admin's myTests/myAnswers via a
+      // fresh read, instead of overwriting the whole user doc with a stale copy.
+      await userController.removeTestFromUser(
+        payload.testAdmin.userDocId,
+        payload.id,
+      )
       await super.delete(COLLECTION, payload.id)
       studySnapshots.delete(payload.id)
     } catch (error) {
