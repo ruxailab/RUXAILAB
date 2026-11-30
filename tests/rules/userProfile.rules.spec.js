@@ -122,6 +122,12 @@ describe('users/{userId} profile ownership', () => {
       doc(context('stranger').firestore(), 'users/owner/notifications/notification-4'),
       { title: 'Unauthorized' },
     ))
+    const savedNotifications = await notifications(context('superadmin').firestore())
+    expect(savedNotifications.docs.map((snapshot) => snapshot.id).sort()).toEqual([
+      'notification-1',
+      'notification-2',
+      'notification-3',
+    ])
   })
 
   it('lets only superadmins query participant associations across studies', async () => {
@@ -190,16 +196,16 @@ describe('users/{userId} profile ownership', () => {
   it('denies cross-user membership deletions even when no profile fields change', async () => {
     const strangerDb = context('stranger').firestore()
 
-    await assertFails(
+    await expect(
       updateDoc(doc(strangerDb, 'users/owner'), {
         'myAnswers.study-1': deleteField(),
       }),
-    )
-    await assertFails(
+    ).rejects.toMatchObject({ code: 'permission-denied' })
+    await expect(
       updateDoc(doc(strangerDb, 'users/owner'), {
         'myTests.study-1': deleteField(),
       }),
-    )
+    ).rejects.toMatchObject({ code: 'permission-denied' })
   })
 
   it('denies cross-user membership additions, replacements and whole-map rewrites', async () => {
@@ -209,7 +215,9 @@ describe('users/{userId} profile ownership', () => {
       { 'myAnswers.study-1': { answerId: 'forged' } },
       { myTests: {}, myAnswers: {} },
     ]) {
-      await assertFails(updateDoc(ownerRef, patch))
+      await expect(updateDoc(ownerRef, patch)).rejects.toMatchObject({
+        code: 'permission-denied',
+      })
     }
   })
 
@@ -220,6 +228,9 @@ describe('users/{userId} profile ownership', () => {
     await assertSucceeds(updateDoc(doc(context('superadmin').firestore(), 'users/owner'), {
       'myTests.study-1': deleteField(),
     }))
+    const owner = (await getDoc(doc(context('owner').firestore(), 'users/owner'))).data()
+    expect(owner.myTests).toEqual({})
+    expect(owner.myAnswers).toEqual({})
   })
 
   it('requires a scoped marker for direct study administrator reference writes', async () => {
@@ -229,6 +240,8 @@ describe('users/{userId} profile ownership', () => {
       'myAnswers.study-1': deleteField(),
     }))
     await assertSucceeds(deleteDoc(doc(staffDb, 'tests/study-1')))
+    const deletedStudy = await getDoc(doc(context('superadmin').firestore(), 'tests/study-1'))
+    expect(deletedStudy.exists()).toBe(false)
   })
 
   it.each(['owner', 'staff'])('allows %s to update and remove only the administered study references', async (uid) => {
@@ -257,10 +270,10 @@ describe('users/{userId} profile ownership', () => {
   })
 
   it.each(['stranger', 'member'])('denies scoped cross-user writes by non-administrator %s', async (uid) => {
-    await assertFails(updateDoc(doc(context(uid).firestore(), 'users/collaborator'), {
+    await expect(updateDoc(doc(context(uid).firestore(), 'users/collaborator'), {
       studyMembershipUpdateId: 'study-1',
       'myAnswers.study-1': deleteField(),
-    }))
+    })).rejects.toMatchObject({ code: 'permission-denied' })
   })
 
   it('denies changes to other studies or profile fields even with an authorized marker', async () => {
@@ -273,7 +286,9 @@ describe('users/{userId} profile ownership', () => {
       { studyMembershipUpdateId: 'missing-study', 'myAnswers.study-1': deleteField() },
       { studyMembershipUpdateId: 'nested/path', 'myAnswers.study-1': deleteField() },
     ]) {
-      await assertFails(updateDoc(ref, patch))
+      await expect(updateDoc(ref, patch)).rejects.toMatchObject({
+        code: 'permission-denied',
+      })
     }
   })
 

@@ -226,21 +226,17 @@ export default class StudyController extends Controller {
       })(),
     ])
     const normalizedType = String(testType || '').toUpperCase()
-    const answerKey =
-      normalizedType === 'USER'
-        ? 'taskAnswers'
-        : normalizedType === 'CARD_SORTING'
-          ? 'cardSortingAnswers'
-          : normalizedType === 'FOCUS_GROUP'
-            ? 'sessions'
-            : 'heuristicAnswers'
+    const answerKeys = {
+      USER: 'taskAnswers',
+      CARD_SORTING: 'cardSortingAnswers',
+      FOCUS_GROUP: 'sessions',
+    }
+    const answerKey = answerKeys[normalizedType] || 'heuristicAnswers'
     const responseRecords = answerData?.[answerKey]
     const responseCount =
       responseRecords && typeof responseRecords === 'object'
         ? Object.keys(responseRecords).length
-        : Array.isArray(responseRecords)
-          ? responseRecords.length
-          : 0
+        : 0
 
     return {
       participants,

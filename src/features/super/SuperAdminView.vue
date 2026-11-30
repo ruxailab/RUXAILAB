@@ -1027,10 +1027,11 @@ function parseDate(value) {
   }
 
   const numericValue = Number(value)
-  const date =
-    Number.isFinite(numericValue) && numericValue > 0
-      ? new Date(numericValue < 1e12 ? numericValue * 1000 : numericValue)
-      : new Date(value)
+  let dateValue = value
+  if (Number.isFinite(numericValue) && numericValue > 0) {
+    dateValue = numericValue < 1e12 ? numericValue * 1000 : numericValue
+  }
+  const date = new Date(dateValue)
   return Number.isNaN(date.getTime()) ? null : date
 }
 
@@ -1331,28 +1332,18 @@ onMounted(loadDashboard)
   font-weight: 600;
 }
 
-.study-title-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  width: 40px;
-  height: 40px;
-  border-radius: 13px;
-}
-
 .metric-icon--violet {
   color: #6251bd;
   background: #f0edff;
 }
 
 .metric-icon--blue {
-  color: #3273c5;
+  color: #245b9c;
   background: #eaf3ff;
 }
 
 .metric-icon--teal {
-  color: #1e938a;
+  color: #166e67;
   background: #e8f7f4;
 }
 
@@ -1715,11 +1706,11 @@ onMounted(loadDashboard)
 
 .platform-table :deep(th) {
   height: 48px !important;
-  color: #778096 !important;
+  color: #667085 !important;
   background: #fafbfe;
   font-size: 0.74rem !important;
   font-weight: 700 !important;
-  letter-spacing: 0.045em !important;
+  letter-spacing: 0.045em;
   text-transform: uppercase;
 }
 
@@ -1780,8 +1771,13 @@ onMounted(loadDashboard)
 }
 
 .study-title-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
   width: 34px;
   height: 34px;
+  border-radius: 13px;
   color: #6558b5;
   background: #f0edff;
 }
@@ -1837,7 +1833,7 @@ onMounted(loadDashboard)
 }
 
 .dialog-icon--danger {
-  color: #c14956;
+  color: #9a3440;
   background: #fff0f1;
 }
 

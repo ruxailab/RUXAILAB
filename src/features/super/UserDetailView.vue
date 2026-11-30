@@ -331,13 +331,15 @@ const userStudies = computed(() => {
     )
     const mappedRole = study?.studyRoleMap?.[props.userId]
     const studyType = normalizeStudyType(study?.testType)
-    const hasTestMembership = Object.prototype.hasOwnProperty.call(myTests, id)
-    const participantRole =
-      studyType === 'USER'
-        ? STUDY_ROLE.USER
-        : ['HEURISTIC', 'CARD_SORTING', 'FOCUS_GROUP'].includes(studyType)
-          ? STUDY_ROLE.EVALUATOR
-          : null
+    const hasTestMembership = Object.hasOwn(myTests, id)
+    let participantRole = null
+    if (studyType === 'USER') {
+      participantRole = STUDY_ROLE.USER
+    } else if (
+      ['HEURISTIC', 'CARD_SORTING', 'FOCUS_GROUP'].includes(studyType)
+    ) {
+      participantRole = STUDY_ROLE.EVALUATOR
+    }
     const mappedParticipant =
       !acceptedCooperator &&
       !hasTestMembership &&
@@ -349,8 +351,7 @@ const userStudies = computed(() => {
     const inTests = owner || hasTestMembership || staff
     // Older staff memberships lived in myAnswers; they are not participation results.
     const inResults =
-      (Object.prototype.hasOwnProperty.call(myAnswers, id) &&
-        (!staff || participants.length > 0)) ||
+      (Object.hasOwn(myAnswers, id) && (!staff || participants.length > 0)) ||
       participants.some((member) => invitationStatus(member) === 'accepted') ||
       mappedParticipant
     const invitations = [...cooperators, ...participants].map(invitationStatus)
@@ -497,16 +498,18 @@ function loadStorageSize(study, retry = false) {
 
 async function loadStorageSizes(items) {
   const request = requestId
-  for (let index = 0; index < items.length; index += 4) {
-    if (request !== requestId) return
+  const loadBatch = async (index) => {
+    if (request !== requestId || index >= items.length) return
     await Promise.all(
       items.slice(index, index + 4).map((item) => loadStorageSize(item)),
     )
+    await loadBatch(index + 4)
   }
+  await loadBatch(0)
 }
 
 function loadVisibleStorageSizes(items) {
-  loadStorageSizes(items.map((item) => item.raw))
+  return loadStorageSizes(items.map((item) => item.raw))
 }
 
 function methodLabel(study) {
