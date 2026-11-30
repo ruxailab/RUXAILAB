@@ -124,7 +124,7 @@ export function getInterpretationRange(segment, locale) {
   const min = formatSUSScore(segment.min, locale)
   const formattedUpperBound =
     segment.max === 100
-      ? formatSUSScore(segment.max, locale)
+      ? new Intl.NumberFormat(locale).format(segment.max)
       : `<${formatSUSScore(segment.max, locale)}`
   return `${min}–${formattedUpperBound}`
 }
