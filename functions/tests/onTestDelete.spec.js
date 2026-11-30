@@ -49,6 +49,85 @@ beforeEach(async () => {
 })
 
 describe('study deletion cleanup', () => {
+  it('removes the linked answer document and nested responses without deleting other answers', async () => {
+    const db = admin.firestore()
+    const studyRef = db.doc('tests/study-1')
+    const answerRef = db.doc('answers/study-1-answers')
+    const unrelatedRef = db.doc('answers/unrelated-answers')
+    const responseRef = answerRef.collection('responses').doc('response-1')
+    const detailRef = responseRef.collection('details').doc('detail-1')
+    await Promise.all([
+      studyRef.update({ answersDocId: answerRef.id }),
+      answerRef.set({ studyId: 'study-1', heuristicAnswers: { participant: {} } }),
+      responseRef.set({ answer: 'response' }),
+      detailRef.set({ value: 'nested' }),
+      unrelatedRef.set({ studyId: 'another-study' }),
+    ])
+    const deletedSnapshot = await studyRef.get()
+    await studyRef.delete()
+
+    const event = { params: { docId: 'study-1' }, data: deletedSnapshot }
+    await onTestDelete.run(event)
+    await onTestDelete.run(event)
+
+    for (const ref of [answerRef, responseRef, detailRef]) {
+      expect((await ref.get()).exists).toBe(false)
+    }
+    expect((await unrelatedRef.get()).data()).toEqual({ studyId: 'another-study' })
+    await unrelatedRef.delete()
+  })
+
+  it('removes answer descendants even when the answer document is already missing', async () => {
+    const db = admin.firestore()
+    const studyRef = db.doc('tests/study-1')
+    const answerRef = db.doc('answers/missing-answers')
+    const responseRef = answerRef.collection('responses').doc('response-1')
+    await studyRef.update({ answersDocId: answerRef.id })
+    await responseRef.set({ answer: 'orphaned response' })
+    const deletedSnapshot = await studyRef.get()
+    await studyRef.delete()
+
+    await onTestDelete.run({ params: { docId: 'study-1' }, data: deletedSnapshot })
+
+    expect((await responseRef.get()).exists).toBe(false)
+  })
+
+  it.each([42, 'nested/path', '.', '..'])('rejects invalid answer document IDs: %s', async (answersDocId) => {
+    const studyRef = admin.firestore().doc('tests/study-1')
+    await studyRef.update({ answersDocId })
+    const deletedSnapshot = await studyRef.get()
+    await studyRef.delete()
+
+    await expect(
+      onTestDelete.run({ params: { docId: 'study-1' }, data: deletedSnapshot }),
+    ).rejects.toThrow('Invalid deleted study answer document ID')
+  })
+
+  it('retries answer cleanup after a deletion failure', async () => {
+    const db = admin.firestore()
+    const studyRef = db.doc('tests/study-1')
+    const answerRef = db.doc('answers/retry-answers')
+    await studyRef.update({ answersDocId: answerRef.id })
+    await answerRef.set({ studyId: 'study-1' })
+    const deletedSnapshot = await studyRef.get()
+    await studyRef.delete()
+    const event = { params: { docId: 'study-1' }, data: deletedSnapshot }
+    const original = db.recursiveDelete.bind(db)
+    db.recursiveDelete = async (ref) => {
+      if (ref.path === answerRef.path) throw new Error('answer cleanup failed')
+      return original(ref)
+    }
+
+    try {
+      await expect(onTestDelete.run(event)).rejects.toThrow('answer cleanup failed')
+      expect((await answerRef.get()).exists).toBe(true)
+    } finally {
+      db.recursiveDelete = original
+    }
+    await onTestDelete.run(event)
+    expect((await answerRef.get()).exists).toBe(false)
+  })
+
   it('removes only the deleted study references using trusted server writes', async () => {
     const db = admin.firestore()
     const ref = db.doc('tests/study-1')

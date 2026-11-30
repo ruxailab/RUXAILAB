@@ -16,9 +16,22 @@ export const onTestDelete = functions.onTrigger({
     const db = admin.firestore()
     const studyRef = event.data?.ref || db.collection('tests').doc(studyId)
     try {
+      const study = event.data?.data()
+      const answersDocId = study?.answersDocId
+      if (answersDocId !== undefined && answersDocId !== null && answersDocId !== '') {
+        if (
+          typeof answersDocId !== 'string' ||
+          answersDocId.includes('/') ||
+          answersDocId === '.' ||
+          answersDocId === '..'
+        ) {
+          throw new Error('Invalid deleted study answer document ID')
+        }
+        await db.recursiveDelete(db.collection('answers').doc(answersDocId))
+      }
       await cleanupDeletedStudyMemberships({
         studyId,
-        study: event.data?.data(),
+        study,
         users: new FirestoreUserRepository(db),
       })
       await db.recursiveDelete(studyRef)

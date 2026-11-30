@@ -44,9 +44,12 @@ Other study staff must use the authorized membership callables; they cannot
 directly change another user's `myTests` or `myAnswers`.
 
 Study deletion is authorized by Firestore Rules. After deletion, `onTestDelete`
-removes the deleted study's membership pointers from the owner, collaborators
-and role-map members using the Admin SDK, before recursively cleaning up nested
-documents. This cleanup is idempotent and retried on failure.
+recursively deletes the top-level `answers/{answersDocId}` document referenced by
+the deleted study snapshot, including answer subcollections. It also removes
+the deleted study's membership pointers from the owner, collaborators and
+role-map members using the Admin SDK, before recursively cleaning up nested
+study documents. Studies without an answer reference still receive the other
+cleanup steps. This cleanup is idempotent and retried on failure.
 
 Deploy the updated `onTestDelete` function first, then the client, then the
 restricted Firestore Rules. The protection takes effect only after the rules
