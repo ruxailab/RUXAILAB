@@ -13,7 +13,7 @@ import { getAuth } from 'firebase-admin/auth'
 import { getFirestore } from 'firebase-admin/firestore'
 import { buildSeedData, SEED_USERS } from './seedData.js'
 
-const PROJECT_ID = process.env.SEED_PROJECT_ID || 'demo-ruxailab'
+const PROJECT_ID = process.env.SEED_PROJECT_ID || 'ruxailab-develop'
 
 // No password is stored in the repository: each run creates one and prints
 // it. Set SEED_PASSWORD to keep the same password across runs.

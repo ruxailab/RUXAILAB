@@ -235,6 +235,14 @@ Running the command again overwrites the same documents instead of adding duplic
 
 The script only writes to the emulators: it refuses any project id that does not start with `demo-`. To seed another demo project, set `SEED_PROJECT_ID` (for example `demo-my-project`) and use that id for the emulators and `.env` as well. If your emulators use other ports, set `FIRESTORE_EMULATOR_HOST` and `FIREBASE_AUTH_EMULATOR_HOST` before running it. The data lives in `scripts/seed/seedData.js`, and `tests/unit/seedData.spec.js` checks it against the application's models.
 
+If your emulators run under a different project id — for example the `develop` alias that resolves to `ruxailab-develop` — opt in explicitly and use that same id in `.env` and when starting the emulators:
+
+```bash
+SEED_PROJECT_ID=ruxailab-develop SEED_ALLOW_EMULATOR_PROJECT=true npm run seed
+```
+
+The opt-in is refused unless both emulator hosts are loopback addresses (`localhost` or `127.0.0.1`), so the seed cannot write to a real Firebase project. Remember to set `VUE_APP_USE_EMULATORS="true"` in `.env` and restart `npm run serve`; otherwise the app keeps using the real project and cannot see the seeded data.
+
 ## Optional Integrations
 
 RUXAILAB can connect to external services for eye tracking, sentiment analysis, PDF generation, and video-call functionality. These integrations may require separate repositories and services to be configured and running.
