@@ -100,7 +100,8 @@ service cloud.firestore {
       allow create: if signedIn() &&
         request.auth.uid == userId &&
         request.resource.data.accessLevel == 1;
-      allow read: if signedIn();
+      allow read: if signedIn() &&
+        (request.auth.uid == userId || isSuperAdmin());
       allow update: if isSuperAdmin() || (
         signedIn() &&
         request.auth.uid == userId &&
@@ -110,7 +111,8 @@ service cloud.firestore {
         (signedIn() && request.auth.uid == userId);
 
       match /notifications/{notificationId} {
-        allow read, write, delete: if signedIn()
+        allow read, write, delete: if signedIn() &&
+          (request.auth.uid == userId || isSuperAdmin());
       }
     }
 
