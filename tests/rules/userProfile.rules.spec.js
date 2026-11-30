@@ -6,6 +6,7 @@ import {
   initializeTestEnvironment,
 } from '@firebase/rules-unit-testing'
 import {
+  collection,
   collectionGroup,
   deleteDoc,
   deleteField,
@@ -91,11 +92,38 @@ beforeEach(async () => {
         userDocId: 'another-user',
         email: 'another@example.com',
       }),
+      setDoc(doc(db, 'users/owner/notifications/notification-1'), {
+        title: 'Private notification',
+      }),
     ])
   })
 })
 
 describe('users/{userId} profile ownership', () => {
+  it('limits profile and notification reads to the owner or a superadmin', async () => {
+    await assertSucceeds(getDoc(doc(context('owner').firestore(), 'users/owner')))
+    await assertSucceeds(getDoc(doc(context('superadmin').firestore(), 'users/owner')))
+    await assertFails(getDoc(doc(context('stranger').firestore(), 'users/owner')))
+
+    const notifications = (db) => getDocs(collection(db, 'users/owner/notifications'))
+    await assertSucceeds(notifications(context('owner').firestore()))
+    await assertSucceeds(notifications(context('superadmin').firestore()))
+    await assertFails(notifications(context('stranger').firestore()))
+
+    await assertSucceeds(setDoc(
+      doc(context('owner').firestore(), 'users/owner/notifications/notification-2'),
+      { title: 'Updated by owner' },
+    ))
+    await assertSucceeds(setDoc(
+      doc(context('superadmin').firestore(), 'users/owner/notifications/notification-3'),
+      { title: 'Updated by superadmin' },
+    ))
+    await assertFails(setDoc(
+      doc(context('stranger').firestore(), 'users/owner/notifications/notification-4'),
+      { title: 'Unauthorized' },
+    ))
+  })
+
   it('lets only superadmins query participant associations across studies', async () => {
     const participantsQuery = (db) => query(collectionGroup(db, 'participants'), or(
       where('userDocId', '==', 'collaborator'),
