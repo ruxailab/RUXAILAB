@@ -21,12 +21,12 @@ import { useStore } from 'vuex'
 
 const mockRouter = { push: jest.fn() }
 
-const mountView = () => {
+const mountView = (users) => {
   useRouter.mockReturnValue(mockRouter)
   doc.mockImplementation((db, collection, id) => `${collection}/${id}`)
   useStore.mockReturnValue({
     getters: {
-      users: [
+      users: users || [
         { id: 'small', storageUsageMB: 10, myTests: { a: true } },
         { id: 'large', storageUsageMB: 2048, myTests: { a: true, b: true } },
         { id: 'missing' },
@@ -52,7 +52,7 @@ const mountView = () => {
         VAvatar: true,
         VBtn: {
           emits: ['click'],
-          template: '<button @click="$emit(\'click\')"><slot /></button>',
+          template: '<button @click="$emit(\'click\', $event)"><slot /></button>',
         },
         VCard: true,
         VCardActions: true,
@@ -94,6 +94,90 @@ const mountView = () => {
 }
 
 describe('SuperAdminView tables', () => {
+  it('ignores a stale study detail result without clearing the current loading state', async () => {
+    const wrapper = mountView()
+    const store = useStore.mock.results[useStore.mock.results.length - 1].value
+    let resolveOld
+    let resolveCurrent
+    store.dispatch.mockImplementation((action) => {
+      if (action !== 'getStudyAdminDetails') return Promise.resolve()
+      return new Promise((resolve) => {
+        if (!resolveOld) resolveOld = resolve
+        else resolveCurrent = resolve
+      })
+    })
+
+    await wrapper.find('[data-row="heuristic"] [aria-label="superAdminDashboard.studyDetails"]').trigger('click')
+    await wrapper.find('[data-row="cards"] [aria-label="superAdminDashboard.studyDetails"]').trigger('click')
+    resolveOld({ participants: [], responseCount: 111 })
+    await flushPromises()
+
+    expect(wrapper.find('.details-loading').exists()).toBe(true)
+    expect(wrapper.find('.study-detail-metrics').exists()).toBe(false)
+    resolveCurrent({ participants: [], responseCount: 222, answerDocumentExists: true })
+    await flushPromises()
+
+    expect(wrapper.find('.details-loading').exists()).toBe(false)
+    expect(wrapper.find('.study-detail-metrics').text()).toContain('222')
+    expect(wrapper.find('.study-detail-metrics').text()).not.toContain('111')
+    wrapper.unmount()
+  })
+
+  it('ignores errors from a closed study detail request', async () => {
+    const wrapper = mountView()
+    const store = useStore.mock.results[useStore.mock.results.length - 1].value
+    let rejectOld
+    store.dispatch.mockImplementation((action) => action === 'getStudyAdminDetails'
+      ? new Promise((resolve, reject) => { rejectOld = reject })
+      : Promise.resolve())
+    await wrapper.find('[data-row="heuristic"] [aria-label="superAdminDashboard.studyDetails"]').trigger('click')
+    const close = wrapper.findAll('button').find((button) =>
+      button.text() === 'common.close' && button.element.closest('v-dialog-stub')?.querySelector('.details-loading'))
+    await close.trigger('click')
+    rejectOld(new Error('stale failure'))
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('stale failure')
+    expect(wrapper.find('.details-loading').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('shows only global user types 0 and 1 in the metrics and distribution', () => {
+    const wrapper = mountView([
+      { id: 'superadmin', accessLevel: 0 },
+      { id: 'regular', accessLevel: 1 },
+      { id: 'regular-string', accessLevel: '1' },
+    ])
+    const rows = wrapper.findAll('.distribution-row')
+
+    expect(rows.map((row) => row.find('.distribution-name').text())).toEqual([
+      'superAdminDashboard.type1', 'superAdminDashboard.type0',
+    ])
+    expect(rows.map((row) => row.find('.distribution-total').text())).toEqual(['2', '1'])
+    expect(wrapper.findAll('.metric-label').map((label) => label.text())).toEqual(
+      expect.arrayContaining(['superAdminDashboard.type0', 'superAdminDashboard.type1']),
+    )
+    expect(wrapper.text()).not.toContain('superAdminDashboard.type2')
+    wrapper.unmount()
+  })
+
+  it('reports invalid global types separately instead of treating them as valid roles', () => {
+    const wrapper = mountView([
+      { id: 'superadmin', accessLevel: 0 },
+      { id: 'regular', accessLevel: 1 },
+      { id: 'invalid', accessLevel: 2 },
+      { id: 'unset' },
+    ])
+    const rows = wrapper.findAll('.distribution-row')
+
+    expect(rows.map((row) => row.find('.distribution-name').text())).toEqual([
+      'superAdminDashboard.type1', 'superAdminDashboard.type0', 'superAdminDashboard.otherTypes',
+    ])
+    expect(rows.map((row) => row.find('.distribution-total').text())).toEqual(['1', '1', '2'])
+    expect(wrapper.text()).not.toContain('superAdminDashboard.type2')
+    wrapper.unmount()
+  })
+
   it('keeps the studies table without a duplicate recent studies section', () => {
     const wrapper = mountView()
 

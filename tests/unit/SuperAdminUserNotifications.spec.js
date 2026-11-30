@@ -4,6 +4,7 @@ import { collection, getDocsFromServer } from 'firebase/firestore'
 import UserNotifications from '@/features/super/UserNotifications.vue'
 import { formatDateTime } from '@/shared/utils/dateUtils'
 import en from '@/app/plugins/locales/en.json'
+import es from '@/app/plugins/locales/es.json'
 
 jest.mock('@/app/plugins/firebase', () => ({ db: {} }))
 jest.mock('firebase/firestore', () => ({
@@ -17,6 +18,7 @@ const querySnapshot = (records) => ({
 
 describe('Superadmin user notifications', () => {
   let wrapper
+  let i18n
 
   beforeEach(() => {
     collection.mockImplementation((db, ...segments) => segments.join('/'))
@@ -25,10 +27,11 @@ describe('Superadmin user notifications', () => {
   afterEach(() => wrapper?.unmount())
 
   const mountView = () => {
+    i18n = createI18n({ legacy: false, locale: 'en', messages: { en, es } })
     wrapper = shallowMount(UserNotifications, {
       props: { userId: 'user-1' },
       global: {
-        plugins: [createI18n({ legacy: false, locale: 'en', messages: { en } })],
+        plugins: [i18n],
         renderStubDefaultSlot: true,
         stubs: {
           VChip: true,
@@ -52,6 +55,25 @@ describe('Superadmin user notifications', () => {
       },
     })
   }
+
+  it('reacts to locale changes for both created and read timestamps', async () => {
+    const createdDate = 1735689600000
+    const readAt = createdDate + 86400000
+    getDocsFromServer.mockResolvedValue(querySnapshot([
+      { id: 'read', read: true, createdDate, readAt },
+    ]))
+    mountView()
+    await flushPromises()
+    expect(wrapper.find('[data-row="read"]').text()).toContain(formatDateTime(createdDate, 'en'))
+
+    i18n.global.locale.value = 'es'
+    await flushPromises()
+
+    const text = wrapper.find('[data-row="read"]').text()
+    expect(text).toContain(formatDateTime(createdDate, 'es'))
+    expect(text).toContain(formatDateTime(readAt, 'es'))
+    expect(text).not.toContain(formatDateTime(createdDate, 'en'))
+  })
 
   it('shows received notification details and read counts without changing read state', async () => {
     const readAt = 1735689600000

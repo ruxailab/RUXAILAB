@@ -2,7 +2,7 @@ import { flushPromises, shallowMount } from '@vue/test-utils'
 import { reactive } from 'vue'
 import { createI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { collection, doc, getDocFromServer, getDocsFromServer } from 'firebase/firestore'
+import { collection, collectionGroup, doc, getDocFromServer, getDocsFromServer, or, query, where } from 'firebase/firestore'
 import UserDetailView from '@/features/super/UserDetailView.vue'
 import en from '@/app/plugins/locales/en.json'
 import UserNotifications from '@/features/super/UserNotifications.vue'
@@ -11,9 +11,13 @@ jest.mock('vue-router', () => ({ useRoute: jest.fn(), useRouter: jest.fn() }))
 jest.mock('@/app/plugins/firebase', () => ({ db: {} }))
 jest.mock('firebase/firestore', () => ({
   collection: jest.fn(),
+  collectionGroup: jest.fn(),
   doc: jest.fn(),
   getDocFromServer: jest.fn(),
   getDocsFromServer: jest.fn(),
+  or: jest.fn(),
+  query: jest.fn(),
+  where: jest.fn(),
 }))
 
 const profile = {
@@ -39,8 +43,14 @@ const studies = [
 ]
 const snapshot = (data) => ({ exists: () => true, data: () => data })
 const querySnapshot = (records) => ({
-  docs: records.map((record) => ({ id: record.id, data: () => record })),
+  docs: records.map((record) => ({ id: record.id, ref: { path: record.path }, data: () => record })),
 })
+const participantRows = [
+  { path: 'tests/pending/participants/invite', email: 'user@example.com', status: 'pending' },
+  { path: 'tests/accepted/participants/accepted', userDocId: 'user-1', acceptedDate: 123 },
+  { path: 'tests/unrelated/participants/another-user', userDocId: 'user-2', email: 'user@example.com' },
+  { path: 'other/ignored/participants/unrelated', userDocId: 'user-1' },
+]
 
 describe('Superadmin user detail page', () => {
   let route
@@ -56,15 +66,14 @@ describe('Superadmin user detail page', () => {
     useRouter.mockReturnValue(router)
     doc.mockImplementation((db, ...segments) => segments.join('/'))
     collection.mockImplementation((db, ...segments) => segments.join('/'))
+    collectionGroup.mockImplementation((db, group) => ({ group }))
+    where.mockImplementation((field, operator, value) => ({ field, operator, value }))
+    or.mockImplementation((...filters) => ({ or: filters }))
+    query.mockImplementation((source, filter) => ({ source, filter }))
     getDocFromServer.mockResolvedValue(snapshot(profile))
     getDocsFromServer.mockImplementation(async (path) => {
       if (path === 'tests') return querySnapshot(studies)
-      if (path === 'tests/pending/participants') {
-        return querySnapshot([{ email: ' user@EXAMPLE.com ', status: 'pending' }])
-      }
-      if (path === 'tests/accepted/participants') {
-        return querySnapshot([{ userDocId: 'user-1', acceptedDate: 123 }])
-      }
+      if (path?.source?.group === 'participants') return querySnapshot(participantRows)
       return querySnapshot([])
     })
   })
@@ -130,6 +139,58 @@ describe('Superadmin user detail page', () => {
       'owned', 'staff', 'roleOnly', 'missingTest',
     ])
     expect(listedStudies().find((study) => study.id === 'missingTest').unavailable).toBe(true)
+  })
+
+  it('uses one filtered participant query regardless of the total study count', async () => {
+    getDocsFromServer.mockImplementation(async (path) => path === 'tests'
+      ? querySnapshot([...studies, ...Array.from({ length: 200 }, (_, id) => ({ id: `unrelated-${id}` }))])
+      : querySnapshot(participantRows))
+    mountView()
+    await flushPromises()
+
+    expect(getDocsFromServer).toHaveBeenCalledTimes(2)
+    expect(getDocsFromServer).toHaveBeenCalledWith({
+      source: { group: 'participants' },
+      filter: { or: [
+        { field: 'userDocId', operator: '==', value: 'user-1' },
+        { field: 'email', operator: 'in', value: ['user@example.com'] },
+      ] },
+    })
+    await selectTab('results')
+    expect(listedStudies().map((study) => study.id)).not.toContain('unrelated')
+  })
+
+  it('classifies participant-only roles as results without treating accepted cooperators as participants', async () => {
+    getDocFromServer.mockResolvedValue(snapshot({
+      ...profile,
+      myTests: { ...profile.myTests, legacyStaff: {} },
+      myAnswers: { ...profile.myAnswers, focus: {}, userParticipant: {} },
+    }))
+    const roleStudies = [
+      { id: 'focus', testType: 'FOCUS_GROUP', studyRoleMap: { 'user-1': 1 } },
+      { id: 'userParticipant', testType: 'USER', studyRoleMap: { 'user-1': 5 } },
+      { id: 'heuristicParticipant', testType: 'HEURISTIC', studyRoleMap: { 'user-1': 1 } },
+      { id: 'cardParticipant', testType: 'CARD_SORTING', studyRoleMap: { 'user-1': 1 } },
+      { id: 'legacyStaff', testType: 'HEURISTIC', studyRoleMap: { 'user-1': 1 } },
+      {
+        id: 'cooperator', testType: 'FOCUS_GROUP', studyRoleMap: { 'user-1': 1 },
+        cooperators: [{ userDocId: 'user-1', accepted: true }],
+      },
+    ]
+    getDocsFromServer.mockImplementation(async (path) =>
+      querySnapshot(path === 'tests' ? roleStudies : []))
+    mountView()
+    await flushPromises()
+
+    expect(listedStudies().map((study) => study.id)).toContain('cooperator')
+    expect(listedStudies().map((study) => study.id)).toContain('legacyStaff')
+    expect(listedStudies().map((study) => study.id)).not.toContain('focus')
+    await selectTab('results')
+    const ids = listedStudies().map((study) => study.id)
+    expect(ids).toEqual(expect.arrayContaining(['focus', 'userParticipant', 'heuristicParticipant', 'cardParticipant']))
+    expect(ids).not.toContain('cooperator')
+    expect(ids).not.toContain('legacyStaff')
+    expect(listedStudies().find((study) => study.id === 'focus').associations).toContain('participant')
   })
 
   it('separates results from pending invitations and legacy staff memberships', async () => {

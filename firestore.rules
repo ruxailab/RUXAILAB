@@ -317,6 +317,9 @@ service cloud.firestore {
     match /settings/{settingId} {
       allow read: if signedIn();
     }
+    match /{path=**}/participants/{participantId} {
+      allow read: if isSuperAdmin();
+    }
     match /{path=**}/sessions/{sessionId} {
       allow read: if isSessionMember(resource.data);
       allow write: if false;

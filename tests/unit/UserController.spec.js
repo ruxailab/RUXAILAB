@@ -95,6 +95,25 @@ describe('UserController', () => {
   })
 
   describe('removeTestFromUser', () => {
+    it.each([
+      { myTests: {}, myAnswers: {} },
+      { myTests: { kept: {} }, myAnswers: { kept: { progress: 10 } } },
+      {},
+    ])('does not write a marker when the user has no references to remove: %j', async (data) => {
+      const prototype = Object.getPrototypeOf(Object.getPrototypeOf(userController))
+      const readSpy = jest.spyOn(prototype, 'readOne').mockResolvedValue({
+        exists: () => true,
+        data: () => data,
+      })
+      const updateSpy = jest.spyOn(prototype, 'update').mockResolvedValue()
+
+      await userController.removeTestFromUser('pending-cooperator', 'removed')
+
+      expect(updateSpy).not.toHaveBeenCalled()
+      readSpy.mockRestore()
+      updateSpy.mockRestore()
+    })
+
     it('includes the study scope while preserving the other user data', async () => {
       const prototype = Object.getPrototypeOf(Object.getPrototypeOf(userController))
       const readSpy = jest.spyOn(prototype, 'readOne').mockResolvedValue({

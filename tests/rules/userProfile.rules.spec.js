@@ -5,7 +5,19 @@ import {
   assertSucceeds,
   initializeTestEnvironment,
 } from '@firebase/rules-unit-testing'
-import { deleteDoc, deleteField, doc, getDoc, setDoc, updateDoc } from 'firebase/firestore'
+import {
+  collectionGroup,
+  deleteDoc,
+  deleteField,
+  doc,
+  getDoc,
+  getDocs,
+  or,
+  query,
+  setDoc,
+  updateDoc,
+  where,
+} from 'firebase/firestore'
 
 const projectId = 'demo-ruxailab-user-profile'
 let testEnv
@@ -68,11 +80,41 @@ beforeEach(async () => {
         testAdmin: { userDocId: 'stranger' },
         studyRoleMap: {},
       }),
+      setDoc(doc(db, 'tests/study-1/participants/accepted'), {
+        userDocId: 'collaborator',
+        email: 'user@example.com',
+      }),
+      setDoc(doc(db, 'tests/study-2/participants/pending'), {
+        email: 'user@example.com',
+      }),
+      setDoc(doc(db, 'tests/study-2/participants/unrelated'), {
+        userDocId: 'another-user',
+        email: 'another@example.com',
+      }),
     ])
   })
 })
 
 describe('users/{userId} profile ownership', () => {
+  it('lets only superadmins query participant associations across studies', async () => {
+    const participantsQuery = (db) => query(collectionGroup(db, 'participants'), or(
+      where('userDocId', '==', 'collaborator'),
+      where('email', 'in', ['user@example.com']),
+    ))
+    const result = await assertSucceeds(getDocs(participantsQuery(context('superadmin').firestore())))
+    expect(result.docs.map((snapshot) => snapshot.ref.path).sort()).toEqual([
+      'tests/study-1/participants/accepted',
+      'tests/study-2/participants/pending',
+    ])
+    for (const uid of ['owner', 'staff', 'member', 'stranger']) {
+      await assertFails(getDocs(participantsQuery(context(uid).firestore())))
+    }
+    await assertFails(getDocs(participantsQuery(testEnv.unauthenticatedContext().firestore())))
+    await assertFails(setDoc(doc(context('superadmin').firestore(), 'tests/study-1/participants/new'), {
+      userDocId: 'injected',
+    }))
+  })
+
   it('lets a user edit their own profile', async () => {
     await assertSucceeds(
       updateDoc(doc(context('owner').firestore(), 'users/owner'), {

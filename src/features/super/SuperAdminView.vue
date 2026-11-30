@@ -69,9 +69,7 @@
                 :max="users.length || 1"
                 :class="`distribution-track--${role.tone}`"
               />
-              <span class="distribution-percent">
-                {{ role.percentage }}%
-              </span>
+              <span class="distribution-percent"> {{ role.percentage }}% </span>
             </div>
           </div>
 
@@ -122,17 +120,11 @@
             {{ $t('superAdminDashboard.studyTypeBasis') }}
           </div>
         </v-card>
-
       </section>
 
       <section class="management-section">
         <v-card class="management-card" variant="flat">
-          <v-tabs
-            v-model="tab"
-            class="management-tabs"
-            color="primary"
-            grow
-          >
+          <v-tabs v-model="tab" class="management-tabs" color="primary" grow>
             <v-tab value="users" prepend-icon="mdi-account-group-outline">
               {{ $t('titles.users') }}
               <span class="tab-count">{{ users.length }}</span>
@@ -180,7 +172,11 @@
                 @click:row="(_, { item }) => openUserDetails(item)"
               >
                 <template #[`item.username`]="{ item }">
-                  <button class="person-cell user-detail-link" type="button" @click.stop="openUserDetails(item)">
+                  <button
+                    class="person-cell user-detail-link"
+                    type="button"
+                    @click.stop="openUserDetails(item)"
+                  >
                     <v-avatar size="34" color="primary" variant="tonal">
                       <span class="person-initials">
                         {{ initials(item.username || item.email) }}
@@ -225,20 +221,20 @@
                 </template>
 
                 <template #[`item.actions`]="{ item }">
-                  <div class="row-actions" @click.stop>
+                  <div class="row-actions">
                     <v-btn
                       icon="mdi-code-json"
                       size="small"
                       variant="text"
                       :aria-label="$t('superAdminDashboard.viewRawData')"
-                      @click="openRawData('users', item.id)"
+                      @click.stop="openRawData('users', item.id)"
                     />
                     <v-btn
                       icon="mdi-pencil-outline"
                       size="small"
                       variant="text"
                       :aria-label="$t('superAdminDashboard.editUser')"
-                      @click="editUser(item)"
+                      @click.stop="editUser(item)"
                     />
                     <v-btn
                       icon="mdi-trash-can-outline"
@@ -246,7 +242,7 @@
                       variant="text"
                       color="error"
                       :aria-label="$t('superAdminDashboard.deleteUser')"
-                      @click="confirmDelete(item)"
+                      @click.stop="confirmDelete(item)"
                     />
                   </div>
                 </template>
@@ -312,9 +308,9 @@
                 </v-btn>
               </div>
               <v-data-table
+                v-model:sort-by="studySortBy"
                 :headers="testsHeaders"
                 :items="filteredStudies"
-                v-model:sort-by="studySortBy"
                 :loading="refreshing || loading"
                 :items-per-page="8"
                 :items-per-page-options="[8, 15, 30]"
@@ -325,7 +321,10 @@
                   <div class="study-title-cell">
                     <span class="study-title-mark">
                       <v-icon
-                        :icon="getMethodDefinition(item.testType, item.subType)?.icon || 'mdi-flask-outline'"
+                        :icon="
+                          getMethodDefinition(item.testType, item.subType)
+                            ?.icon || 'mdi-flask-outline'
+                        "
                         size="18"
                       />
                     </span>
@@ -340,7 +339,9 @@
                 </template>
 
                 <template #[`item.lastActivityTimestamp`]="{ item }">
-                  <span class="date-value">{{ formatDateTime(item.lastActivityDate) }}</span>
+                  <span class="date-value">{{
+                    formatDateTime(item.lastActivityDate)
+                  }}</span>
                 </template>
 
                 <template #[`item.method`]="{ item }">
@@ -439,7 +440,12 @@
             <v-icon icon="mdi-flask-outline" />
           </span>
           <div>
-            <h3>{{ selectedStudy?.testTitle || $t('superAdminDashboard.untitledStudy') }}</h3>
+            <h3>
+              {{
+                selectedStudy?.testTitle ||
+                $t('superAdminDashboard.untitledStudy')
+              }}
+            </h3>
             <p>
               {{ getStudyMethodLabel(selectedStudy) }}
               <span aria-hidden="true">·</span>
@@ -489,20 +495,28 @@
                 <strong class="detail-owner">
                   {{ selectedStudy?.testAdmin?.email || '—' }}
                 </strong>
-                <small>{{ $t('superAdminDashboard.created') }} {{ formatDate(selectedStudy?.creationDate) }}</small>
+                <small
+                  >{{ $t('superAdminDashboard.created') }}
+                  {{ formatDate(selectedStudy?.creationDate) }}</small
+                >
               </div>
             </div>
 
             <h4 class="participant-list-heading">
               {{ $t('superAdminDashboard.participantList') }}
             </h4>
-            <div v-if="studyDetails.participants.length" class="participant-list">
+            <div
+              v-if="studyDetails.participants.length"
+              class="participant-list"
+            >
               <div
                 v-for="(participant, index) in studyDetails.participants"
                 :key="participant.userDocId || participant.email || index"
                 class="participant-row"
               >
-                <span>{{ participant.email || participant.userDocId || '—' }}</span>
+                <span>{{
+                  participant.email || participant.userDocId || '—'
+                }}</span>
                 <v-chip size="x-small" variant="tonal">
                   {{ formatParticipantStatus(participant) }}
                 </v-chip>
@@ -589,7 +603,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, nextTick } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useStore } from 'vuex'
 import { useRouter } from 'vue-router'
 import Snackbar from '@/shared/components/Snackbar'
@@ -624,6 +638,7 @@ const studyDetails = ref(null)
 const studyDetailsCache = ref({})
 const studyDetailsLoading = ref(false)
 const studyDetailsError = ref('')
+let studyDetailsRequestId = 0
 const tab = ref('users')
 const refreshing = ref(false)
 const loadError = ref('')
@@ -659,12 +674,6 @@ const userRoleDistribution = computed(() => {
       tone: 'violet',
     },
     {
-      key: 'type-2',
-      accessLevel: 2,
-      label: t('superAdminDashboard.type2'),
-      tone: 'blue',
-    },
-    {
       key: 'type-0',
       accessLevel: 0,
       label: t('superAdminDashboard.type0'),
@@ -678,24 +687,31 @@ const userRoleDistribution = computed(() => {
     },
   ]
 
-  const roleCounts = users.value.reduce((counts, user) => {
-    const level = getUserAccessLevel(user.accessLevel)
-    if ([0, 1, 2].includes(level)) counts[level] += 1
-    else counts.other += 1
-    return counts
-  }, { 0: 0, 1: 0, 2: 0, other: 0 })
+  const roleCounts = users.value.reduce(
+    (counts, user) => {
+      const level = getUserAccessLevel(user.accessLevel)
+      if ([0, 1].includes(level)) counts[level] += 1
+      else counts.other += 1
+      return counts
+    },
+    { 0: 0, 1: 0, other: 0 },
+  )
 
-  return roleDefinitions.map((role) => {
-    const count =
-      role.accessLevel === null ? roleCounts.other : roleCounts[role.accessLevel]
-    return {
-      ...role,
-      count,
-      percentage: users.value.length
-        ? Math.round((count / users.value.length) * 100)
-        : 0,
-    }
-  })
+  return roleDefinitions
+    .map((role) => {
+      const count =
+        role.accessLevel === null
+          ? roleCounts.other
+          : roleCounts[role.accessLevel]
+      return {
+        ...role,
+        count,
+        percentage: users.value.length
+          ? Math.round((count / users.value.length) * 100)
+          : 0,
+      }
+    })
+    .filter((role) => role.accessLevel !== null || role.count > 0)
 })
 
 const studyTypeDistribution = computed(() => {
@@ -717,7 +733,9 @@ const studyTypeDistribution = computed(() => {
       key,
       label:
         locale.value === 'es'
-          ? definition?.name || type || t('superAdminDashboard.unknownStudyType')
+          ? definition?.name ||
+            type ||
+            t('superAdminDashboard.unknownStudyType')
           : definition?.nameEn ||
             type ||
             t('superAdminDashboard.unknownStudyType'),
@@ -765,7 +783,11 @@ const studyMethodFilterItems = computed(() => [
 ])
 
 const studyStatusFilterItems = computed(() => {
-  const statuses = [...new Set(tests.value.map((study) => normalizeStatus(study.status) || 'unknown'))]
+  const statuses = [
+    ...new Set(
+      tests.value.map((study) => normalizeStatus(study.status) || 'unknown'),
+    ),
+  ]
   return [
     { title: t('superAdminDashboard.allStatuses'), value: 'all' },
     ...statuses.map((status) => ({
@@ -783,34 +805,34 @@ const filteredStudies = computed(() => {
 
   return tests.value
     .filter((study) => {
-    const matchesMethod =
-      studyMethodFilter.value === 'all' ||
-      getStudyMethodKey(study) === studyMethodFilter.value
-    const matchesStatus =
-      studyStatusFilter.value === 'all' ||
-      (normalizeStatus(study.status) || 'unknown') === studyStatusFilter.value
-    const matchesSearch =
-      !searchTerm ||
-      [
-        study.testTitle,
-        study.testAdmin?.email,
-        study.id,
-        getStudyMethodLabel(study),
-        formatStudyStatus(study.status),
-      ].some((value) =>
-        String(value || '')
-          .toLocaleLowerCase(locale.value)
-          .includes(searchTerm),
-      )
-    return matchesMethod && matchesStatus && matchesSearch
+      const matchesMethod =
+        studyMethodFilter.value === 'all' ||
+        getStudyMethodKey(study) === studyMethodFilter.value
+      const matchesStatus =
+        studyStatusFilter.value === 'all' ||
+        (normalizeStatus(study.status) || 'unknown') === studyStatusFilter.value
+      const matchesSearch =
+        !searchTerm ||
+        [
+          study.testTitle,
+          study.testAdmin?.email,
+          study.id,
+          getStudyMethodLabel(study),
+          formatStudyStatus(study.status),
+        ].some((value) =>
+          String(value || '')
+            .toLocaleLowerCase(locale.value)
+            .includes(searchTerm),
+        )
+      return matchesMethod && matchesStatus && matchesSearch
     })
     .map((study) => {
-    const activityDate = getStudyActivityDate(study)
-    return {
-      ...study,
-      lastActivityDate: activityDate,
-      lastActivityTimestamp: activityDate?.getTime() ?? 0,
-    }
+      const activityDate = getStudyActivityDate(study)
+      return {
+        ...study,
+        lastActivityDate: activityDate,
+        lastActivityTimestamp: activityDate?.getTime() ?? 0,
+      }
     })
 })
 
@@ -834,12 +856,12 @@ const metrics = computed(() => [
     tone: 'blue',
   },
   {
-    key: 'type-2',
-    label: t('superAdminDashboard.type2'),
+    key: 'type-0',
+    label: t('superAdminDashboard.type0'),
     value: userRoleDistribution.value
-      .find((role) => role.key === 'type-2')
+      .find((role) => role.key === 'type-0')
       .count.toLocaleString(),
-    caption: t('superAdminDashboard.accountsWithType', { type: 2 }),
+    caption: t('superAdminDashboard.accountsWithType', { type: 0 }),
     icon: 'mdi-account-outline',
     tone: 'teal',
   },
@@ -1032,9 +1054,7 @@ function formatDateTime(value) {
 }
 
 function isActiveStudy(status) {
-  return ['active', 'in-progress', 'running'].includes(
-    normalizeStatus(status),
-  )
+  return ['active', 'in-progress', 'running'].includes(normalizeStatus(status))
 }
 
 function formatStudyStatus(status) {
@@ -1043,7 +1063,8 @@ function formatStudyStatus(status) {
   if (knownStatuses.includes(normalized)) {
     return t(`superAdminDashboard.studyStatus.${normalized}`)
   }
-  if (isActiveStudy(normalized)) return t('superAdminDashboard.studyStatus.active')
+  if (isActiveStudy(normalized))
+    return t('superAdminDashboard.studyStatus.active')
   return status || t('superAdminDashboard.unknownStudyStatus')
 }
 
@@ -1081,8 +1102,7 @@ function level(accessLevel) {
   return (
     accessLevels.value.find(
       (item) => item.level === getUserAccessLevel(accessLevel),
-    )
-      ?.title || t('superAdminDashboard.unknownRole')
+    )?.title || t('superAdminDashboard.unknownRole')
   )
 }
 
@@ -1103,8 +1123,7 @@ async function loadDashboard() {
       throw new Error(studyError.message?.message || studyError.message)
     }
   } catch (error) {
-    loadError.value =
-      error?.message || t('superAdminDashboard.loadError')
+    loadError.value = error?.message || t('superAdminDashboard.loadError')
   } finally {
     refreshing.value = false
   }
@@ -1127,6 +1146,7 @@ function openUserDetails(user) {
 }
 
 async function openStudyDetails(study) {
+  const request = ++studyDetailsRequestId
   selectedStudy.value = study
   studyDetails.value = null
   studyDetailsError.value = ''
@@ -1139,18 +1159,37 @@ async function openStudyDetails(study) {
       answersDocId: study.answersDocId,
       testType: study.testType,
     })
+    if (request !== studyDetailsRequestId || !studyDetailsDialog.value) return
     studyDetails.value = details
     studyDetailsCache.value = {
       ...studyDetailsCache.value,
       [study.id]: details,
     }
   } catch (error) {
-    studyDetailsError.value =
-      error?.message || t('superAdminDashboard.studyDetailsError')
+    if (request === studyDetailsRequestId && studyDetailsDialog.value) {
+      studyDetailsError.value =
+        error?.message || t('superAdminDashboard.studyDetailsError')
+    }
   } finally {
-    studyDetailsLoading.value = false
+    if (request === studyDetailsRequestId && studyDetailsDialog.value) {
+      studyDetailsLoading.value = false
+    }
   }
 }
+
+watch(
+  studyDetailsDialog,
+  (open) => {
+    if (!open) {
+      studyDetailsRequestId += 1
+      studyDetailsLoading.value = false
+    }
+  },
+  { flush: 'sync' },
+)
+onBeforeUnmount(() => {
+  studyDetailsRequestId += 1
+})
 
 function editUser(item) {
   const originalUser = users.value.find((user) => user.id === item.id)
@@ -1895,6 +1934,5 @@ onMounted(loadDashboard)
   .method-row .distribution-track {
     grid-column: 1 / -1;
   }
-
 }
 </style>

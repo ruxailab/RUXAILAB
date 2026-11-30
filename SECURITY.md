@@ -62,6 +62,15 @@ then the client that includes the membership marker, then the restricted
 Firestore Rules. The protection takes effect only after the rules are deployed.
 Older clients must reload to send the scoped membership marker.
 
+Superadmin user details query the `participants` collection group by user ID
+or stored/normalized email instead of reading every study's participants.
+Collection-group reads require superadmin access; ordinary study-scoped reads
+are unchanged. Deploy the participant collection-group indexes in
+`firestore.indexes.json` and the updated rules before using this lookup.
+Email-only invitations are looked up using the account's stored, trimmed and
+lowercase email forms. Legacy invitations with a different spelling of the
+same email need normalization to be discovered by this indexed lookup.
+
 ---
 
 _Last updated: February 2026_

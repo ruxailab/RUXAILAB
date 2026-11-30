@@ -1,8 +1,12 @@
 <template>
   <v-main class="user-detail-page">
     <v-container fluid class="user-detail-container">
-      <v-btn class="mb-5" variant="text" prepend-icon="mdi-arrow-left"
-        :to="{ name: 'Super Admin' }">
+      <v-btn
+        class="mb-5"
+        variant="text"
+        prepend-icon="mdi-arrow-left"
+        :to="{ name: 'Super Admin' }"
+      >
         {{ $t('superAdminDashboard.backToUsers') }}
       </v-btn>
 
@@ -13,7 +17,10 @@
           <p class="user-id">{{ userId }}</p>
         </div>
         <div v-if="user" class="user-summary">
-          <v-chip variant="tonal">{{ $t('titles.accessLevel') }}: {{ user.accessLevel ?? '—' }}</v-chip>
+          <v-chip variant="tonal"
+            >{{ $t('titles.accessLevel') }}:
+            {{ user.accessLevel ?? '—' }}</v-chip
+          >
           <v-chip variant="tonal">
             {{ $t('superAdminDashboard.storage') }}: {{ storageLabel }}
           </v-chip>
@@ -23,13 +30,26 @@
       <v-alert v-if="error" type="error" variant="tonal" class="mb-5">
         {{ error }}
       </v-alert>
-      <v-progress-linear v-if="loading" indeterminate color="primary" class="mb-4" />
+      <v-progress-linear
+        v-if="loading"
+        indeterminate
+        color="primary"
+        class="mb-4"
+      />
 
       <v-card variant="flat" class="user-content">
         <v-tabs v-model="tab" color="primary" show-arrows>
-          <v-tab v-for="section in sections" :key="section.value" :value="section.value">
+          <v-tab
+            v-for="section in sections"
+            :key="section.value"
+            :value="section.value"
+          >
             {{ section.title }}
-            <v-chip v-if="section.count !== undefined" size="x-small" class="ml-2">
+            <v-chip
+              v-if="section.count !== undefined"
+              size="x-small"
+              class="ml-2"
+            >
               {{ section.count }}
             </v-chip>
           </v-tab>
@@ -39,60 +59,122 @@
         <section v-if="tab === 'raw'" class="raw-section">
           <div class="raw-heading">
             <h2>{{ $t('superAdminDashboard.rawData') }}</h2>
-            <v-btn v-if="rawStudyPath" variant="text" @click="rawStudyPath = ''">
+            <v-btn
+              v-if="rawStudyPath"
+              variant="text"
+              @click="rawStudyPath = ''"
+            >
               {{ $t('superAdminDashboard.userRawData') }}
             </v-btn>
           </div>
           <p>{{ rawPath }}</p>
           <RawDataPanel :path="rawPath" />
         </section>
-        <UserNotifications v-else-if="tab === 'notifications'" :user-id="userId" />
+        <UserNotifications
+          v-else-if="tab === 'notifications'"
+          :user-id="userId"
+        />
         <section v-else>
           <div class="table-toolbar">
             <p>{{ $t(`superAdminDashboard.userTabsDescription.${tab}`) }}</p>
-            <v-text-field v-model="search" :label="$t('superAdminDashboard.searchStudies')"
-              prepend-inner-icon="mdi-magnify" variant="outlined" density="comfortable"
-              hide-details clearable />
+            <v-text-field
+              v-model="search"
+              :label="$t('superAdminDashboard.searchStudies')"
+              prepend-inner-icon="mdi-magnify"
+              variant="outlined"
+              density="comfortable"
+              hide-details
+              clearable
+            />
           </div>
-          <v-data-table :headers="headers" :items="visibleStudies" :search="search"
-            :loading="loading" :items-per-page="8" class="user-studies-table">
+          <v-data-table
+            :headers="headers"
+            :items="visibleStudies"
+            :search="search"
+            :loading="loading"
+            :items-per-page="8"
+            class="user-studies-table"
+          >
             <template #[`item.testTitle`]="{ item }">
               <div class="study-title">
-                <v-icon :icon="getMethodDefinition(item.testType, item.subType)?.icon || 'mdi-flask-outline'" size="20" />
+                <v-icon
+                  :icon="
+                    getMethodDefinition(item.testType, item.subType)?.icon ||
+                    'mdi-flask-outline'
+                  "
+                  size="20"
+                />
                 <div>
                   <strong>{{ item.testTitle || item.id }}</strong>
-                  <small v-if="item.unavailable">{{ $t('superAdminDashboard.unavailableStudy') }}</small>
+                  <small v-if="item.unavailable">{{
+                    $t('superAdminDashboard.unavailableStudy')
+                  }}</small>
                 </div>
               </div>
             </template>
-            <template #[`item.method`]="{ item }">{{ methodLabel(item) }}</template>
+            <template #[`item.method`]="{ item }">{{
+              methodLabel(item)
+            }}</template>
             <template #[`item.associations`]="{ item }">
-              <v-chip v-for="association in item.associations" :key="association" size="small" class="ma-1">
+              <v-chip
+                v-for="association in item.associations"
+                :key="association"
+                size="small"
+                class="ma-1"
+              >
                 {{ $t(`superAdminDashboard.userAssociation.${association}`) }}
               </v-chip>
             </template>
             <template #[`item.invitations`]="{ item }">
-              <v-chip v-for="(invitation, index) in item.invitations" :key="index" size="small" class="ma-1">
+              <v-chip
+                v-for="(invitation, index) in item.invitations"
+                :key="index"
+                size="small"
+                class="ma-1"
+              >
                 {{ $t(`superAdminDashboard.participantStatus.${invitation}`) }}
               </v-chip>
             </template>
             <template #[`item.actions`]="{ item }">
               <div class="row-actions">
-                <v-btn icon="mdi-code-json" size="small" variant="text"
-                  :aria-label="$t('superAdminDashboard.viewRawData')" @click="showStudyRawData(item)" />
-                <v-btn v-if="tab === 'results'" icon="mdi-chart-box-outline" size="small" variant="text"
+                <v-btn
+                  icon="mdi-code-json"
+                  size="small"
+                  variant="text"
+                  :aria-label="$t('superAdminDashboard.viewRawData')"
+                  @click="showStudyRawData(item)"
+                />
+                <v-btn
+                  v-if="tab === 'results'"
+                  icon="mdi-chart-box-outline"
+                  size="small"
+                  variant="text"
                   :disabled="item.unavailable || !resultsRoute(item)"
                   :to="item.unavailable ? undefined : resultsRoute(item)"
-                  :aria-label="$t('superAdminDashboard.viewResults')" />
-                <v-btn v-else icon="mdi-arrow-top-right" size="small" variant="text"
+                  :aria-label="$t('superAdminDashboard.viewResults')"
+                />
+                <v-btn
+                  v-else
+                  icon="mdi-arrow-top-right"
+                  size="small"
+                  variant="text"
                   :disabled="item.unavailable || !managerRoute(item)"
                   :to="item.unavailable ? undefined : managerRoute(item)"
-                  :aria-label="$t('superAdminDashboard.openStudy')" />
-                <DeleteStudyButton :study="item" :disabled="item.unavailable" @deleted="loadUser" />
+                  :aria-label="$t('superAdminDashboard.openStudy')"
+                />
+                <DeleteStudyButton
+                  :study="item"
+                  :disabled="item.unavailable"
+                  @deleted="loadUser"
+                />
               </div>
             </template>
-            <template #no-data>{{ $t('superAdminDashboard.noAssociatedStudies') }}</template>
-            <template #no-results>{{ $t('superAdminDashboard.noResults') }}</template>
+            <template #no-data>{{
+              $t('superAdminDashboard.noAssociatedStudies')
+            }}</template>
+            <template #no-results>{{
+              $t('superAdminDashboard.noResults')
+            }}</template>
           </v-data-table>
         </section>
       </v-card>
@@ -104,12 +186,23 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { collection, doc, getDocFromServer, getDocsFromServer } from 'firebase/firestore'
+import {
+  collection,
+  collectionGroup,
+  doc,
+  getDocFromServer,
+  getDocsFromServer,
+  or,
+  query,
+  where,
+} from 'firebase/firestore'
 import { db } from '@/app/plugins/firebase'
 import {
   getMethodDefinition,
   getMethodManagerView,
+  normalizeStudyType,
 } from '@/shared/constants/methodDefinitions'
+import { STUDY_ROLE } from '@/shared/utils/studyAccessPolicy'
 import RawDataPanel from './RawDataPanel.vue'
 import UserNotifications from './UserNotifications.vue'
 import DeleteStudyButton from './DeleteStudyButton.vue'
@@ -128,9 +221,12 @@ const rawStudyPath = ref('')
 let requestId = 0
 
 const tab = computed({
-  get: () => ['tests', 'results', 'invitations', 'notifications', 'raw'].includes(route.query.tab)
-    ? route.query.tab
-    : 'tests',
+  get: () =>
+    ['tests', 'results', 'invitations', 'notifications', 'raw'].includes(
+      route.query.tab,
+    )
+      ? route.query.tab
+      : 'tests',
   set: (value) => router.replace({ query: { ...route.query, tab: value } }),
 })
 const rawPath = computed(() => rawStudyPath.value || `users/${props.userId}`)
@@ -144,14 +240,23 @@ const storageLabel = computed(() => {
   }
   return `${Math.round(value * 10) / 10} ${units[unit]}`
 })
-const matchesUser = (member) => member?.userDocId
-  ? member.userDocId === props.userId
-  : Boolean(user.value?.email &&
-    member?.email?.trim().toLowerCase() === user.value.email.trim().toLowerCase())
+const matchesUser = (member) =>
+  member?.userDocId
+    ? member.userDocId === props.userId
+    : Boolean(
+        user.value?.email &&
+        member?.email?.trim().toLowerCase() ===
+          user.value.email.trim().toLowerCase(),
+      )
 
 function invitationStatus(member) {
   if (member.rejectedDate || member.status === 'rejected') return 'rejected'
-  if (member.acceptedDate || member.accepted === true || member.status === 'accepted') return 'accepted'
+  if (
+    member.acceptedDate ||
+    member.accepted === true ||
+    member.status === 'accepted'
+  )
+    return 'accepted'
   return 'pending'
 }
 
@@ -160,45 +265,94 @@ const userStudies = computed(() => {
   const myTests = user.value.myTests || {}
   const myAnswers = user.value.myAnswers || {}
   const available = new Map(studies.value.map((study) => [study.id, study]))
-  const ids = new Set([...available.keys(), ...Object.keys(myTests), ...Object.keys(myAnswers)])
+  const ids = new Set([
+    ...available.keys(),
+    ...Object.keys(myTests),
+    ...Object.keys(myAnswers),
+  ])
   return [...ids].flatMap((id) => {
     const study = available.get(id)
     const owner = matchesUser(study?.testAdmin)
     const cooperators = study?.cooperators?.filter(matchesUser) || []
     const participants = participantRecords.value[id] || []
-    const staff = cooperators.some((member) => invitationStatus(member) === 'accepted') ||
-      (!participants.length && Object.prototype.hasOwnProperty.call(study?.studyRoleMap || {}, props.userId))
-    const inTests = owner || Object.prototype.hasOwnProperty.call(myTests, id) || staff
+    const acceptedCooperator = cooperators.some(
+      (member) => invitationStatus(member) === 'accepted',
+    )
+    const mappedRole = study?.studyRoleMap?.[props.userId]
+    const studyType = normalizeStudyType(study?.testType)
+    const hasTestMembership = Object.prototype.hasOwnProperty.call(myTests, id)
+    const participantRole =
+      studyType === 'USER'
+        ? STUDY_ROLE.USER
+        : ['HEURISTIC', 'CARD_SORTING', 'FOCUS_GROUP'].includes(studyType)
+          ? STUDY_ROLE.EVALUATOR
+          : null
+    const mappedParticipant =
+      !acceptedCooperator &&
+      !hasTestMembership &&
+      participantRole !== null &&
+      mappedRole === participantRole
+    const staff =
+      acceptedCooperator ||
+      (!participants.length && mappedRole != null && !mappedParticipant)
+    const inTests = owner || hasTestMembership || staff
     // Older staff memberships lived in myAnswers; they are not participation results.
-    const inResults = (Object.prototype.hasOwnProperty.call(myAnswers, id) && (!staff || participants.length > 0)) ||
-      participants.some((member) => invitationStatus(member) === 'accepted')
+    const inResults =
+      (Object.prototype.hasOwnProperty.call(myAnswers, id) &&
+        (!staff || participants.length > 0)) ||
+      participants.some((member) => invitationStatus(member) === 'accepted') ||
+      mappedParticipant
     const invitations = [...cooperators, ...participants].map(invitationStatus)
     const associations = []
     if (owner) associations.push('owner')
     if (staff && !owner) associations.push('collaborator')
-    if (Object.prototype.hasOwnProperty.call(myTests, id)) associations.push('membership')
+    if (hasTestMembership) associations.push('membership')
     if (inResults) associations.push('answerHistory')
-    if (participants.length) associations.push('participant')
+    if (participants.length || mappedParticipant)
+      associations.push('participant')
     if (!inTests && !inResults && !invitations.length) return []
-    return [{
-      ...(study || myTests[id] || myAnswers[id]),
-      id,
-      unavailable: !study,
-      associations,
-      invitations,
-      inTests,
-      inResults,
-    }]
+    return [
+      {
+        ...(study || myTests[id] || myAnswers[id]),
+        id,
+        unavailable: !study,
+        associations,
+        invitations,
+        inTests,
+        inResults,
+      },
+    ]
   })
 })
-const testStudies = computed(() => userStudies.value.filter((study) => study.inTests))
-const resultStudies = computed(() => userStudies.value.filter((study) => study.inResults))
-const invitationStudies = computed(() => userStudies.value.filter((study) => study.invitations.length))
+const testStudies = computed(() =>
+  userStudies.value.filter((study) => study.inTests),
+)
+const resultStudies = computed(() =>
+  userStudies.value.filter((study) => study.inResults),
+)
+const invitationStudies = computed(() =>
+  userStudies.value.filter((study) => study.invitations.length),
+)
 const sections = computed(() => [
-  { value: 'tests', title: t('superAdminDashboard.userTabs.tests'), count: testStudies.value.length },
-  { value: 'results', title: t('superAdminDashboard.userTabs.results'), count: resultStudies.value.length },
-  { value: 'invitations', title: t('superAdminDashboard.userTabs.invitations'), count: invitationStudies.value.length },
-  { value: 'notifications', title: t('superAdminDashboard.userTabs.notifications') },
+  {
+    value: 'tests',
+    title: t('superAdminDashboard.userTabs.tests'),
+    count: testStudies.value.length,
+  },
+  {
+    value: 'results',
+    title: t('superAdminDashboard.userTabs.results'),
+    count: resultStudies.value.length,
+  },
+  {
+    value: 'invitations',
+    title: t('superAdminDashboard.userTabs.invitations'),
+    count: invitationStudies.value.length,
+  },
+  {
+    value: 'notifications',
+    title: t('superAdminDashboard.userTabs.notifications'),
+  },
   { value: 'raw', title: t('superAdminDashboard.rawData') },
 ])
 const visibleStudies = computed(() => {
@@ -210,15 +364,26 @@ const headers = computed(() => [
   { title: t('common.title'), key: 'testTitle' },
   { title: t('superAdminDashboard.method'), key: 'method', value: methodLabel },
   tab.value === 'invitations'
-    ? { title: t('superAdminDashboard.studyStatusLabel'), key: 'invitations', sortable: false }
-    : { title: t('superAdminDashboard.association'), key: 'associations', sortable: false },
+    ? {
+        title: t('superAdminDashboard.studyStatusLabel'),
+        key: 'invitations',
+        sortable: false,
+      }
+    : {
+        title: t('superAdminDashboard.association'),
+        key: 'associations',
+        sortable: false,
+      },
   { title: t('titles.actions'), key: 'actions', sortable: false },
 ])
 
 function methodLabel(study) {
   const definition = getMethodDefinition(study.testType, study.subType)
-  return (locale.value === 'es' ? definition?.name : definition?.nameEn) ||
-    study.testType || t('superAdminDashboard.unknownStudyType')
+  return (
+    (locale.value === 'es' ? definition?.name : definition?.nameEn) ||
+    study.testType ||
+    t('superAdminDashboard.unknownStudyType')
+  )
 }
 
 function managerRoute(study) {
@@ -247,6 +412,7 @@ function showStudyRawData(study) {
 
 async function loadUser() {
   const request = ++requestId
+  const userId = props.userId
   user.value = null
   studies.value = []
   participantRecords.value = {}
@@ -255,24 +421,44 @@ async function loadUser() {
   loading.value = true
   try {
     const [profile, allStudies] = await Promise.all([
-      getDocFromServer(doc(db, 'users', props.userId)),
+      getDocFromServer(doc(db, 'users', userId)),
       getDocsFromServer(collection(db, 'tests')),
     ])
-    if (!profile.exists()) throw new Error(t('superAdminDashboard.rawDataNotFound'))
+    if (!profile.exists())
+      throw new Error(t('superAdminDashboard.rawDataNotFound'))
     if (request !== requestId) return
     user.value = profile.data()
-    studies.value = allStudies.docs.map((snapshot) => ({ ...snapshot.data(), id: snapshot.id }))
-    const currentStudies = studies.value
-    for (let index = 0; index < currentStudies.length; index += 10) {
-      const records = await Promise.all(currentStudies.slice(index, index + 10).map(async (study) => {
-        const participants = await getDocsFromServer(collection(db, 'tests', study.id, 'participants'))
-        return [study.id, participants.docs.map((snapshot) => snapshot.data())]
-      }))
-      if (request !== requestId) return
-      for (const [id, recordsForStudy] of records) {
-        participantRecords.value[id] = recordsForStudy.filter(matchesUser)
-      }
+    studies.value = allStudies.docs.map((snapshot) => ({
+      ...snapshot.data(),
+      id: snapshot.id,
+    }))
+    const email = user.value.email
+    const emails =
+      typeof email === 'string'
+        ? [
+            ...new Set([email, email.trim(), email.trim().toLowerCase()]),
+          ].filter(Boolean)
+        : []
+    const filters = [where('userDocId', '==', userId)]
+    if (emails.length) filters.push(where('email', 'in', emails))
+    const participants = await getDocsFromServer(
+      query(
+        collectionGroup(db, 'participants'),
+        filters.length === 1 ? filters[0] : or(...filters),
+      ),
+    )
+    if (request !== requestId) return
+    const records = {}
+    for (const snapshot of participants.docs) {
+      const path = snapshot.ref.path.split('/')
+      const participant = snapshot.data()
+      if (path.length !== 4 || path[0] !== 'tests' || !matchesUser(participant))
+        continue
+      const studyId = path[1]
+      if (!records[studyId]) records[studyId] = []
+      records[studyId].push(participant)
     }
+    participantRecords.value = records
   } catch (err) {
     if (request === requestId) {
       error.value = `${t('superAdminDashboard.userDetailsError')} ${err?.message || String(err)}`
@@ -283,8 +469,12 @@ async function loadUser() {
 }
 
 watch(() => props.userId, loadUser, { immediate: true })
-watch(tab, () => { search.value = '' })
-onBeforeUnmount(() => { requestId += 1 })
+watch(tab, () => {
+  search.value = ''
+})
+onBeforeUnmount(() => {
+  requestId += 1
+})
 </script>
 
 <style scoped>
