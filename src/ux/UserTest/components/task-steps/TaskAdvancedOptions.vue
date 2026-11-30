@@ -11,168 +11,52 @@
 
     <div class="options-grid">
       <!-- Eye Tracking -->
-      <v-card v-if="showEyeTracking" class="option-card">
-        <v-card-text>
-          <v-row align="center">
-            <v-col cols="12" md="auto">
-              <div class="option-icon">
-                <v-icon
-                  :color="localTask.hasEye ? 'primary' : 'grey-lighten-1'"
-                  size="32"
-                >
-                  mdi-eye-outline
-                </v-icon>
-              </div>
-            </v-col>
-            <v-col cols="12" md class="py-0 py-md-3">
-              <v-row dense>
-                <v-col cols="12">
-                  <h4 class="text-subtitle-1 font-weight-medium">
-                    {{ $t('switches.eyeTracker') }}
-                  </h4>
-                </v-col>
-                <v-col cols="12" class="py-0">
-                  <p class="text-caption text-grey-darken-1 mb-0">
-                    {{ $t('CreateTask.advanced.eyeTrackingDesc') }}
-                  </p>
-                </v-col>
-              </v-row>
-            </v-col>
-            <v-col cols="12" md="auto" class="py-sm-0">
-              <v-switch
-                v-model="localTask.hasEye"
-                color="primary"
-                hide-details
-                @update:model-value="validateStep"
-              />
-            </v-col>
-          </v-row>
-        </v-card-text>
-      </v-card>
+      <TaskOptionToggleCard
+        v-if="showEyeTracking"
+        v-model="localTask.hasEye"
+        icon="mdi-eye-outline"
+        :title="$t('switches.eyeTracker')"
+        :description="$t('CreateTask.advanced.eyeTrackingDesc')"
+        @change="validateStep"
+      />
 
       <!-- Screen Recording -->
-      <v-card class="option-card">
-        <v-card-text>
-          <v-row align="center">
-            <v-col cols="12" md="auto">
-              <div class="option-icon">
-                <v-icon
-                  :color="
-                    localTask.hasScreenRecord ? 'primary' : 'grey-lighten-1'
-                  "
-                  size="32"
-                >
-                  mdi-monitor-screenshot
-                </v-icon>
-              </div>
-            </v-col>
-            <v-col cols="12" md class="py-0 py-md-3">
-              <v-row dense>
-                <v-col cols="12">
-                  <h4 class="text-subtitle-1 font-weight-medium">
-                    {{ $t('switches.screenRecord') }}
-                  </h4>
-                </v-col>
-                <v-col cols="12">
-                  <p class="text-caption text-grey-darken-1 mb-0">
-                    {{ $t('CreateTask.advanced.screenRecordDesc') }}
-                  </p>
-                </v-col>
-              </v-row>
-            </v-col>
-            <v-col cols="12" md="auto" class="py-0">
-              <v-switch
-                v-model="localTask.hasScreenRecord"
-                color="primary"
-                hide-details
-                @update:model-value="validateStep"
-              />
-            </v-col>
-          </v-row>
-        </v-card-text>
-      </v-card>
+      <TaskOptionToggleCard
+        v-model="localTask.hasScreenRecord"
+        icon="mdi-monitor-screenshot"
+        :title="$t('switches.screenRecord')"
+        :description="$t('CreateTask.advanced.screenRecordDesc')"
+        @change="validateStep"
+      />
 
       <!-- Camera Recording -->
-      <v-card class="option-card">
-        <v-card-text>
-          <v-row align="center">
-            <v-col cols="12" md="auto">
-              <div class="option-icon">
-                <v-icon
-                  :color="localTask.hasCamRecord ? 'primary' : 'grey-lighten-1'"
-                  size="32"
-                >
-                  mdi-video-outline
-                </v-icon>
-              </div>
-            </v-col>
-            <v-col cols="12" md class="py-0 py-md-3">
-              <v-row dense>
-                <v-col cols="12">
-                  <h4 class="text-subtitle-1 font-weight-medium">
-                    {{ $t('switches.camera') }}
-                  </h4>
-                </v-col>
-                <v-col cols="12" class="py-0">
-                  <p class="text-caption text-grey-darken-1 mb-0">
-                    {{ $t('CreateTask.advanced.cameraDesc') }}
-                  </p>
-                </v-col>
-              </v-row>
-            </v-col>
-            <v-col cols="12" md="auto" class="py-0">
-              <v-switch
-                v-model="localTask.hasCamRecord"
-                color="primary"
-                hide-details
-                @update:model-value="validateStep"
-              />
-            </v-col>
-          </v-row>
-        </v-card-text>
-      </v-card>
+      <TaskOptionToggleCard
+        v-model="localTask.hasCamRecord"
+        icon="mdi-video-outline"
+        :title="$t('switches.camera')"
+        :description="$t('CreateTask.advanced.cameraDesc')"
+        @change="validateStep"
+      />
 
       <!-- Audio Recording -->
-      <v-card class="option-card">
-        <v-card-text>
-          <v-row align="center">
-            <v-col cols="12" md="auto">
-              <div class="option-icon">
-                <v-icon
-                  :color="
-                    localTask.hasAudioRecord ? 'primary' : 'grey-lighten-1'
-                  "
-                  size="32"
-                >
-                  mdi-microphone-outline
-                </v-icon>
-              </div>
-            </v-col>
-            <v-col cols="12" md class="py-0 py-md-3">
-              <v-row dense>
-                <v-col cols="12">
-                  <h4 class="text-subtitle-1 font-weight-medium">
-                    {{ $t('switches.audioRecord') }}
-                  </h4>
-                </v-col>
-                <v-col cols="12" class="py-0">
-                  <p class="text-caption text-grey-darken-1 mb-0">
-                    {{ $t('CreateTask.advanced.audioDesc') }}
-                  </p>
-                </v-col>
-              </v-row>
-            </v-col>
-            <v-col cols="12" md="auto" class="py-0">
-              <v-switch
-                v-model="localTask.hasAudioRecord"
-                color="primary"
-                hide-details
-                @update:model-value="validateStep"
-              />
-            </v-col>
-          </v-row>
-        </v-card-text>
-      </v-card>
+      <TaskOptionToggleCard
+        v-model="localTask.hasAudioRecord"
+        icon="mdi-microphone-outline"
+        :title="$t('switches.audioRecord')"
+        :description="$t('CreateTask.advanced.audioDesc')"
+        @change="validateStep"
+      />
+
+      <!-- Mouse Tracking -->
+      <TaskOptionToggleCard
+        v-if="showMouseTracking"
+        v-model="localTask.hasMouseTracking"
+        icon="mdi-mouse"
+        :title="$t('switches.mouseTracking')"
+        :description="$t('CreateTask.advanced.mouseTrackingDesc')"
+        :warning="$t('CreateTask.advanced.mouseTrackingPerformanceWarning')"
+        @change="validateStep"
+      />
     </div>
 
     <!-- Privacy Notice -->
@@ -201,7 +85,7 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
+import TaskOptionToggleCard from './TaskOptionToggleCard.vue'
 
 const props = defineProps({
   modelValue: {
@@ -223,16 +107,28 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['update:modelValue', 'validate'])
-const { t } = useI18n()
 
 const localTask = ref({ ...props.modelValue })
+
+const browserSignalCaptureEnabled =
+  process.env.VUE_APP_BROWSER_SIGNAL_CAPTURE_ENABLED === 'true'
+
+const hasTaskLink = computed(
+  () =>
+    !!(localTask.value?.taskLink && String(localTask.value.taskLink).trim()),
+)
+
+const showMouseTracking = computed(
+  () => browserSignalCaptureEnabled && hasTaskLink.value,
+)
 
 const hasAnyRecording = computed(() => {
   return (
     (props.showEyeTracking && localTask.value.hasEye) ||
     localTask.value.hasScreenRecord ||
     localTask.value.hasCamRecord ||
-    localTask.value.hasAudioRecord
+    localTask.value.hasAudioRecord ||
+    (showMouseTracking.value && localTask.value.hasMouseTracking)
   )
 })
 
@@ -265,6 +161,13 @@ const enabledFeatures = computed(() => {
       key: 'audio',
       label: 'Audio Recording',
       icon: 'mdi-microphone-outline',
+    })
+  }
+  if (showMouseTracking.value && localTask.value.hasMouseTracking) {
+    features.push({
+      key: 'mouse',
+      label: 'Mouse Tracking',
+      icon: 'mdi-mouse',
     })
   }
 
@@ -333,24 +236,6 @@ watch(
   gap: 16px;
 }
 
-.option-card {
-  border: 1px solid rgba(var(--v-theme-outline), 0.2);
-  border-radius: 12px;
-  transition: all 0.2s ease;
-  background: white;
-}
-
-.option-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 60px;
-  height: 60px;
-  background: rgba(var(--v-theme-primary), 0.1);
-  border-radius: 12px;
-  transition: background-color 0.2s ease;
-}
-
 .summary-card {
   background: linear-gradient(135deg, #f0f4ff 0%, #e3f2fd 100%);
   border: 1px solid rgba(var(--v-theme-primary), 0.2);
@@ -366,11 +251,6 @@ watch(
 @media (max-width: 768px) {
   .step-header {
     padding: 16px;
-  }
-
-  .option-icon {
-    width: 50px;
-    height: 50px;
   }
 }
 </style>

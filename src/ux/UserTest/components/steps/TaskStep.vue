@@ -1088,6 +1088,22 @@ function taskLinkUrl() {
     : `https://${link}`
 }
 
+function browserSignalCaptureUrl() {
+  const enabled = process.env.VUE_APP_BROWSER_SIGNAL_CAPTURE_ENABLED === 'true'
+  if (!enabled) return ''
+  const base = (process.env.VUE_APP_BROWSER_SIGNAL_CAPTURE_URL || '').trim()
+  if (!base) return ''
+  return base.replace(/\/+$/, '')
+}
+
+function resolveTaskOpenUrl() {
+  const targetUrl = taskLinkUrl()
+  if (!targetUrl) return ''
+  const captureBase = browserSignalCaptureUrl()
+  if (!captureBase || !props.task?.hasMouseTracking) return targetUrl
+  return `${captureBase}/?url=${encodeURIComponent(targetUrl)}`
+}
+
 function releaseTaskWindow() {
   const opened = taskToolWindow
   if (postFormUsesTaskWindow) {
@@ -1121,7 +1137,7 @@ function shouldAutoOpenTaskPage() {
 }
 
 function openTaskPageWindow() {
-  const url = taskLinkUrl()
+  const url = resolveTaskOpenUrl()
   if (!url) return null
   const opened = window.open(url, '_blank')
   if (!opened) return null
