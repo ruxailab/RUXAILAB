@@ -4,6 +4,20 @@
  */
 
 /**
+ * Normalize status string for consistent dictionary lookups
+ * Handles whitespace, case-insensitivity, and snake_case / kebab-case differences
+ * @param {*} status - Raw status value
+ * @returns {string} Normalized status key
+ */
+const normalizeStatusKey = (status) => {
+  if (status === null || status === undefined) return ''
+  return String(status)
+    .trim()
+    .toLowerCase()
+    .replace(/[_\s]+/g, '-')
+}
+
+/**
  * Get color for status values
  * @param {string|boolean} status - Status value
  * @returns {string} Vuetify color name
@@ -12,9 +26,10 @@ export const getStatusColor = (status) => {
   // Handle boolean values
   if (status === true) return 'success'
   if (status === false) return 'error'
+  if (status === null || status === undefined) return 'grey'
 
-  // Handle string values (case insensitive)
-  const statusStr = String(status).toLowerCase()
+  const statusKey = normalizeStatusKey(status)
+  if (!statusKey) return 'grey'
 
   const statusMap = {
     // Success states
@@ -25,6 +40,8 @@ export const getStatusColor = (status) => {
     pass: 'success',
     accepted: 'success',
     submitted: 'success',
+    open: 'success',
+    done: 'success',
 
     // Error states
     inactive: 'error',
@@ -33,6 +50,8 @@ export const getStatusColor = (status) => {
     fail: 'error',
     rejected: 'error',
     expired: 'error',
+    cancelled: 'error',
+    canceled: 'error',
 
     // Warning states
     pending: 'warning',
@@ -40,14 +59,19 @@ export const getStatusColor = (status) => {
     warning: 'warning',
     invited: 'warning',
     'not-active': 'warning',
+    processing: 'warning',
+    queued: 'warning',
+    waiting: 'warning',
 
     // Info states
     info: 'info',
     draft: 'info',
     upcoming: 'info',
+    ended: 'info',
+    closed: 'info',
   }
 
-  return statusMap[statusStr] || 'grey'
+  return statusMap[statusKey] || 'grey'
 }
 
 /**
@@ -59,9 +83,10 @@ export const getStatusIcon = (status) => {
   // Handle boolean values
   if (status === true) return 'mdi-check-circle'
   if (status === false) return 'mdi-close-circle'
+  if (status === null || status === undefined) return 'mdi-help-circle'
 
-  // Handle string values (case insensitive)
-  const statusStr = String(status).toLowerCase()
+  const statusKey = normalizeStatusKey(status)
+  if (!statusKey) return 'mdi-help-circle'
 
   const iconMap = {
     // Success states
@@ -72,6 +97,8 @@ export const getStatusIcon = (status) => {
     pass: 'mdi-check-circle',
     accepted: 'mdi-check-circle',
     submitted: 'mdi-check-circle',
+    open: 'mdi-play-circle',
+    done: 'mdi-check-circle',
 
     // Error states
     inactive: 'mdi-pause-circle',
@@ -80,6 +107,8 @@ export const getStatusIcon = (status) => {
     fail: 'mdi-close-circle',
     rejected: 'mdi-close-circle',
     expired: 'mdi-clock-alert',
+    cancelled: 'mdi-close-circle',
+    canceled: 'mdi-close-circle',
 
     // Warning states
     pending: 'mdi-clock-outline',
@@ -87,14 +116,19 @@ export const getStatusIcon = (status) => {
     warning: 'mdi-alert',
     invited: 'mdi-email-outline',
     'not-active': 'mdi-pause-circle',
+    processing: 'mdi-progress-clock',
+    queued: 'mdi-clock-outline',
+    waiting: 'mdi-clock-outline',
 
     // Info states
     info: 'mdi-information',
     draft: 'mdi-file-document-outline',
     upcoming: 'mdi-calendar-clock',
+    ended: 'mdi-check-circle',
+    closed: 'mdi-close-circle',
   }
 
-  return iconMap[statusStr] || 'mdi-help-circle'
+  return iconMap[statusKey] || 'mdi-help-circle'
 }
 
 /**
@@ -106,9 +140,12 @@ export const getStatusText = (status) => {
   // Handle boolean values
   if (status === true) return 'Accepted'
   if (status === false) return 'Pending'
+  if (status === null || status === undefined) return 'Pending'
 
-  // Handle string values
-  const statusStr = String(status).toLowerCase()
+  const trimmed = typeof status === 'string' ? status.trim() : String(status).trim()
+  if (!trimmed) return 'Pending'
+
+  const statusKey = normalizeStatusKey(trimmed)
 
   const textMap = {
     active: 'Active',
@@ -132,7 +169,16 @@ export const getStatusText = (status) => {
     'not-active': 'Not Active',
     info: 'Info',
     draft: 'Draft',
+    open: 'Open',
+    done: 'Done',
+    cancelled: 'Cancelled',
+    canceled: 'Canceled',
+    processing: 'Processing',
+    queued: 'Queued',
+    waiting: 'Waiting',
+    ended: 'Ended',
+    closed: 'Closed',
   }
 
-  return textMap[statusStr] || status
+  return textMap[statusKey] || trimmed
 }
