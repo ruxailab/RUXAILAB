@@ -57,10 +57,7 @@ study documents. Studies without an answer reference still receive the other
 cleanup steps. This cleanup is idempotent and retried on failure.
 
 The existing client-side deletion cleanup is retained, with idempotent cleanup
-in the trigger as a safety net. Deploy the updated `onTestDelete` function first,
-then the client that includes the membership marker, then the restricted
-Firestore Rules. The protection takes effect only after the rules are deployed.
-Older clients must reload to send the scoped membership marker.
+in the trigger as a safety net.
 
 Superadmin user details query the `participants` collection group by user ID
 or stored/normalized email instead of reading every study's participants.
@@ -70,6 +67,16 @@ are unchanged. Deploy the participant collection-group indexes in
 Email-only invitations are looked up using the account's stored, trimmed and
 lowercase email forms. Legacy invitations with a different spelling of the
 same email need normalization to be discovered by this indexed lookup.
+
+Deploy in stages to avoid breaking either client path:
+
+1. Deploy the updated `onTestDelete` function.
+2. Deploy the participant collection-group indexes and superadmin read grant,
+   retaining the currently deployed user-write rules in this intermediate
+   rules deployment. Wait until the indexes are ready.
+3. Deploy the client with the membership marker and indexed participant lookup.
+4. Deploy the final scoped user-write rules. Older clients must reload to send
+   the marker. The write protection takes effect only after this final stage.
 
 ---
 
