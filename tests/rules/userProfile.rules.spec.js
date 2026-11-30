@@ -293,10 +293,10 @@ describe('users/{userId} profile ownership', () => {
   })
 
   it('does not let an administrator add references to an unrelated account', async () => {
-    await assertFails(updateDoc(doc(context('staff').firestore(), 'users/stranger'), {
+    await expect(updateDoc(doc(context('staff').firestore(), 'users/stranger'), {
       studyMembershipUpdateId: 'study-1',
       'myTests.study-1': { role: 1 },
-    }))
+    })).rejects.toMatchObject({ code: 'permission-denied' })
   })
 
   it('keeps the platform access level immutable for ordinary users', async () => {
