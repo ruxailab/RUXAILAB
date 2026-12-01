@@ -11,9 +11,8 @@ export const isAcceptedInviteRetry = (invite, uid, authenticatedUid) =>
 
 export const resolveInvite = functions.onCall({
   handler: async (data) => {
-    const { token, uid } = data.data || data
-    const authenticatedUid = data.auth?.uid
-    const actorId = authenticatedUid || uid
+    const { token } = data.data || data
+    const actorId = data.auth?.uid
     let callerEmail = data.auth?.token?.email?.toLowerCase().trim()
 
     if (!token) {
@@ -41,11 +40,7 @@ export const resolveInvite = functions.onCall({
 
     // The same account may retry if resolving the token succeeded but the
     // subsequent study-membership update failed. Other accounts cannot reuse it.
-    const acceptedRetry = isAcceptedInviteRetry(
-      invite,
-      actorId,
-      authenticatedUid,
-    )
+    const acceptedRetry = isAcceptedInviteRetry(invite, actorId, actorId)
     if (!invite.isPublic && invite.acceptedAt && !acceptedRetry) {
       throw new functions.https.HttpsError(
         'failed-precondition',
@@ -60,19 +55,22 @@ export const resolveInvite = functions.onCall({
       )
     }
 
+    if (
+      !actorId &&
+      (!invite.isPublic || invite.membershipType === 'cooperator')
+    ) {
+      throw new functions.https.HttpsError(
+        'unauthenticated',
+        'Authentication is required',
+      )
+    }
+
     if (!invite.isPublic) {
       const inviteEmail = invite.email?.toLowerCase().trim()
       const requiresLogin =
         invite.requiredLogin || invite.membershipType === 'cooperator'
 
       if (requiresLogin) {
-        if (!actorId) {
-          throw new functions.https.HttpsError(
-            'unauthenticated',
-            'Authentication is required',
-          )
-        }
-
         const userSnap = await admin
           .firestore()
           .collection('users')
