@@ -54,3 +54,86 @@ describe('SusAnalytics response details dialog', () => {
     expect(dialog.find('v-chip').text()).toBe('analytics.sus.ratings.excellent')
   })
 })
+
+describe('SusAnalytics with several SUS tasks', () => {
+  const BEST = [5, 1, 5, 1, 5, 1, 5, 1, 5, 1]
+  const WORST = [1, 5, 1, 5, 1, 5, 1, 5, 1, 5]
+
+  const mountWithTasks = (userTasks) => {
+    useStore.mockReturnValue({
+      getters: {
+        test: { testStructure: { userTasks } },
+        visibleUserAnswers: {
+          participant: {
+            fullName: 'Participant One',
+            tasks: {
+              0: { taskId: 'search', susAnswers: BEST },
+              1: { taskId: 'checkout', susAnswers: WORST },
+            },
+          },
+        },
+      },
+    })
+    useI18n.mockReturnValue({ t: (key) => key, locale: ref('en') })
+
+    return mount(SusAnalytics, {
+      global: {
+        mocks: { $t: (key) => key },
+        stubs: { SusHistogramChart: true, SusRatingChart: true },
+      },
+    })
+  }
+
+  const twoSusTasks = [
+    { id: 'search', taskName: 'Search', taskType: 'sus' },
+    { id: 'checkout', taskName: 'Checkout', taskType: 'sus' },
+  ]
+
+  it('shows a task selector and the first task instead of an average', () => {
+    const wrapper = mountWithTasks(twoSusTasks)
+
+    expect(wrapper.find('[data-testid="sus-task-selector"]').exists()).toBe(
+      true,
+    )
+    expect(wrapper.vm.taskOptions).toEqual([
+      { title: 'Search', value: 0 },
+      { title: 'Checkout', value: 1 },
+    ])
+    expect(wrapper.vm.analytics.averageScore).toBe(100)
+    expect(wrapper.vm.analytics.totalRespondents).toBe(1)
+  })
+
+  it('shows only the selected task results', async () => {
+    const wrapper = mountWithTasks(twoSusTasks)
+
+    wrapper.vm.selectedTaskIndex = 1
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.vm.analytics.averageScore).toBe(0)
+    expect(wrapper.vm.filteredResponses).toHaveLength(1)
+    expect(wrapper.vm.filteredResponses[0].taskName).toBe('Checkout')
+  })
+
+  it('closes an open response dialog when the task changes', async () => {
+    const wrapper = mountWithTasks(twoSusTasks)
+    wrapper.vm.openDetailsModal(wrapper.vm.filteredResponses[0])
+
+    wrapper.vm.selectedTaskIndex = 1
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.vm.detailsModal).toBe(false)
+    expect(wrapper.vm.selectedResponse).toBeNull()
+  })
+
+  it('hides the selector when the study has a single SUS task', () => {
+    const wrapper = mountWithTasks([
+      { id: 'search', taskName: 'Search', taskType: 'sus' },
+      { id: 'checkout', taskName: 'Checkout', taskType: 'text-area' },
+    ])
+
+    expect(wrapper.find('[data-testid="sus-task-selector"]').exists()).toBe(
+      false,
+    )
+    expect(wrapper.vm.analytics.averageScore).toBe(100)
+  })
+})
