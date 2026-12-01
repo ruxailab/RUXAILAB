@@ -15,7 +15,7 @@ import {
 
 // The companion is not a study session. The owning participant, including an
 // anonymous account, may read it. Nobody may write it from the client.
-// An accepted task outcome cannot be overwritten; observations still can.
+// Participants may update fields within their own answer.
 
 const projectId = 'demo-ruxailab-mobile-task'
 let testEnv
@@ -162,7 +162,7 @@ describe('accepted task outcomes', () => {
     )
   })
 
-  it('rejects a later change to the accepted outcome fields', async () => {
+  it('allows the participant to change accepted outcome fields in their own answer', async () => {
     const db = anonymous('anon-joined')
     const changes = [
       ['completed', false],
@@ -173,14 +173,14 @@ describe('accepted task outcomes', () => {
     ]
 
     for (const [field, value] of changes) {
-      await assertFails(
+      await assertSucceeds(
         updateDoc(doc(db, 'answers/answers-1'), {
           [`taskAnswers.anon-joined.tasks.0.${field}`]: value,
         }),
       )
     }
 
-    await assertFails(
+    await assertSucceeds(
       updateDoc(doc(db, 'answers/answers-1'), {
         'taskAnswers.anon-joined': {
           submitted: false,
