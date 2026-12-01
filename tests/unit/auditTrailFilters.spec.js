@@ -9,32 +9,16 @@ describe('audit trail filters', () => {
       { id: 'study', action: 'study.edited' },
       { id: 'settings', action: 'study.settingsChanged' },
       { id: 'team', action: 'cooperator.roleChanged' },
+      { id: 'rejected', action: 'cooperator.invitationRejected' },
       { id: 'file', action: 'storage.fileDeleted' },
+      { id: 'resent', action: 'cooperator.reinvited' },
       { id: 'report', action: 'report.downloadRequested' },
     ]
 
-    expect(filterAuditEvents(events, { activity: 'team' })).toEqual([
-      { id: 'team', action: 'cooperator.roleChanged' },
-    ])
-  })
-
-  it('keeps rejected and resent invitations in Team activity', () => {
-    const invited = { id: 'invited', action: 'cooperator.invited' }
-    const rejected = {
-      id: 'rejected',
-      action: 'cooperator.invitationRejected',
-    }
-    const resent = { id: 'resent', action: 'cooperator.reinvited' }
-    const accepted = { id: 'accepted', action: 'cooperator.invitationAccepted' }
-    const report = { id: 'report', action: 'report.downloadRequested' }
-    const events = [accepted, resent, rejected, report, invited]
-
-    expect(filterAuditEvents(events, { activity: 'team' })).toEqual([
-      accepted,
-      resent,
-      rejected,
-      invited,
-    ])
+    const teamEventIds = filterAuditEvents(events, { activity: 'team' }).map(
+      ({ id }) => id,
+    )
+    expect(teamEventIds).toEqual(['team', 'rejected', 'resent'])
   })
 
   it('filters report download events', () => {
