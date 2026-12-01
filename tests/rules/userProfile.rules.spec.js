@@ -104,6 +104,7 @@ describe('users/{userId} profile ownership', () => {
     await assertSucceeds(getDoc(doc(context('owner').firestore(), 'users/owner')))
     await assertSucceeds(getDoc(doc(context('superadmin').firestore(), 'users/owner')))
     await assertFails(getDoc(doc(context('stranger').firestore(), 'users/owner')))
+    await assertFails(getDoc(doc(context('staff').firestore(), 'users/collaborator')))
 
     const notifications = (db) => getDocs(collection(db, 'users/owner/notifications'))
     await assertSucceeds(notifications(context('owner').firestore()))
@@ -255,11 +256,19 @@ describe('users/{userId} profile ownership', () => {
       'myAnswers.study-1': deleteField(),
     }))
 
-    // UserController.removeTestFromUser sends a fresh full document update.
-    const remaining = (await getDoc(ref)).data()
+    let remaining
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const snapshot = await getDoc(doc(ctx.firestore(), 'users/collaborator'))
+      remaining = snapshot.data()
+    })
     delete remaining.myTests['study-1']
     await assertSucceeds(updateDoc(ref, remaining))
-    expect((await getDoc(ref)).data()).toEqual({
+    let updated
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const snapshot = await getDoc(doc(ctx.firestore(), 'users/collaborator'))
+      updated = snapshot.data()
+    })
+    expect(updated).toEqual({
       accessLevel: 1,
       username: 'Unchanged',
       storageUsageMB: 12,

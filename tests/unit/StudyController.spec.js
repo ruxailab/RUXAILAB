@@ -3,8 +3,6 @@ import { createControllerSpies } from './helpers/testUtils'
 import { FirebaseFunctionsController } from '@/app/plugins/firebase/FirebaseFunctionsService'
 import { instantiateStudyByType } from '@/shared/constants/methodDefinitions'
 
-const mockRemoveTestFromUser = jest.fn()
-
 jest.mock('@/app/plugins/firebase/FirebaseFunctionsService', () => ({
   FirebaseFunctionsController: {
     callHttpsCallableFunction: jest.fn(),
@@ -37,14 +35,6 @@ jest.mock('@/shared/controllers/AnswerController', () => {
   }))
 })
 
-jest.mock('@/features/auth/controllers/UserController', () => {
-  return jest.fn().mockImplementation(() => ({
-    removeTestFromUser: (...args) => mockRemoveTestFromUser(...args),
-    update: jest.fn(),
-    getById: jest.fn(),
-  }))
-})
-
 jest.mock('@/features/auth/models/UserAnswer', () => {
   return jest.fn().mockImplementation((data) => ({
     ...data,
@@ -71,7 +61,6 @@ describe('StudyController', () => {
   let spies
   let extraSpies
   let mockAnswerController
-  let mockUserController
 
   beforeEach(() => {
     jest.clearAllMocks()
@@ -81,20 +70,11 @@ describe('StudyController', () => {
     })
 
     const AnswerController = require('@/shared/controllers/AnswerController')
-    const UserController = require('@/features/auth/controllers/UserController')
-
     mockAnswerController = {
       createAnswer: jest.fn().mockResolvedValue({ id: 'answer-default' }),
     }
 
-    mockUserController = {
-      removeTestFromUser: jest.fn().mockResolvedValue(),
-      update: jest.fn().mockResolvedValue(),
-      getById: jest.fn().mockResolvedValue(),
-    }
-
     AnswerController.mockImplementation(() => mockAnswerController)
-    UserController.mockImplementation(() => mockUserController)
 
     studyController = new StudyController()
     spies = createControllerSpies(studyController)
@@ -201,103 +181,25 @@ describe('StudyController', () => {
   })
 
   describe('deleteStudy', () => {
-    it('cleans up collaborators and the owner before deleting the study', async () => {
-      spies.readOne.mockResolvedValueOnce({
-        exists: () => true,
-        data: () => ({
-          cooperators: [
-            { userDocId: 'collaborator' },
-          ],
-        }),
-      })
-      spies.delete.mockResolvedValue()
+    it('delegates deletion and membership cleanup to the authorized callable', async () => {
+      await studyController.deleteStudy({ id: 'study-123' })
 
-      await studyController.deleteStudy({
-        id: 'study-123', testAdmin: { userDocId: 'owner' },
-      })
-
-      expect(mockRemoveTestFromUser).toHaveBeenNthCalledWith(1, 'collaborator', 'study-123')
-      expect(mockRemoveTestFromUser).toHaveBeenNthCalledWith(2, 'owner', 'study-123')
-      expect(mockRemoveTestFromUser.mock.invocationCallOrder[1])
-        .toBeLessThan(spies.delete.mock.invocationCallOrder[0])
-      expect(spies.delete).toHaveBeenCalledWith('tests', 'study-123')
-    })
-
-    it('does not delete the study if membership cleanup fails', async () => {
-      spies.readOne.mockResolvedValueOnce({
-        exists: () => true,
-        data: () => ({ cooperators: [] }),
-      })
-      mockRemoveTestFromUser.mockRejectedValueOnce(new Error('Cleanup failed'))
-
-      await expect(studyController.deleteStudy({
-        id: 'study-123', testAdmin: { userDocId: 'owner' },
-      })).rejects.toThrow('Cleanup failed')
-
+      expect(mockCallHttpsCallableFunction).toHaveBeenCalledWith(
+        'deleteStudyWithCleanup',
+        { studyId: 'study-123' },
+      )
+      expect(spies.readOne).not.toHaveBeenCalled()
       expect(spies.delete).not.toHaveBeenCalled()
     })
 
-    it('should delete a study containing collaborators', async () => {
-      const mockPayload = {
-        id: 'study-123',
-        testAdmin: { userDocId: 'admin-123' },
-      }
+    it('propagates callable authorization or cleanup failures', async () => {
+      const error = new Error('Permission denied')
+      mockCallHttpsCallableFunction.mockRejectedValueOnce(error)
 
-      const mockStudyData = {
-        cooperators: [
-          {
-            userDocId: 'coop-1',
-            email: 'coop1@test.com',
-          },
-          {
-            userDocId: 'coop-2',
-            email: 'coop2@test.com',
-          },
-        ],
-      }
-
-      const mockDoc = {
-        exists: () => true,
-        data: () => mockStudyData,
-      }
-
-      spies.readOne.mockResolvedValueOnce(mockDoc)
-      spies.delete.mockResolvedValue()
-
-      await studyController.deleteStudy(mockPayload)
-
-      expect(spies.readOne).toHaveBeenCalledWith('tests', 'study-123')
-
-      expect(spies.delete).toHaveBeenCalledWith('tests', 'study-123')
-    })
-
-    it('should return null if study does not exist', async () => {
-      const mockPayload = {
-        id: 'non-existent-study',
-      }
-
-      const mockDoc = {
-        exists: () => false,
-      }
-
-      spies.readOne.mockResolvedValueOnce(mockDoc)
-
-      const result = await studyController.deleteStudy(mockPayload)
-
-      expect(result).toBeNull()
-    })
-
-    it('should handle delete error', async () => {
-      const mockError = new Error('Delete failed')
-      const mockPayload = {
-        id: 'study-123',
-      }
-
-      spies.readOne.mockRejectedValueOnce(mockError)
-
-      await expect(studyController.deleteStudy(mockPayload)).rejects.toThrow(
-        mockError,
-      )
+      await expect(
+        studyController.deleteStudy({ id: 'study-123' }),
+      ).rejects.toBe(error)
+      expect(spies.delete).not.toHaveBeenCalled()
     })
   })
 
