@@ -409,6 +409,7 @@ import PageWrapper from '@/shared/views/template/PageWrapper.vue'
 import { useStore } from 'vuex'
 import { useRoute } from 'vue-router'
 import { showSuccess, showError, showInfo } from '@/shared/utils/toast'
+import { FirebaseFunctionsController } from '@/app/plugins/firebase/FirebaseFunctionsService'
 
 // Icons for principles
 const principleIcons = ['mdi-eye', 'mdi-hand-wave', 'mdi-brain', 'mdi-dumbbell']
@@ -461,8 +462,7 @@ onMounted(async () => {
       return
     }
 
-    await fetchUserIdsForTest()
-    await fetchUserEmails()
+    await fetchAssessmentUsers()
   } catch (error) {
     showError('Failed to load data: ' + error.message)
   } finally {
@@ -758,63 +758,17 @@ const loadWcagData = async () => {
   }
 }
 
-// Fetch all user IDs for the given testId
-const fetchUserIdsForTest = async () => {
-  try {
-    const { query, where, getDocs, collection } =
-      await import('firebase/firestore')
-    const { db } = await import('@/app/plugins/firebase')
-
-    const testId = route.params.id
-
-    if (!testId) {
-      throw new Error('Test ID is required')
-    }
-
-    const q = query(
-      collection(db, 'assessments'),
-      where('testId', '==', testId),
+const fetchAssessmentUsers = async () => {
+  const { data } = await FirebaseFunctionsController.callHttpsCallableFunction(
+    'getAccessibilityAssessmentUsers',
+    { studyId: route.params.id },
+  )
+  userDetails.value = data.users
+  userIds.value = data.users.map(({ id }) => id)
+  if (userIds.value.length === 0) {
+    showInfo(
+      'No assessment data found for this test. Users need to complete assessments first.',
     )
-
-    const querySnapshot = await getDocs(q)
-    const foundUserIds = querySnapshot.docs.map((doc) => {
-      const data = doc.data()
-      return data.userId
-    })
-
-    userIds.value = foundUserIds
-
-    if (userIds.value.length === 0) {
-      showInfo(
-        'No assessment data found for this test. Users need to complete assessments first.',
-      )
-    }
-  } catch (error) {
-    showError('Failed to fetch user IDs: ' + error.message)
-    isLoadingUsers.value = false // Stop loading on error
-  }
-}
-
-// Fetch user emails for the given user IDs
-const fetchUserEmails = async () => {
-  try {
-    const { getDoc, doc } = await import('firebase/firestore')
-    const { db } = await import('@/app/plugins/firebase')
-
-    const userPromises = userIds.value.map(async (userId) => {
-      const userRef = doc(db, 'users', userId)
-      const userSnap = await getDoc(userRef)
-      if (userSnap.exists()) {
-        const userData = { id: userId, email: userSnap.data().email }
-        return userData
-      }
-      return null
-    })
-
-    userDetails.value = (await Promise.all(userPromises)).filter(Boolean)
-  } catch {
-    showError('Failed to fetch user emails.')
-    isLoadingUsers.value = false // Stop loading on error
   }
 }
 

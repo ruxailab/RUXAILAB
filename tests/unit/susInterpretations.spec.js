@@ -80,4 +80,15 @@ describe('SUS interpretation ranges', () => {
     expect(getActiveInterpretationSegment(grades, -0.01)).toBeUndefined()
     expect(getActiveInterpretationSegment(grades, 100.01)).toBeUndefined()
   })
+
+  it('formats inclusive and exclusive bounds using the locale', () => {
+    const grades = SUS_INTERPRETATION_VISUALIZATIONS.find(
+      ({ key }) => key === 'curvedGradingScale',
+    )
+
+    expect(getInterpretationRange(grades.segments[0], 'de')).toBe('0,00–<51,65')
+    expect(getInterpretationRange(grades.segments[4], 'de')).toBe(
+      '78,85–100,00',
+    )
+  })
 })

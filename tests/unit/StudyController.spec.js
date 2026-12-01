@@ -35,14 +35,6 @@ jest.mock('@/shared/controllers/AnswerController', () => {
   }))
 })
 
-jest.mock('@/features/auth/controllers/UserController', () => {
-  return jest.fn().mockImplementation(() => ({
-    removeTestFromUser: jest.fn(),
-    update: jest.fn(),
-    getById: jest.fn(),
-  }))
-})
-
 jest.mock('@/features/auth/models/UserAnswer', () => {
   return jest.fn().mockImplementation((data) => ({
     ...data,
@@ -67,8 +59,8 @@ jest.mock('@/shared/constants/methodDefinitions', () => ({
 describe('StudyController', () => {
   let studyController
   let spies
+  let extraSpies
   let mockAnswerController
-  let mockUserController
 
   beforeEach(() => {
     jest.clearAllMocks()
@@ -78,26 +70,19 @@ describe('StudyController', () => {
     })
 
     const AnswerController = require('@/shared/controllers/AnswerController')
-    const UserController = require('@/features/auth/controllers/UserController')
-
     mockAnswerController = {
       createAnswer: jest.fn().mockResolvedValue({ id: 'answer-default' }),
     }
 
-    mockUserController = {
-      removeTestFromUser: jest.fn().mockResolvedValue(),
-      update: jest.fn().mockResolvedValue(),
-      getById: jest.fn().mockResolvedValue(),
-    }
-
     AnswerController.mockImplementation(() => mockAnswerController)
-    UserController.mockImplementation(() => mockUserController)
 
     studyController = new StudyController()
     spies = createControllerSpies(studyController)
+    extraSpies = []
   })
 
   afterEach(() => {
+    extraSpies.forEach((spy) => spy.mockRestore())
     spies.restore()
   })
 
@@ -196,67 +181,25 @@ describe('StudyController', () => {
   })
 
   describe('deleteStudy', () => {
-    it('should delete study and remove collaborators', async () => {
-      const mockPayload = {
-        id: 'study-123',
-        testAdmin: { userDocId: 'admin-123' },
-      }
+    it('delegates deletion and membership cleanup to the authorized callable', async () => {
+      await studyController.deleteStudy({ id: 'study-123' })
 
-      const mockStudyData = {
-        cooperators: [
-          {
-            userDocId: 'coop-1',
-            email: 'coop1@test.com',
-          },
-          {
-            userDocId: 'coop-2',
-            email: 'coop2@test.com',
-          },
-        ],
-      }
-
-      const mockDoc = {
-        exists: () => true,
-        data: () => mockStudyData,
-      }
-
-      spies.readOne.mockResolvedValueOnce(mockDoc)
-      spies.delete.mockResolvedValue()
-
-      await studyController.deleteStudy(mockPayload)
-
-      expect(spies.readOne).toHaveBeenCalledWith('tests', 'study-123')
-
-      expect(spies.delete).toHaveBeenCalledWith('tests', 'study-123')
-    })
-
-    it('should return null if study does not exist', async () => {
-      const mockPayload = {
-        id: 'non-existent-study',
-      }
-
-      const mockDoc = {
-        exists: () => false,
-      }
-
-      spies.readOne.mockResolvedValueOnce(mockDoc)
-
-      const result = await studyController.deleteStudy(mockPayload)
-
-      expect(result).toBeNull()
-    })
-
-    it('should handle delete error', async () => {
-      const mockError = new Error('Delete failed')
-      const mockPayload = {
-        id: 'study-123',
-      }
-
-      spies.readOne.mockRejectedValueOnce(mockError)
-
-      await expect(studyController.deleteStudy(mockPayload)).rejects.toThrow(
-        mockError,
+      expect(mockCallHttpsCallableFunction).toHaveBeenCalledWith(
+        'deleteStudyWithCleanup',
+        { studyId: 'study-123' },
       )
+      expect(spies.readOne).not.toHaveBeenCalled()
+      expect(spies.delete).not.toHaveBeenCalled()
+    })
+
+    it('propagates callable authorization or cleanup failures', async () => {
+      const error = new Error('Permission denied')
+      mockCallHttpsCallableFunction.mockRejectedValueOnce(error)
+
+      await expect(
+        studyController.deleteStudy({ id: 'study-123' }),
+      ).rejects.toBe(error)
+      expect(spies.delete).not.toHaveBeenCalled()
     })
   })
 
@@ -745,6 +688,70 @@ describe('StudyController', () => {
       spies.readAll.mockRejectedValue(mockError)
 
       await expect(studyController.getAllStudies()).rejects.toThrow(mockError)
+    })
+  })
+
+  describe('getStudyAdminDetails', () => {
+    it('returns invited participants and response-record count', async () => {
+      const readAllSpy = jest.spyOn(
+        Object.getPrototypeOf(Object.getPrototypeOf(studyController)),
+        'readAll',
+      )
+      extraSpies.push(readAllSpy)
+      readAllSpy.mockResolvedValue([
+        {
+          email: 'participant@example.com',
+          status: 'accepted',
+        },
+      ])
+      spies.readOne.mockResolvedValue({
+        exists: () => true,
+        data: () => ({
+          taskAnswers: {
+            participant1: { tasks: [] },
+            participant2: { tasks: [] },
+          },
+        }),
+      })
+
+      const details = await studyController.getStudyAdminDetails({
+        studyId: 'study-1',
+        answersDocId: 'answers-1',
+        testType: 'USER',
+      })
+
+      expect(details.participants).toHaveLength(1)
+      expect(details.answerDocumentExists).toBe(true)
+      expect(details.responseCount).toBe(2)
+    })
+
+    it('reports no answer document when a study has no linked answers', async () => {
+      const readAllSpy = jest.spyOn(
+        Object.getPrototypeOf(Object.getPrototypeOf(studyController)),
+        'readAll',
+      )
+      extraSpies.push(readAllSpy)
+      readAllSpy.mockResolvedValue([])
+      const querySpy = jest.spyOn(
+        Object.getPrototypeOf(Object.getPrototypeOf(studyController)),
+        'query',
+      )
+      extraSpies.push(querySpy)
+      querySpy.mockResolvedValue({ docs: [] })
+
+      const details = await studyController.getStudyAdminDetails({
+        studyId: 'study-without-answers',
+        testType: 'HEURISTIC',
+      })
+
+      expect(details.answerDocumentExists).toBe(false)
+      expect(details.responseCount).toBe(0)
+      expect(spies.readOne).not.toHaveBeenCalled()
+      expect(querySpy).toHaveBeenCalledWith('answers', {
+        field: 'studyId',
+        value: 'study-without-answers',
+        condition: '==',
+      })
     })
   })
 

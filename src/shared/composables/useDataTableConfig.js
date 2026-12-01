@@ -115,12 +115,15 @@ export function useDataTableConfig(type, t, options = {}) {
       })
     }
 
-    baseHeaders.push({
-      title: t('common.table.created'),
-      key: 'creationDate',
-      sortable: true,
-      value: (item) => getSortableCreationDate(item, currentType),
-    })
+    baseHeaders.push(
+      {
+        title: t('common.table.created'),
+        key: 'creationDate',
+        sortable: true,
+        value: (item) => getSortableCreationDate(item, currentType),
+      },
+      ...(unref(options.additionalHeaders) || []),
+    )
 
     if (unref(options.showActions)) {
       baseHeaders.push({
