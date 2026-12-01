@@ -18,6 +18,25 @@ describe('audit trail filters', () => {
     ])
   })
 
+  it('keeps rejected and resent invitations in Team activity', () => {
+    const invited = { id: 'invited', action: 'cooperator.invited' }
+    const rejected = {
+      id: 'rejected',
+      action: 'cooperator.invitationRejected',
+    }
+    const resent = { id: 'resent', action: 'cooperator.reinvited' }
+    const accepted = { id: 'accepted', action: 'cooperator.invitationAccepted' }
+    const report = { id: 'report', action: 'report.downloadRequested' }
+    const events = [accepted, resent, rejected, report, invited]
+
+    expect(filterAuditEvents(events, { activity: 'team' })).toEqual([
+      accepted,
+      resent,
+      rejected,
+      invited,
+    ])
+  })
+
   it('filters report download events', () => {
     const events = [
       { id: 'report', action: 'report.downloadRequested' },
