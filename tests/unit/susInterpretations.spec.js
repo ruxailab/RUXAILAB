@@ -52,7 +52,9 @@ describe('SUS interpretation ranges', () => {
     )
     expect(getActiveInterpretationSegment(grades, 78.85).category).toBe('gradeA')
     const gradeA = grades.segments.find(({ category }) => category === 'gradeA')
-    expect(getInterpretationRange(gradeA, 'en')).toBe('78.85–100')
+    expect(getInterpretationRange(gradeA, 'en')).toBe('78.85–100.00')
+    expect(getInterpretationRange(gradeA, 'de')).toBe('78,85–100,00')
+    expect(getInterpretationRange(grades.segments[0], 'de')).toBe('0,00–<51,65')
   })
 
   it('shows plus and minus grades only in the grade segment tooltip', () => {
@@ -68,7 +70,7 @@ describe('SUS interpretation ranges', () => {
 
     expect(gradeA.category).toBe('gradeA')
     expect(tooltip).toBe(
-      'gradeAMinus 78.85–<80.75 · gradeA 80.75–<84.05 · gradeAPlus 84.05–100',
+      'gradeAMinus 78.85–<80.75 · gradeA 80.75–<84.05 · gradeAPlus 84.05–100.00',
     )
   })
 
