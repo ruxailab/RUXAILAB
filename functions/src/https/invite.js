@@ -34,6 +34,16 @@ export const resolveInvite = functions.onCall({
     const ref = doc.ref
     const invite = doc.data()
 
+    if (
+      !actorId &&
+      (!invite.isPublic || invite.membershipType === 'cooperator')
+    ) {
+      throw new functions.https.HttpsError(
+        'unauthenticated',
+        'Authentication is required',
+      )
+    }
+
     const now = Date.now()
 
     const expired = invite.expiresAt?.toMillis?.() < now
@@ -52,16 +62,6 @@ export const resolveInvite = functions.onCall({
       throw new functions.https.HttpsError(
         'failed-precondition',
         'Invite expired',
-      )
-    }
-
-    if (
-      !actorId &&
-      (!invite.isPublic || invite.membershipType === 'cooperator')
-    ) {
-      throw new functions.https.HttpsError(
-        'unauthenticated',
-        'Authentication is required',
       )
     }
 

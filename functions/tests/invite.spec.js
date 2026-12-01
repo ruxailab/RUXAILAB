@@ -314,6 +314,24 @@ describe('accepted invitation retries', () => {
 
       expect(updateMock).not.toHaveBeenCalled()
     })
+
+    it('rejects unauthenticated caller on an already-accepted private invite with unauthenticated', async () => {
+      getMock.mockResolvedValueOnce(
+        mockInviteDoc({
+          isPublic: false,
+          acceptedAt: { toMillis: () => Date.now() },
+          acceptedBy: 'invitee-uid',
+        }),
+      )
+
+      await expect(
+        resolveInvite({
+          data: { token: 'valid-token' },
+        }),
+      ).rejects.toMatchObject({ code: 'unauthenticated' })
+
+      expect(updateMock).not.toHaveBeenCalled()
+    })
   })
 
 
