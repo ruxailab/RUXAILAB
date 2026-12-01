@@ -1,4 +1,5 @@
 import { FirebaseFunctionsController } from '@/app/plugins/firebase/FirebaseFunctionsService'
+import { localizeAgentError } from '@/features/agents/services/localizeAgentError'
 import WebTreeBuilder from './WebTreeBuilder'
 
 export default class HeuristicPageLoader {
@@ -39,7 +40,9 @@ export default class HeuristicPageLoader {
       await FirebaseFunctionsController.callHttpsCallableFunction(
         'fetchHeuristicPage',
         { url, testId },
-      )
+      ).catch((error) => {
+        throw localizeAgentError(error)
+      })
     return response.data
   }
 }
