@@ -166,6 +166,11 @@ service cloud.firestore {
         allow write: if false;
       }
 
+      // Short-lived browser-signal capture sessions. Admin SDK only.
+      match /browserSignalSessions/{sessionId} {
+        allow read, write: if false;
+      }
+
     }
 
     match /answers/{answerId} {

@@ -518,6 +518,7 @@
             :task-index="taskIndex"
             :test-id="testId"
             :user-doc-id="user?.id || anonymousUserDocId"
+            :answers-doc-id="test?.answersDocId || ''"
             :sus-answers="localTestAnswer.tasks[taskIndex].susAnswers"
             :nasa-tlx-answers="localTestAnswer.tasks[taskIndex].nasaTlxAnswers"
             :tam-answers="localTestAnswer.tasks[taskIndex].tamAnswers"
@@ -530,6 +531,7 @@
             :resume-at-stage-three="resumeMobileTask"
             :activate-mobile-task="activateCurrentMobileTask"
             :submit-mobile-outcome="submitCurrentMobileOutcome"
+            :report-browser-signal-capture="reportBrowserSignalCapture"
             @mobile-outcome-accepted="rememberAcceptedOutcome"
             @recording-result="handleRecordingResult"
             @update:sus-answers="
@@ -816,6 +818,10 @@ const recordingOutcomes = createRecordingOutcomeTracker((details) =>
 const handleRecordingResult = (details) => {
   if (participantUid() && localTestAnswer.consentCompleted)
     recordingOutcomes.observe(details)
+}
+const reportBrowserSignalCapture = (details) => {
+  if (props.preview) return
+  void initializeStudyLogging()?.browserSignalCaptureAttached(details)
 }
 const handleTaskStarted = (occurredAt) => {
   void initializeStudyLogging()?.taskStarted(taskIndex.value, occurredAt)

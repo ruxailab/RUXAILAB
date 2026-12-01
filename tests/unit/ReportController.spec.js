@@ -2,6 +2,7 @@ import ReportController from '@/shared/controllers/ReportController'
 import { FirebaseFunctionsController } from '@/app/plugins/firebase/FirebaseFunctionsService'
 import { deleteTranscriptionsByUser } from '@/app/services/transcription/TranscriptionService'
 import { deleteSentimentsByUser } from '@/app/services/facialSentiment/FacialSentimentService'
+import { deleteBrowserSignalsByUser } from '@/ux/UserTest/services/browserSignalCaptureClient'
 
 jest.mock('@/app/plugins/firebase/FirebaseFunctionsService', () => ({
   FirebaseFunctionsController: {
@@ -27,6 +28,10 @@ jest.mock('@/app/services/transcription/TranscriptionService', () => ({
 
 jest.mock('@/app/services/facialSentiment/FacialSentimentService', () => ({
   deleteSentimentsByUser: jest.fn(),
+}))
+
+jest.mock('@/ux/UserTest/services/browserSignalCaptureClient', () => ({
+  deleteBrowserSignalsByUser: jest.fn(),
 }))
 
 describe('ReportController', () => {
@@ -59,6 +64,12 @@ describe('ReportController', () => {
     })
     deleteSentimentsByUser.mockResolvedValue({
       deletedCount: 0,
+      answersDocId: 'answer-789',
+      userDocId: 'user-123',
+    })
+    deleteBrowserSignalsByUser.mockResolvedValue({
+      deletedSessionCount: 0,
+      deletedFileCount: 0,
       answersDocId: 'answer-789',
       userDocId: 'user-123',
     })
@@ -120,6 +131,7 @@ describe('ReportController', () => {
       })
       expect(deleteTranscriptionsByUser).not.toHaveBeenCalled()
       expect(deleteSentimentsByUser).not.toHaveBeenCalled()
+      expect(deleteBrowserSignalsByUser).not.toHaveBeenCalled()
       expect(result).toEqual({ success: true })
     })
 
@@ -132,9 +144,10 @@ describe('ReportController', () => {
 
       expect(deleteTranscriptionsByUser).toHaveBeenCalled()
       expect(deleteSentimentsByUser).toHaveBeenCalled()
+      expect(deleteBrowserSignalsByUser).toHaveBeenCalled()
     })
 
-    it('should use taskAnswers for USER test type and cascade transcriptions and sentiments', async () => {
+    it('should use taskAnswers for USER test type and cascade transcriptions, sentiments, and browser signals', async () => {
       const result = await reportController.removeReport({
         report: mockReport,
         test: mockTestUser,
@@ -153,6 +166,7 @@ describe('ReportController', () => {
       })
       expect(deleteTranscriptionsByUser).toHaveBeenCalledWith(cascadePayload)
       expect(deleteSentimentsByUser).toHaveBeenCalledWith(cascadePayload)
+      expect(deleteBrowserSignalsByUser).toHaveBeenCalledWith(cascadePayload)
       expect(result).toEqual({ success: true })
     })
 
@@ -170,6 +184,7 @@ describe('ReportController', () => {
       expect(result).toEqual({ success: false, error: mockError })
       expect(deleteTranscriptionsByUser).not.toHaveBeenCalled()
       expect(deleteSentimentsByUser).not.toHaveBeenCalled()
+      expect(deleteBrowserSignalsByUser).not.toHaveBeenCalled()
     })
 
     it('should return error when transcription cascade fails for USER study', async () => {
@@ -187,6 +202,18 @@ describe('ReportController', () => {
     it('should return error when sentiment cascade fails for USER study', async () => {
       const mockError = new Error('Sentiment cascade failed')
       deleteSentimentsByUser.mockRejectedValue(mockError)
+
+      const result = await reportController.removeReport({
+        report: mockReport,
+        test: mockTestUser,
+      })
+
+      expect(result).toEqual({ success: false, error: mockError })
+    })
+
+    it('should return error when browser signal cascade fails for USER study', async () => {
+      const mockError = new Error('Browser signal cascade failed')
+      deleteBrowserSignalsByUser.mockRejectedValue(mockError)
 
       const result = await reportController.removeReport({
         report: mockReport,

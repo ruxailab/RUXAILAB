@@ -96,3 +96,38 @@ export const recordingPolicy = (study, details) => {
     },
   }
 }
+
+/**
+ * Client may only report skipped (popup blocked). completed/failed are written
+ * by the ingest Cloud Function as logging-service events.
+ */
+export const browserSignalCapturePolicy = (study, details) => {
+  const allowed = ['taskRef', 'outcome', 'eventCount', 'byteSize']
+  if (Object.keys(details).some((key) => !allowed.includes(key))) return null
+  const { taskRef, outcome, eventCount, byteSize } = details
+  if (typeof taskRef !== 'string' || outcome !== 'skipped') return null
+  if (!taskFor(study, taskRef)?.hasMouseTracking) return null
+  if (
+    eventCount !== undefined &&
+    !(Number.isInteger(eventCount) && eventCount >= 0 && eventCount <= 1_000_000)
+  ) {
+    return null
+  }
+  if (
+    byteSize !== undefined &&
+    !(Number.isInteger(byteSize) && byteSize >= 0 && byteSize <= 50_000_000)
+  ) {
+    return null
+  }
+  return {
+    layer: 'methodological',
+    level: 'warning',
+    message: 'Browser signal capture skipped',
+    details: {
+      taskRef,
+      outcome,
+      ...(eventCount !== undefined ? { eventCount } : {}),
+      ...(byteSize !== undefined ? { byteSize } : {}),
+    },
+  }
+}

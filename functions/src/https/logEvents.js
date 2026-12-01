@@ -1,7 +1,11 @@
 import crypto from 'crypto'
 import { admin, functions } from '../core/firebase/f.firebase.js'
 import logger from '../utils/logger.js'
-import { taskContext, recordingPolicy } from '../shared/logging/taskContext.js'
+import {
+  taskContext,
+  recordingPolicy,
+  browserSignalCapturePolicy,
+} from '../shared/logging/taskContext.js'
 import { isSessionFacilitator } from './sessionStudy.js'
 
 const MAX_EVENTS_PER_BATCH = 25
@@ -16,6 +20,10 @@ const compareStrings = (left, right) => left.localeCompare(right)
 const CLIENT_EVENT_POLICIES = Object.freeze({
   MEDIA_RECORDING_OUTCOME: {
     detailKeys: ['taskRef', 'mediaType', 'outcome', 'stage', 'reason'],
+  },
+  BROWSER_SIGNAL_CAPTURE_ATTACHED: {
+    message: 'Browser signal capture skipped',
+    detailKeys: ['taskRef', 'outcome', 'eventCount', 'byteSize'],
   },
   STUDY_VIEW_OPENED: {
     message: 'Study view opened',
@@ -547,8 +555,14 @@ const validateClientBatch = (payload, study) => {
       event?.eventType === 'MEDIA_RECORDING_OUTCOME' && isRecord(event?.details)
         ? recordingPolicy(study, event.details)
         : null
+    const browserSignal =
+      event?.eventType === 'BROWSER_SIGNAL_CAPTURE_ATTACHED' &&
+      isRecord(event?.details)
+        ? browserSignalCapturePolicy(study, event.details)
+        : null
     const validDetails = (() => {
       if (recording) return true
+      if (browserSignal) return true
       if (!isRecord(event?.details)) return false
       if (
         event?.eventType === 'CARD_SORT_STARTED' &&
@@ -598,13 +612,14 @@ const validateClientBatch = (payload, study) => {
     if (reasonCode) {
       invalidEvents.push({ eventId, reasonCode })
     } else {
+      const specialized = recording || browserSignal
       events.push({
         eventId,
         eventType: event.eventType,
         occurredAt,
-        layer: recording?.layer || 'methodological',
-        level: recording?.level || 'info',
-        details: recording?.details || {
+        layer: specialized?.layer || 'methodological',
+        level: specialized?.level || 'info',
+        details: specialized?.details || {
           ...event.details,
           ...(event.eventType === 'TASK_STARTED'
             ? taskContext(study, event.details.taskRef)
@@ -621,7 +636,7 @@ const validateClientBatch = (payload, study) => {
             ? taskContext(study, event.details.scopeRef)
             : {}),
         },
-        message: recording?.message || policy.message,
+        message: specialized?.message || policy.message,
       })
     }
   }

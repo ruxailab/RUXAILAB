@@ -197,6 +197,13 @@ export function useStorageFiles() {
             sizeField: 'screenSize',
           },
           {
+            type: 'browserTracking',
+            url: task.browserTrackingURL,
+            size: task.browserTrackingSize,
+            urlField: 'browserTrackingURL',
+            sizeField: 'browserTrackingSize',
+          },
+          {
             type: 'audio',
             url: task.audioRecordURL,
             size: task.audioSize,

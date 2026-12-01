@@ -300,7 +300,11 @@ export default {
             task.screenSize = size
           } else if (mediaType === 'audioRecordURL') {
             task.audioSize = size
-          } else if (mediaType === 'webcamRecordURL') task.webcamSize = size
+          } else if (mediaType === 'webcamRecordURL') {
+            task.webcamSize = size
+          } else if (mediaType === 'browserTrackingURL') {
+            task.browserTrackingSize = size
+          }
         } else {
           console.warn(
             '[Mutation] Could not find task document to update size',

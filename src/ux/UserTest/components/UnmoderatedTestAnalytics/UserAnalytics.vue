@@ -590,6 +590,12 @@
                           size="x-small"
                           color="info"
                           variant="tonal"
+                          :href="recording.href || undefined"
+                          :target="recording.href ? '_blank' : undefined"
+                          :rel="
+                            recording.href ? 'noopener noreferrer' : undefined
+                          "
+                          :tag="recording.href ? 'a' : 'span'"
                         >
                           <v-icon size="13" start>{{ recording.icon }}</v-icon>
                           {{ recording.label }}
@@ -927,6 +933,13 @@ const getTaskRecordings = (taskAnswer, taskDefinition) => {
       label: 'Transcript',
       icon: 'mdi-text-to-speech',
       active: !!taskAnswer?.transcriptionDocId,
+    },
+    {
+      key: 'browserTracking',
+      label: 'Browser tracking',
+      icon: 'mdi-crosshairs',
+      active: !!taskAnswer?.browserTrackingURL,
+      href: taskAnswer?.browserTrackingURL || '',
     },
   ]
 

@@ -84,6 +84,7 @@ describe('participant timeline', () => {
       taskType: 'sus',
       questionnaireUpdates: 3,
       recordings: { webcam: 'failed' },
+      browserSignalOutcome: null,
     })
     expect(steps['task:0'].status).toBe('problem')
     expect(steps['task:1'].status).toBe('open')

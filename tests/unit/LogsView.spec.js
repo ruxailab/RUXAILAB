@@ -185,6 +185,10 @@ describe('LogsView', () => {
       { title: 'Task Started', value: 'TASK_STARTED' },
       { title: 'Media Recording Outcome', value: 'MEDIA_RECORDING_OUTCOME' },
       {
+        title: 'Browser Signal Capture Attached',
+        value: 'BROWSER_SIGNAL_CAPTURE_ATTACHED',
+      },
+      {
         title: 'Structured Response Activity',
         value: 'STRUCTURED_RESPONSE_ACTIVITY',
       },

@@ -712,6 +712,11 @@ import TamForm2 from '@/ux/UserTest/components/TamForm2.vue'
 import TamForm3 from '@/ux/UserTest/components/TamForm3.vue'
 import sartForm from '@/ux/UserTest/components/sartForm.vue'
 import { isReturnToTaskOnlyType } from '@/ux/UserTest/utils/mobileTaskPageState'
+import { mintBrowserSignalToken } from '@/ux/UserTest/services/browserSignalCaptureClient'
+import {
+  browserSignalCaptureBaseUrl,
+  buildBrowserSignalCaptureOpenUrl,
+} from '@/ux/UserTest/utils/browserSignalCaptureUrl'
 
 const { t } = useI18n()
 
@@ -732,6 +737,7 @@ const props = defineProps({
   sartAnswers: Object,
   testId: String,
   userDocId: String,
+  answersDocId: { type: String, default: '' },
   taskIndex: Number,
   submitted: Boolean,
   doneTaskDisabled: Boolean,
@@ -744,6 +750,7 @@ const props = defineProps({
   resumeAtStageThree: { type: Boolean, default: false },
   activateMobileTask: { type: Function, default: null },
   submitMobileOutcome: { type: Function, default: null },
+  reportBrowserSignalCapture: { type: Function, default: null },
 })
 const emit = defineEmits([
   'done',
@@ -1088,20 +1095,47 @@ function taskLinkUrl() {
     : `https://${link}`
 }
 
-function browserSignalCaptureUrl() {
-  const enabled = process.env.VUE_APP_BROWSER_SIGNAL_CAPTURE_ENABLED === 'true'
-  if (!enabled) return ''
-  const base = (process.env.VUE_APP_BROWSER_SIGNAL_CAPTURE_URL || '').trim()
-  if (!base) return ''
-  return base.replace(/\/+$/, '')
+function resolveTaskOpenUrl(captureAuth = null) {
+  return buildBrowserSignalCaptureOpenUrl({
+    taskLinkUrl: taskLinkUrl(),
+    hasMouseTracking: !!props.task?.hasMouseTracking,
+    preview: props.preview,
+    token: captureAuth?.token || '',
+    captureSessionId: captureAuth?.captureSessionId || '',
+    studyId: props.testId || '',
+    taskIndex: props.taskIndex,
+  })
 }
 
-function resolveTaskOpenUrl() {
-  const targetUrl = taskLinkUrl()
-  if (!targetUrl) return ''
-  const captureBase = browserSignalCaptureUrl()
-  if (!captureBase || !props.task?.hasMouseTracking) return targetUrl
-  return `${captureBase}/?url=${encodeURIComponent(targetUrl)}`
+async function mintCaptureAuthIfNeeded() {
+  if (
+    props.preview ||
+    !props.task?.hasMouseTracking ||
+    !props.testId ||
+    !props.answersDocId ||
+    !Number.isInteger(props.taskIndex)
+  ) {
+    return null
+  }
+  try {
+    return await mintBrowserSignalToken({
+      studyId: props.testId,
+      answerId: props.answersDocId,
+      taskIndex: props.taskIndex,
+      taskId: props.task?.id,
+    })
+  } catch {
+    return null
+  }
+}
+
+function reportCaptureSkipped() {
+  if (typeof props.reportBrowserSignalCapture !== 'function') return
+  if (!Number.isInteger(props.taskIndex)) return
+  props.reportBrowserSignalCapture({
+    taskRef: `task:${props.taskIndex}`,
+    outcome: 'skipped',
+  })
 }
 
 function releaseTaskWindow() {
@@ -1136,19 +1170,58 @@ function shouldAutoOpenTaskPage() {
   return props.autoOpenTaskLink || mobileSession
 }
 
-function openTaskPageWindow() {
-  const url = resolveTaskOpenUrl()
-  if (!url) return null
-  const opened = window.open(url, '_blank')
-  if (!opened) return null
+async function openTaskPageWindow() {
+  const needsCapture =
+    !!props.task?.hasMouseTracking && !!browserSignalCaptureNeedsHost()
+  // Open synchronously so the browser keeps the user-gesture popup allowance
+  // while we mint the short-lived token.
+  const placeholderUrl = needsCapture ? 'about:blank' : resolveTaskOpenUrl(null)
+  if (!placeholderUrl && !needsCapture) return null
+
+  const opened = window.open(
+    needsCapture ? 'about:blank' : placeholderUrl,
+    '_blank',
+  )
+  if (!opened) {
+    if (needsCapture && !props.preview) reportCaptureSkipped()
+    return null
+  }
+
   hasOpenedTool.value = true
   if (props.mobileInstructionsEnabled) taskToolWindow = opened
+
+  if (needsCapture) {
+    const captureAuth = await mintCaptureAuthIfNeeded()
+    if (!props.preview && !captureAuth?.token) {
+      reportCaptureSkipped()
+    }
+    const url = resolveTaskOpenUrl(captureAuth)
+    if (!url) {
+      try {
+        opened.close()
+      } catch {
+        /* best-effort */
+      }
+      return null
+    }
+    try {
+      opened.location.href = url
+    } catch {
+      if (!props.preview) reportCaptureSkipped()
+      return null
+    }
+  }
+
   return opened
 }
 
-function openTaskPage() {
+function browserSignalCaptureNeedsHost() {
+  return Boolean(browserSignalCaptureBaseUrl())
+}
+
+async function openTaskPage() {
   if (!shouldAutoOpenTaskPage()) return
-  openTaskPageWindow()
+  await openTaskPageWindow()
 }
 
 async function notifyMobileActivation() {
@@ -1227,7 +1300,7 @@ async function proceedWithTaskStart({ skipScreen = false } = {}) {
     return false
   }
   // Sharing prompts finish first. The task page opens only after that.
-  openTaskPage()
+  await openTaskPage()
   await notifyMobileActivation()
   return true
 }
@@ -1277,8 +1350,8 @@ function openPostFormIfNeeded() {
   }
 }
 
-function openTool() {
-  openTaskPageWindow()
+async function openTool() {
+  await openTaskPageWindow()
 }
 
 const showPostForm = ref({ userCompleted: undefined })

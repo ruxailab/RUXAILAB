@@ -3,4 +3,5 @@ export const MEDIA_FIELD_MAP = {
   moderator: 'moderatorAudioURL',
   screen: 'screenRecordURL',
   webcam: 'webcamRecordURL',
+  browserTracking: 'browserTrackingURL',
 }

@@ -92,6 +92,21 @@
             {{ $t('analytics.testDetails.tip') }}: {{ taskSummary.tipUsage }}
           </v-chip>
 
+          <v-btn
+            v-if="browserTrackingUrl"
+            size="small"
+            variant="tonal"
+            color="white"
+            class="flex-shrink-0"
+            prepend-icon="mdi-crosshairs"
+            :href="browserTrackingUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="session-dialog-browser-tracking-download"
+          >
+            Browser tracking
+          </v-btn>
+
           <div
             v-if="
               taskSummary.answerPreview && taskSummary.answerPreview !== '-'
@@ -707,6 +722,9 @@ const hasWebcamMedia = computed(() =>
 )
 const hasScreenMedia = computed(() =>
   Boolean(props.taskAnswer?.screenRecordURL),
+)
+const browserTrackingUrl = computed(
+  () => props.taskAnswer?.browserTrackingURL || '',
 )
 
 const showWebcamZone = computed(

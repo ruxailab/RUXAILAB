@@ -98,8 +98,14 @@ export default class AnswerController extends Controller {
         fieldToUpdate[`taskAnswers.Ev${taskAnswerCount + 1}`] =
           payload.toFirestore() // add new taskAnswer with EV prefix for anonymous answers
       } else {
-        fieldToUpdate[`taskAnswers.${payload.userDocId}`] =
-          payload.toFirestore()
+        // Re-read the server answer so browser-tracking fields written by ingest
+        // are not wiped when the client replaces taskAnswers.{uid}.
+        const existing = await this.getAnswerById(answersDocId)
+        const savedUser = existing?.taskAnswers?.[payload.userDocId]
+        const merged = savedUser
+          ? UserStudyEvaluatorAnswer.mergeProgress(savedUser, payload)
+          : payload
+        fieldToUpdate[`taskAnswers.${payload.userDocId}`] = merged.toFirestore()
       }
     }
     await super.update(COLLECTION, answersDocId, fieldToUpdate)
@@ -107,10 +113,17 @@ export default class AnswerController extends Controller {
 
   async updateTaskAnswer(payload, answersDocId) {
     const fieldPath = `taskAnswers.${payload.userDocId}`
-    const data = new UserStudyEvaluatorAnswer({
-      ...payload,
-      lastUpdate: Date.now(),
-    })
+    const existing = await this.getAnswerById(answersDocId)
+    const savedUser = existing?.taskAnswers?.[payload.userDocId]
+    const data = savedUser
+      ? UserStudyEvaluatorAnswer.mergeProgress(savedUser, {
+          ...payload,
+          lastUpdate: Date.now(),
+        })
+      : new UserStudyEvaluatorAnswer({
+          ...payload,
+          lastUpdate: Date.now(),
+        })
     await super.update(COLLECTION, answersDocId, {
       [fieldPath]: data.toFirestore(),
     })

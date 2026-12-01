@@ -94,6 +94,12 @@ export const EXPORTED_DETAILS = Object.freeze({
     reason: token,
     taskType: token,
   },
+  BROWSER_SIGNAL_CAPTURE_ATTACHED: {
+    taskRef: reference,
+    outcome: token,
+    eventCount: count,
+    byteSize: count,
+  },
   TASK_ATTEMPT_FINISHED: {
     taskRef: reference,
     taskType: token,

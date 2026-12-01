@@ -26,6 +26,11 @@ export {
   endMobileTaskCompanion,
 } from '../features/mobileTaskCompanion/index.js'
 export {
+  mintBrowserSignalToken,
+  ingestBrowserSignals,
+  browserSignalDeleteByUser,
+} from '../features/browserSignalCapture/index.js'
+export {
   removeStudyReport,
   setStudyReportHidden,
 } from '../features/studyReports/index.js'
