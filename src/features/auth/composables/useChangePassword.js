@@ -9,7 +9,10 @@ import {
 } from 'firebase/auth'
 import i18n from '@/app/plugins/i18n'
 import { showError, showSuccess } from '../../../shared/utils/toast'
-import { getPasswordIssues } from '../utils/passwordPolicy'
+import {
+  assertPasswordPolicy,
+  getPasswordIssues,
+} from '../utils/passwordPolicy'
 
 export function useChangePassword() {
   const currentPassword = ref('')
@@ -70,6 +73,8 @@ export function useChangePassword() {
         throw new Error('No user logged in')
       }
 
+      assertPasswordPolicy(newPassword.value, user.email)
+
       // For Google users, re-authenticate with Google popup
       if (isGoogleUser.value) {
         await reauthenticateWithPopup(user, new GoogleAuthProvider())
@@ -89,7 +94,9 @@ export function useChangePassword() {
       return true
     } catch (error) {
       // Handle specific Firebase auth errors
-      if (error.code === 'auth/wrong-password') {
+      if (error.passwordIssue) {
+        showError(`errors.${error.passwordIssue}`)
+      } else if (error.code === 'auth/wrong-password') {
         showError('profile.wrongCurrentPassword')
       } else if (error.code === 'auth/requires-recent-login') {
         showError('profile.recentLoginRequired')

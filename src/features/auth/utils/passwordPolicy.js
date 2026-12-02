@@ -122,3 +122,21 @@ export function getPasswordIssues(password = '', email = '') {
 
   return value ? issues : ['passwordRequired', ...issues]
 }
+
+/**
+ * Throw a structured error when a password violates this application's policy.
+ * Call this in auth controllers as well as the UI so callers cannot skip the
+ * policy by invoking an action without going through the form.
+ *
+ * @param {string} password
+ * @param {string} [email]
+ */
+export function assertPasswordPolicy(password, email = '') {
+  const issue = getPasswordIssues(password, email)[0]
+  if (!issue) return
+
+  const error = new Error(issue)
+  error.code = 'auth/password-policy'
+  error.passwordIssue = issue
+  throw error
+}

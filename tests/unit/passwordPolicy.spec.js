@@ -1,4 +1,5 @@
 import {
+  assertPasswordPolicy,
   getPasswordIssues,
   getPasswordRequirements,
 } from '@/features/auth/utils/passwordPolicy'
@@ -59,5 +60,23 @@ describe('passwordPolicy', () => {
     expect(requirements.filter(({ met }) => !met).map(({ key }) => key)).toEqual(
       getPasswordIssues(password, 'person@example.com'),
     )
+  })
+
+  it('throws a structured error when an auth boundary receives a weak password', () => {
+    try {
+      assertPasswordPolicy('StrongPass123!', 'person@example.com')
+      throw new Error('Expected password policy to reject the password')
+    } catch (error) {
+      expect(error).toMatchObject({
+        code: 'auth/password-policy',
+        passwordIssue: 'passwordNumberPattern',
+      })
+    }
+  })
+
+  it('allows a valid password through the auth boundary', () => {
+    expect(() =>
+      assertPasswordPolicy('CorrectHorse9!', 'researcher@example.com'),
+    ).not.toThrow()
   })
 })
