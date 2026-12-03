@@ -2,15 +2,16 @@
   <v-data-table
     :headers="headers"
     :items="items"
-    :sort-by="sortBy || [{ key: 'updateDate', order: 'desc' }]"
+    :sort-by="tableSortBy"
     :item-value="itemValue"
     density="comfortable"
     class="rounded-lg"
     elevation="2"
     hover
-    :loading="loadingStudy"
+    :loading="loading ?? loadingStudy"
     :items-per-page-text="t('common.table.itemsPerPage')"
     @click:row="emitClick"
+    @update:sort-by="updateSortBy"
   >
     <!-- Type Column -->
     <template #item.type="{ item }">
@@ -140,7 +141,9 @@
       <v-chip
         label
         variant="tonal"
-        :color="getSessionStatus(item.scheduledAt, item.lifecycleStatus).variant"
+        :color="
+          getSessionStatus(item.scheduledAt, item.lifecycleStatus).variant
+        "
       >
         {{ getSessionStatus(item.scheduledAt, item.lifecycleStatus).label }}
       </v-chip>
@@ -175,11 +178,14 @@
         </span>
       </div>
     </template>
+    <template v-for="(_, name) in $slots" #[name]="slotProps">
+      <slot :name="name" v-bind="slotProps" />
+    </template>
   </v-data-table>
 </template>
 
 <script setup>
-import { computed, toRef } from 'vue'
+import { computed, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useItemFormatting } from '@/shared/composables/useItemFormatting'
 import { useItemTypes } from '@/shared/composables/useItemTypes'
@@ -211,11 +217,31 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  additionalHeaders: {
+    type: Array,
+    default: () => [],
+  },
+  loading: {
+    type: Boolean,
+    default: null,
+  },
 })
 
-const emit = defineEmits(['clicked', 'preview-clicked'])
+const emit = defineEmits(['clicked', 'preview-clicked', 'update:sortBy'])
 
 const { t } = useI18n()
+const tableSortBy = ref(props.sortBy || [{ key: 'updateDate', order: 'desc' }])
+watch(
+  () => props.sortBy,
+  (value) => {
+    tableSortBy.value = value || [{ key: 'updateDate', order: 'desc' }]
+  },
+)
+
+function updateSortBy(value) {
+  tableSortBy.value = value
+  emit('update:sortBy', value)
+}
 
 // Composables
 const typeRef = toRef(props, 'type')
@@ -225,6 +251,7 @@ const { headers, getEmptyStateMessage, itemValue } = useDataTableConfig(
   t,
   {
     showActions: showActionsRef,
+    additionalHeaders: toRef(props, 'additionalHeaders'),
   },
 )
 const {

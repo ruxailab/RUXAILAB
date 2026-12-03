@@ -1,8 +1,7 @@
 import { jest } from '@jest/globals';
 
 const mockSet = jest.fn();
-const mockUpdate = jest.fn();
-const mockGet = jest.fn();
+const mockDocGet = jest.fn();
 
 jest.unstable_mockModule('../src/core/firebase/f.firebase.js', () => ({
   admin: {
@@ -10,8 +9,7 @@ jest.unstable_mockModule('../src/core/firebase/f.firebase.js', () => ({
       collection: jest.fn().mockReturnValue({
         doc: jest.fn().mockReturnValue({
           set: mockSet,
-          get: mockGet,
-          update: mockUpdate,
+          get: mockDocGet,
           id: 'mock-calib-id'
         }),
       }),
@@ -52,41 +50,70 @@ describe('eyeTracking.js', () => {
       expect(res.json).toHaveBeenCalledWith({ error: 'session_id is required' });
     });
 
-    it('saves calibration and updates existing user', async () => {
-      const req = { method: 'POST', body: { session_id: 'user-123', screen_height: 1080, screen_width: 1920, k: 5 } };
+    it('saves the normalized calibration record', async () => {
+      const req = {
+        method: 'POST',
+        body: {
+          session_id: 'user-123',
+          screen_height: 1080,
+          screen_width: 1920,
+          k: 5,
+          model: 'model-a',
+          study_id: 'study-1',
+          user_id: 'user-123',
+          timestamp: 123,
+          fixed_points: [{ x: 1, y: 2 }],
+          calib_points: [{ x: 3, y: 4 }],
+        },
+      };
       const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
-
-      mockGet.mockResolvedValueOnce({ exists: true });
 
       await receiveCalibration(req, res);
       
       expect(mockSet).toHaveBeenCalledWith({
-        session_id: 'user-123',
-        screen_height: 1080,
-        screen_width: 1920,
+        sessionId: 'user-123',
+        screenHeight: 1080,
+        screenWidth: 1920,
         k: 5,
-        createdAt: 'mock-timestamp'
+        model: 'model-a',
+        userId: 'user-123',
+        studyId: 'study-1',
+        timestamp: 123,
+        fixedPoints: [{ x: 1, y: 2 }],
+        calibPoints: [{ x: 3, y: 4 }],
+        createdAt: 'mock-timestamp',
       });
-      expect(mockUpdate).toHaveBeenCalledWith({ calibrationId: 'mock-calib-id' });
       expect(res.status).toHaveBeenCalledWith(200);
-      expect(res.json).toHaveBeenCalledWith({ message: 'Calibration saved and user updated successfully' });
+      expect(res.json).toHaveBeenCalledWith({
+        message: 'Calibration saved successfully',
+        calibrationId: 'mock-calib-id',
+      });
     });
 
-    it('sets calibration if user doc does not exist', async () => {
+    it('requires fixed and calibration points', async () => {
       const req = { method: 'POST', body: { session_id: 'user-456' } };
       const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
 
-      mockGet.mockResolvedValueOnce({ exists: false });
-
       await receiveCalibration(req, res);
-      expect(mockSet).toHaveBeenCalledTimes(2); 
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({
+        error: 'fixed_points must be an array',
+      });
+      expect(mockSet).not.toHaveBeenCalled();
     });
 
     it('handles exceptions correctly', async () => {
-      const req = { method: 'POST', body: { session_id: 'user-error' } };
+      const req = {
+        method: 'POST',
+        body: {
+          session_id: 'user-error',
+          fixed_points: [],
+          calib_points: [],
+        },
+      };
       const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
 
-      mockGet.mockRejectedValueOnce(new Error('Calib Error'));
+      mockSet.mockRejectedValueOnce(new Error('Calib Error'));
 
       await receiveCalibration(req, res);
       expect(res.status).toHaveBeenCalledWith(500);
@@ -117,7 +144,7 @@ describe('eyeTracking.js', () => {
         const req = { method: 'GET', query: { testId: 'not-exist' } };
         const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
 
-        mockGet.mockResolvedValueOnce({ exists: false });
+        mockDocGet.mockResolvedValueOnce({ exists: false });
 
         await getCalibrationConfig(req, res);
         expect(res.status).toHaveBeenCalledWith(404);
@@ -128,7 +155,7 @@ describe('eyeTracking.js', () => {
         const req = { method: 'GET', query: { testId: 'no-config' } };
         const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
 
-        mockGet.mockResolvedValueOnce({ exists: true, data: () => ({ calibrationConfig: null }) });
+        mockDocGet.mockResolvedValueOnce({ exists: true, data: () => ({ calibrationConfig: null }) });
 
         await getCalibrationConfig(req, res);
         expect(res.status).toHaveBeenCalledWith(404);
@@ -139,7 +166,7 @@ describe('eyeTracking.js', () => {
         const req = { method: 'GET', query: { testId: 'has-config' } };
         const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
 
-        mockGet.mockResolvedValueOnce({ exists: true, data: () => ({ calibrationConfig: { color: 'blue' } }) });
+        mockDocGet.mockResolvedValueOnce({ exists: true, data: () => ({ calibrationConfig: { color: 'blue' } }) });
 
         await getCalibrationConfig(req, res);
         expect(res.status).toHaveBeenCalledWith(200);

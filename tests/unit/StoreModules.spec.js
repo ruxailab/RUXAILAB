@@ -2,6 +2,7 @@
 jest.mock('@/controllers/StudyController', () => {
   const instance = {
     updateStudy: jest.fn(),
+    deleteStudy: jest.fn(),
     acceptStudyCollaboration: jest.fn(),
   }
   const MockStudyController = jest.fn().mockImplementation(() => instance)
@@ -47,6 +48,36 @@ import { requestStudyLoggingLogout } from '@/shared/services/studyLoggingRuntime
  */
 describe('Store Modules Error Handling Structure', () => {
   describe('Test Module Actions', () => {
+    it('removes only the deleted study after a successful deletion', async () => {
+      const state = {
+        tests: [{ id: 'deleted' }, { id: 'keep' }],
+        publicTests: [{ id: 'deleted' }, { id: 'public-keep' }],
+        Test: { id: 'keep' },
+      }
+      const commit = jest.fn((type, payload) => {
+        if (type === 'REMOVE_STUDY') TestModule.mutations.REMOVE_STUDY(state, payload)
+      })
+      TestController.instance.deleteStudy.mockResolvedValueOnce()
+
+      await TestModule.actions.deleteStudy({ commit }, { id: 'deleted' })
+
+      expect(state.tests).toEqual([{ id: 'keep' }])
+      expect(state.publicTests).toEqual([{ id: 'public-keep' }])
+      expect(state.Test).toEqual({ id: 'keep' })
+    })
+
+    it('propagates deletion failures without removing the study', async () => {
+      const error = new Error('permission-denied')
+      TestController.instance.deleteStudy.mockRejectedValueOnce(error)
+      const commit = jest.fn()
+
+      await expect(TestModule.actions.deleteStudy({ commit }, { id: 'keep' })).rejects.toThrow(error)
+
+      expect(commit).not.toHaveBeenCalledWith('REMOVE_STUDY', expect.anything())
+      expect(commit).toHaveBeenCalledWith('setError', { errorCode: 'studyError', message: error })
+      expect(commit).toHaveBeenLastCalledWith('setLoading', false)
+    })
+
     it('has error handling in updateStudy action', () => {
       expect(typeof TestModule.actions.updateStudy).toBe('function')
 

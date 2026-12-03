@@ -5,7 +5,20 @@ import {
   assertSucceeds,
   initializeTestEnvironment,
 } from '@firebase/rules-unit-testing'
-import { deleteField, doc, setDoc, updateDoc } from 'firebase/firestore'
+import {
+  collection,
+  collectionGroup,
+  deleteDoc,
+  deleteField,
+  doc,
+  getDoc,
+  getDocs,
+  or,
+  query,
+  setDoc,
+  updateDoc,
+  where,
+} from 'firebase/firestore'
 
 const projectId = 'demo-ruxailab-user-profile'
 let testEnv
@@ -48,11 +61,102 @@ beforeEach(async () => {
         accessLevel: 0,
         email: 'super@example.com',
       }),
+      setDoc(doc(db, 'users/staff'), { accessLevel: 1 }),
+      setDoc(doc(db, 'users/member'), { accessLevel: 1 }),
+      setDoc(doc(db, 'users/collaborator'), {
+        accessLevel: 1,
+        username: 'Unchanged',
+        storageUsageMB: 12,
+        myTests: { 'study-1': { role: 1 }, 'study-2': { role: 1 } },
+        myAnswers: {
+          'study-1': { accessLevel: 1, progress: 50 },
+          'study-2': { progress: 25 },
+        },
+      }),
+      setDoc(doc(db, 'tests/study-1'), {
+        testAdmin: { userDocId: 'owner' },
+        studyRoleMap: { staff: 0, member: 1, collaborator: 1 },
+      }),
+      setDoc(doc(db, 'tests/study-2'), {
+        testAdmin: { userDocId: 'stranger' },
+        studyRoleMap: {},
+      }),
+      setDoc(doc(db, 'tests/study-1/participants/accepted'), {
+        userDocId: 'collaborator',
+        email: 'user@example.com',
+      }),
+      setDoc(doc(db, 'tests/study-2/participants/pending'), {
+        email: 'user@example.com',
+      }),
+      setDoc(doc(db, 'tests/study-2/participants/unrelated'), {
+        userDocId: 'another-user',
+        email: 'another@example.com',
+      }),
+      setDoc(doc(db, 'users/owner/notifications/notification-1'), {
+        title: 'Private notification',
+      }),
     ])
   })
 })
 
 describe('users/{userId} profile ownership', () => {
+  it('allows signed-in users to read profiles and manage notifications', async () => {
+    await assertSucceeds(getDoc(doc(context('owner').firestore(), 'users/owner')))
+    await assertSucceeds(getDoc(doc(context('superadmin').firestore(), 'users/owner')))
+    await assertSucceeds(getDoc(doc(context('stranger').firestore(), 'users/owner')))
+    await assertSucceeds(getDoc(doc(context('staff').firestore(), 'users/collaborator')))
+    await assertFails(getDoc(doc(testEnv.unauthenticatedContext().firestore(), 'users/owner')))
+
+    const notifications = (db) => getDocs(collection(db, 'users/owner/notifications'))
+    await assertSucceeds(notifications(context('owner').firestore()))
+    await assertSucceeds(notifications(context('superadmin').firestore()))
+    await assertSucceeds(notifications(context('stranger').firestore()))
+    await assertFails(notifications(testEnv.unauthenticatedContext().firestore()))
+
+    await assertSucceeds(setDoc(
+      doc(context('owner').firestore(), 'users/owner/notifications/notification-2'),
+      { title: 'Updated by owner' },
+    ))
+    await assertSucceeds(setDoc(
+      doc(context('superadmin').firestore(), 'users/owner/notifications/notification-3'),
+      { title: 'Updated by superadmin' },
+    ))
+    await assertSucceeds(setDoc(
+      doc(context('stranger').firestore(), 'users/owner/notifications/notification-4'),
+      { title: 'Updated by stranger' },
+    ))
+    await assertFails(setDoc(
+      doc(testEnv.unauthenticatedContext().firestore(), 'users/owner/notifications/notification-5'),
+      { title: 'Unauthorized' },
+    ))
+    const savedNotifications = await notifications(context('superadmin').firestore())
+    expect(savedNotifications.docs.map((snapshot) => snapshot.id).sort()).toEqual([
+      'notification-1',
+      'notification-2',
+      'notification-3',
+      'notification-4',
+    ])
+  })
+
+  it('lets only superadmins query participant associations across studies', async () => {
+    const participantsQuery = (db) => query(collectionGroup(db, 'participants'), or(
+      where('userDocId', '==', 'collaborator'),
+      where('email', 'in', ['user@example.com']),
+    ))
+    const result = await assertSucceeds(getDocs(participantsQuery(context('superadmin').firestore())))
+    expect(result.docs.map((snapshot) => snapshot.ref.path).sort()).toEqual([
+      'tests/study-1/participants/accepted',
+      'tests/study-2/participants/pending',
+    ])
+    for (const uid of ['owner', 'staff', 'member', 'stranger']) {
+      await assertFails(getDocs(participantsQuery(context(uid).firestore())))
+    }
+    await assertFails(getDocs(participantsQuery(testEnv.unauthenticatedContext().firestore())))
+    await assertFails(setDoc(doc(context('superadmin').firestore(), 'tests/study-1/participants/new'), {
+      userDocId: 'injected',
+    }))
+  })
+
   it('lets a user edit their own profile', async () => {
     await assertSucceeds(
       updateDoc(doc(context('owner').firestore(), 'users/owner'), {
@@ -97,7 +201,7 @@ describe('users/{userId} profile ownership', () => {
     )
   })
 
-  it('keeps study membership pointers writable for study staff', async () => {
+  it('allows cross-user membership deletions when no profile fields change', async () => {
     const strangerDb = context('stranger').firestore()
 
     await assertSucceeds(
@@ -110,6 +214,98 @@ describe('users/{userId} profile ownership', () => {
         'myTests.study-1': deleteField(),
       }),
     )
+  })
+
+  it('allows cross-user membership additions, replacements and whole-map rewrites', async () => {
+    const ownerRef = doc(context('stranger').firestore(), 'users/owner')
+    for (const patch of [
+      { 'myTests.injected': { role: 0 } },
+      { 'myAnswers.study-1': { answerId: 'forged' } },
+      { myTests: {}, myAnswers: {} },
+    ]) {
+      await assertSucceeds(updateDoc(ownerRef, patch))
+    }
+  })
+
+  it('keeps the account owner and superadmin able to manage membership pointers', async () => {
+    await assertSucceeds(updateDoc(doc(context('owner').firestore(), 'users/owner'), {
+      'myAnswers.study-1': deleteField(),
+    }))
+    await assertSucceeds(updateDoc(doc(context('superadmin').firestore(), 'users/owner'), {
+      'myTests.study-1': deleteField(),
+    }))
+    const owner = (await getDoc(doc(context('owner').firestore(), 'users/owner'))).data()
+    expect(owner.myTests).toEqual({})
+    expect(owner.myAnswers).toEqual({})
+  })
+
+  it('allows study administrator reference writes without a scoped marker', async () => {
+    const staffDb = context('staff').firestore()
+    await assertSucceeds(updateDoc(doc(staffDb, 'users/owner'), {
+      'myTests.study-1': deleteField(),
+      'myAnswers.study-1': deleteField(),
+    }))
+    await assertSucceeds(deleteDoc(doc(staffDb, 'tests/study-1')))
+    const deletedStudy = await getDoc(doc(context('superadmin').firestore(), 'tests/study-1'))
+    expect(deletedStudy.exists()).toBe(false)
+  })
+
+  it.each(['owner', 'staff'])('allows %s to update and remove study references', async (uid) => {
+    const ref = doc(context(uid).firestore(), 'users/collaborator')
+    await assertSucceeds(updateDoc(ref, {
+      'myAnswers.study-1': { accessLevel: 2, progress: 50 },
+    }))
+    await assertSucceeds(updateDoc(ref, {
+      'myAnswers.study-1': deleteField(),
+    }))
+
+    let remaining
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const snapshot = await getDoc(doc(ctx.firestore(), 'users/collaborator'))
+      remaining = snapshot.data()
+    })
+    delete remaining.myTests['study-1']
+    await assertSucceeds(updateDoc(ref, remaining))
+    let updated
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const snapshot = await getDoc(doc(ctx.firestore(), 'users/collaborator'))
+      updated = snapshot.data()
+    })
+    expect(updated).toEqual({
+      accessLevel: 1,
+      username: 'Unchanged',
+      storageUsageMB: 12,
+      myTests: { 'study-2': { role: 1 } },
+      myAnswers: { 'study-2': { progress: 25 } },
+    })
+  })
+
+  it.each(['stranger', 'member'])('allows cross-user membership writes by non-administrator %s', async (uid) => {
+    await assertSucceeds(updateDoc(doc(context(uid).firestore(), 'users/collaborator'), {
+      'myAnswers.study-1': deleteField(),
+    }))
+  })
+
+  it('denies cross-user membership changes accompanied by a marker or profile field', async () => {
+    const ref = doc(context('staff').firestore(), 'users/collaborator')
+    for (const patch of [
+      { studyMembershipUpdateId: 'study-2', 'myAnswers.study-2': deleteField() },
+      { studyMembershipUpdateId: 'study-1', 'myAnswers.study-2': deleteField() },
+      { studyMembershipUpdateId: 'study-1', myTests: {}, myAnswers: {} },
+      { studyMembershipUpdateId: 'study-1', 'myAnswers.study-1': deleteField(), username: 'Changed' },
+      { studyMembershipUpdateId: 'missing-study', 'myAnswers.study-1': deleteField() },
+      { studyMembershipUpdateId: 'nested/path', 'myAnswers.study-1': deleteField() },
+    ]) {
+      await expect(updateDoc(ref, patch)).rejects.toMatchObject({
+        code: 'permission-denied',
+      })
+    }
+  })
+
+  it('lets a signed-in user add references to an unrelated account', async () => {
+    await assertSucceeds(updateDoc(doc(context('staff').firestore(), 'users/stranger'), {
+      'myTests.study-1': { role: 1 },
+    }))
   })
 
   it('keeps the platform access level immutable for ordinary users', async () => {
