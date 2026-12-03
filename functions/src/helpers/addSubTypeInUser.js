@@ -1,8 +1,19 @@
-import { admin, functions } from '../core/firebase/f.firebase.js'
+import {
+  admin,
+  functions,
+  requireAuth,
+  mapHttpsError,
+} from '../core/firebase/index.js'
+import { requireSuperAdmin } from '../shared/auth/index.js'
 import logger from '../utils/logger.js'
 
-export const addSubTypeInUser = functions.onRequest({
-  handler: async (req, res) => {
+export const addSubTypeInUser = functions.onCall({
+  middlewares: [
+    mapHttpsError(functions, 'Error adding subType in users'),
+    requireAuth,
+    requireSuperAdmin,
+  ],
+  handler: async () => {
     const db = admin.firestore()
 
     const snap = await db.collection('users').get()
@@ -41,7 +52,7 @@ export const addSubTypeInUser = functions.onRequest({
         total: docs.length,
       })
     }
-    return res.status(200).send()
+    return { success: true }
   },
 })
 

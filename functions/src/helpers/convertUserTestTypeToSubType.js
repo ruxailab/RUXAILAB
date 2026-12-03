@@ -1,8 +1,19 @@
 import { FieldValue } from 'firebase-admin/firestore'
-import { admin, functions } from '../core/firebase/f.firebase.js'
+import {
+  admin,
+  functions,
+  requireAuth,
+  mapHttpsError,
+} from '../core/firebase/index.js'
+import { requireSuperAdmin } from '../shared/auth/index.js'
 
-export const consertUserTestTypeToSubType = functions.onRequest({
-  handler: async (req, res) => {
+export const consertUserTestTypeToSubType = functions.onCall({
+  middlewares: [
+    mapHttpsError(functions, 'Error converting user testType to subType'),
+    requireAuth,
+    requireSuperAdmin,
+  ],
+  handler: async () => {
     const db = admin.firestore()
 
     await updateUserTestTypeInTest(db)
@@ -12,7 +23,7 @@ export const consertUserTestTypeToSubType = functions.onRequest({
     await updateUserTestTypeInAnswer(db)
 
     await updateUserTestTypeInTempleate(db)
-    return res.status(200).send()
+    return { success: true }
   },
 })
 
