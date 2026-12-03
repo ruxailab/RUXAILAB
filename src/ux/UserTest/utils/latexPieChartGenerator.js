@@ -5,11 +5,23 @@
  */
 const escapeLatex = (text) => {
   if (!text) return ''
-  return String(text)
-    .replace(/\\/g, '\\textbackslash{}')
-    .replace(/([&%$#_{}~^])/g, '\\$1')
-    .replace(/\^/g, '\\textasciicircum{}')
-    .replace(/~/g, '\\textasciitilde{}')
+
+  return String(text).replace(/[\\&%$#_{}~^]/g, (character) => {
+    const replacements = {
+      '\\': '\\textbackslash{}',
+      '&': '\\&',
+      '%': '\\%',
+      $: '\\$',
+      '#': '\\#',
+      _: '\\_',
+      '{': '\\{',
+      '}': '\\}',
+      '~': '\\textasciitilde{}',
+      '^': '\\textasciicircum{}',
+    }
+
+    return replacements[character]
+  })
 }
 
 /**
