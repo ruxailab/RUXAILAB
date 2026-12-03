@@ -558,13 +558,41 @@
         <v-card-text class="pa-0">
           <v-data-table
             :headers="[
-              { title: 'Rule ID', key: 'ruleId', width: '100px' },
-              { title: 'Title', key: 'ruleTitle', width: '200px' },
-              { title: 'Principle', key: 'principle', width: '120px' },
-              { title: 'Guideline', key: 'guideline', width: '120px' },
-              { title: 'Level', key: 'level', width: '80px' },
-              { title: 'Status', key: 'status', width: '80px' },
-              { title: 'Severity', key: 'severity', width: '80px' },
+              {
+                title: $t('Accessibility.previewColumnRuleId'),
+                key: 'ruleId',
+                width: '100px',
+              },
+              {
+                title: $t('Accessibility.previewColumnTitle'),
+                key: 'ruleTitle',
+                width: '200px',
+              },
+              {
+                title: $t('Accessibility.principle'),
+                key: 'principle',
+                width: '120px',
+              },
+              {
+                title: $t('Accessibility.guideline'),
+                key: 'guideline',
+                width: '120px',
+              },
+              {
+                title: $t('Accessibility.level'),
+                key: 'level',
+                width: '80px',
+              },
+              {
+                title: $t('Accessibility.status'),
+                key: 'status',
+                width: '80px',
+              },
+              {
+                title: $t('Accessibility.severity'),
+                key: 'severity',
+                width: '80px',
+              },
             ]"
             :items="Object.values(assessmentData)"
             :items-per-page="15"
@@ -620,11 +648,13 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useStore } from 'vuex'
 import { useRoute } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import PageWrapper from '@/shared/views/template/PageWrapper.vue'
 import { showSuccess, showError } from '@/shared/utils/toast'
 
 const store = useStore()
 const route = useRoute()
+const { t } = useI18n()
 const error = ref('')
 const selectedCriteria = ref([])
 const user = computed(() => store.getters.user)
@@ -933,8 +963,7 @@ onMounted(async () => {
     await loadAssessmentData(userIdToLoad, testId)
     await setupConfiguration(testData, testId)
   } catch {
-    error.value =
-      'Failed to load assessment data. Please try refreshing the page.'
+    error.value = t('Accessibility.previewLoadError')
   } finally {
     isLoading.value = false
   }
@@ -1186,9 +1215,9 @@ const downloadAssessmentData = () => {
     linkElement.setAttribute('download', exportFileDefaultName)
     linkElement.click()
 
-    showSuccess('Assessment data exported successfully')
+    showSuccess(t('Accessibility.previewExportSuccess'))
   } catch {
-    showError('Failed to export assessment data')
+    showError(t('Accessibility.previewExportError'))
   }
 }
 // View Assessment Document all rules
@@ -1206,7 +1235,7 @@ const viewAssessmentDocument = () => {
     // Show the dialog
     showAssessmentDialog.value = true
   } catch {
-    showError('Failed to load assessment data')
+    showError(t('Accessibility.previewViewError'))
   }
 }
 
@@ -1216,28 +1245,26 @@ const saveAssessment = async () => {
     // Check if user is authenticated
     const currentUser = user.value || store.state.Auth.user
     if (!currentUser || !currentUser.id) {
-      showError('You must be signed in to save assessments')
+      showError(t('Accessibility.previewSignInRequired'))
       return
     }
 
     // Check if we're viewing another user's data (read-only mode)
     const targetUserId = route.params.userId || route.query.userId
     if (targetUserId && targetUserId !== currentUser.id) {
-      showError(
-        "Cannot save changes when viewing another user's assessment data",
-      )
+      showError(t('Accessibility.previewReadOnlySave'))
       return
     }
 
     const ruleId = currentRule.value?.id
     if (!ruleId) {
-      throw new Error('No rule selected')
+      throw new Error(t('Accessibility.previewNoRuleSelected'))
     }
 
     // Get the current test ID from route
     const testId = route.params.testId || route.params.id
     if (!testId) {
-      throw new Error('Test ID is missing')
+      throw new Error(t('Accessibility.previewMissingTestId'))
     }
 
     // Prepare the assessment data
@@ -1279,9 +1306,9 @@ const saveAssessment = async () => {
       testType: 'manual', // or get this from props/route
     })
 
-    showSuccess('Assessment saved successfully')
+    showSuccess(t('Accessibility.previewSaveSuccess'))
   } catch (err) {
-    error.value = err.message || 'Failed to save assessment. Please try again.'
+    error.value = err.message || t('Accessibility.previewSaveError')
     showError(error.value)
   }
 }
