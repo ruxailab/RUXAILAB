@@ -20,6 +20,21 @@ import {
   resolveStudyTask,
 } from './taskSession.js'
 
+function hasParticipantAnswer(answer, participantUid) {
+  const taskAnswers = answer?.taskAnswers
+  if (!taskAnswers || typeof taskAnswers !== 'object') return false
+
+  return (
+    Object.hasOwn(taskAnswers, participantUid) ||
+    Object.values(taskAnswers).some(
+      (entry) =>
+        entry &&
+        typeof entry === 'object' &&
+        entry.userDocId === participantUid,
+    )
+  )
+}
+
 /**
  * Pairs a phone to an existing unmoderated user test and records one
  * server-side outcome per task attempt.
@@ -103,7 +118,7 @@ export class MobileTaskCompanionService {
    * @param {{ studyId: string, answerId: string }} params.input
    */
   async get({ uid, signInProvider, input }) {
-    const { study, studyId, answerId } = await this.loadOwnedContext({
+    const { study, studyId, answerId, answer } = await this.loadOwnedContext({
       uid,
       signInProvider,
       studyId: input.studyId,
@@ -117,21 +132,59 @@ export class MobileTaskCompanionService {
     if (!companion || companion.answerId !== answerId) {
       return { companion: null }
     }
+    let restoredCompanion = toDesktopCompanion(companion)
     if (
-      companion.status === COMPANION_STATUS.PAIRED &&
-      companion.token
+      !hasParticipantAnswer(answer, uid) &&
+      (companion.lastOutcome || companion.taskPhaseCompleted)
+    ) {
+      restoredCompanion = await this.companionRepository.commitSessionChange({
+        studyId,
+        companionId: companion.id,
+        answerId,
+        decide: ({ companion: current, answer: currentAnswer }) => {
+          if (!current || current.answerId !== answerId) {
+            return { result: null }
+          }
+          if (
+            hasParticipantAnswer(currentAnswer, uid) ||
+            (!current.lastOutcome && !current.taskPhaseCompleted)
+          ) {
+            return { result: toDesktopCompanion(current) }
+          }
+
+          const companionUpdate = {
+            lastOutcome: null,
+            taskPhaseCompleted: false,
+          }
+          return {
+            companionUpdate,
+            result: toDesktopCompanion({ ...current, ...companionUpdate }),
+            view: publicViewWrite({
+              companion: current,
+              answer: currentAnswer,
+              companionUpdate,
+              live: { reason: 'reset' },
+            }),
+          }
+        },
+      })
+    }
+    if (!restoredCompanion) return { companion: null }
+    if (
+      restoredCompanion.status === COMPANION_STATUS.PAIRED &&
+      restoredCompanion.token
     ) {
       try {
         await this.companionRepository.syncOpen({
           kind: 'reuse',
-          token: companion.token,
+          token: restoredCompanion.token,
           uid,
         })
       } catch {
         // Restoring the QR must not fail when the live channel is down.
       }
     }
-    return { companion: toDesktopCompanion(companion) }
+    return { companion: restoredCompanion }
   }
 
   /**

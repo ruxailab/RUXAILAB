@@ -41,11 +41,10 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { getMetadata, listAll, ref as storageRef } from 'firebase/storage'
 // import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
-import { storage } from '@/app/plugins/firebase'
 import { formatBytes } from '@/shared/utils/formatUtils'
+import { getStudyStorageSize } from '@/shared/services/studyStorageService'
 
 const props = defineProps({
   test: {
@@ -60,26 +59,6 @@ const storageUsedBytes = ref(0)
 const loadingStorage = ref(false)
 const storageLoadFailed = ref(false)
 
-const getFolderSize = async (folderReference) => {
-  const folderContents = await listAll(folderReference)
-  const fileMetadata = await Promise.all(
-    folderContents.items.map((item) => getMetadata(item)),
-  )
-  const nestedFolderSizes = await Promise.all(
-    folderContents.prefixes.map((prefix) => getFolderSize(prefix)),
-  )
-
-  const filesSize = fileMetadata.reduce(
-    (total, metadata) => total + Number(metadata.size || 0),
-    0,
-  )
-
-  return (
-    filesSize +
-    nestedFolderSizes.reduce((total, folderSize) => total + folderSize, 0)
-  )
-}
-
 const loadStorageUsage = async (testId) => {
   if (!testId) {
     storageUsedBytes.value = 0
@@ -89,9 +68,7 @@ const loadStorageUsage = async (testId) => {
   loadingStorage.value = true
   storageLoadFailed.value = false
   try {
-    storageUsedBytes.value = await getFolderSize(
-      storageRef(storage, `tests/${testId}`),
-    )
+    storageUsedBytes.value = await getStudyStorageSize(testId)
   } catch {
     storageLoadFailed.value = true
     storageUsedBytes.value = 0

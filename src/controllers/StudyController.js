@@ -9,7 +9,6 @@ import {
   writeBatch,
 } from 'firebase/firestore'
 import { db } from '@/app/plugins/firebase'
-import UserController from '../features/auth/controllers/UserController'
 import { instantiateStudyByType } from '@/shared/constants/methodDefinitions'
 import StudyAnswer from '@/shared/models/StudyAnswer'
 import { getAuth } from 'firebase/auth'
@@ -22,7 +21,6 @@ import {
 } from '@/shared/utils/studyUpdatePatch'
 
 const COLLECTION = 'tests'
-const userController = new UserController()
 const studySnapshots = new Map()
 
 const studyData = (study) =>
@@ -64,36 +62,11 @@ export default class StudyController extends Controller {
   }
 
   async deleteStudy(payload) {
-    try {
-      const testToDelete = await super.readOne(COLLECTION, payload.id)
-      if (!testToDelete.exists()) {
-        return null
-      }
-
-      const collaborators = await testToDelete.data()
-      const cooperators = collaborators.cooperators
-      if (cooperators) {
-        const promises = []
-
-        for (const cooperator of cooperators) {
-          // Add the call to remove notifications for the test being deleted
-          promises.push(
-            userController.removeTestFromUser(cooperator.userDocId, payload.id),
-          )
-        }
-        await Promise.all(promises)
-      }
-      // Remove only the deleted test from the admin's myTests/myAnswers via a
-      // fresh read, instead of overwriting the whole user doc with a stale copy.
-      await userController.removeTestFromUser(
-        payload.testAdmin.userDocId,
-        payload.id,
-      )
-      await super.delete(COLLECTION, payload.id)
-      studySnapshots.delete(payload.id)
-    } catch (error) {
-      throw error
-    }
+    await FirebaseFunctionsController.callHttpsCallableFunction(
+      'deleteStudyWithCleanup',
+      { studyId: payload.id },
+    )
+    studySnapshots.delete(payload.id)
   }
 
   async updateStudy(payload) {
@@ -206,6 +179,43 @@ export default class StudyController extends Controller {
   async getStudyParticipants({ studyId }) {
     const response = await super.readAll(`tests/${studyId}/participants`)
     return response.map((data) => Participant.toParticipant(data))
+  }
+
+  async getStudyAdminDetails({ studyId, answersDocId, testType }) {
+    const [participants, answerData] = await Promise.all([
+      this.getStudyParticipants({ studyId }),
+      (async () => {
+        if (answersDocId) {
+          const answerSnapshot = await super.readOne('answers', answersDocId)
+          return answerSnapshot.exists() ? answerSnapshot.data() : null
+        }
+
+        const answerQuery = await super.query('answers', {
+          field: 'studyId',
+          value: studyId,
+          condition: '==',
+        })
+        return answerQuery.docs[0]?.data() ?? null
+      })(),
+    ])
+    const normalizedType = String(testType || '').toUpperCase()
+    const answerKeys = {
+      USER: 'taskAnswers',
+      CARD_SORTING: 'cardSortingAnswers',
+      FOCUS_GROUP: 'sessions',
+    }
+    const answerKey = answerKeys[normalizedType] || 'heuristicAnswers'
+    const responseRecords = answerData?.[answerKey]
+    const responseCount =
+      responseRecords && typeof responseRecords === 'object'
+        ? Object.keys(responseRecords).length
+        : 0
+
+    return {
+      participants,
+      answerDocumentExists: Boolean(answerData),
+      responseCount,
+    }
   }
 
   async getAcceptedParticipant({ studyId, userId }) {

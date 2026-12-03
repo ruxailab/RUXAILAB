@@ -241,6 +241,7 @@ describe('AnswerController', () => {
       const result = await answerController.updateUserAnswer(payload)
 
       expect(mockUpdate).toHaveBeenCalledWith('user-123', {
+        studyMembershipUpdateId: 'test-123',
         'myAnswers.test-123': {
           testDocId: 'test-123',
           accessLevel: 1,
@@ -277,6 +278,7 @@ describe('AnswerController', () => {
       })
 
       expect(mockUpdate).toHaveBeenCalledWith('user-123', {
+        studyMembershipUpdateId: 'test-123',
         'myAnswers.test-123': 'DELETE_FIELD',
       })
       expect(mockUserToUpdate.toFirestore).not.toHaveBeenCalled()

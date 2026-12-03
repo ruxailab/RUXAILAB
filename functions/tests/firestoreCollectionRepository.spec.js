@@ -59,7 +59,7 @@ describe('FirestoreCollectionRepository.deleteMany', () => {
     expect(deletedRefs.map((ref) => ref.id).sort()).toEqual(['a', 'b'])
   })
 
-  it('chunks deletes into batches of 500', async () => {
+  it('chunks deletes into batches of 450', async () => {
     const { repo, db, commits } = createRepo()
     const ids = Array.from({ length: 501 }, (_, i) => `id-${i}`)
 
@@ -68,7 +68,7 @@ describe('FirestoreCollectionRepository.deleteMany', () => {
     expect(count).toBe(501)
     expect(db.batch).toHaveBeenCalledTimes(2)
     expect(commits).toHaveLength(2)
-    expect(commits[0]).toHaveLength(500)
-    expect(commits[1]).toHaveLength(1)
+    expect(commits[0]).toHaveLength(450)
+    expect(commits[1]).toHaveLength(51)
   })
 })
