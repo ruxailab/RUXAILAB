@@ -9,8 +9,12 @@
  * @returns {string} Formatted time string (e.g., "2:30", "1:01:05")
  */
 export const formatTime = (timeInSeconds) => {
-  const num = Number(timeInSeconds)
-  if (!Number.isFinite(num) || num <= 0) return '0:00'
+  const num =
+    typeof timeInSeconds === 'number'
+      ? timeInSeconds
+      : typeof timeInSeconds === 'string' && timeInSeconds.trim() !== ''
+        ? Number(timeInSeconds)
+        : NaN
 
   const totalSeconds = Math.floor(num)
   const hours = Math.floor(totalSeconds / 3600)
