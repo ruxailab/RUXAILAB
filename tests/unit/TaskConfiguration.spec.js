@@ -5,12 +5,13 @@ import en from '@/app/plugins/locales/en.json'
 
 const TextFieldStub = {
   props: ['rules'],
+  methods: { validate: () => [] },
   template: '<input />',
 }
 
-const mountConfiguration = () =>
+const mountConfiguration = (modelValue = {}) =>
   mount(TaskConfiguration, {
-    props: { modelValue: {}, selectItems: [] },
+    props: { modelValue, selectItems: [] },
     global: {
       plugins: [
         createI18n({
@@ -24,7 +25,7 @@ const mountConfiguration = () =>
         'v-row': { template: '<div><slot /></div>' },
         'v-col': { template: '<div><slot /></div>' },
         'v-text-field': TextFieldStub,
-        'v-select': true,
+        'v-select': { methods: { validate: () => [] }, template: '<div />' },
         'v-list-item': true,
         'v-list-item-subtitle': true,
         'v-icon': true,
@@ -48,8 +49,12 @@ const validate = (rules, value) => {
   return true
 }
 
-const pressKey = (input, keyCode) => {
-  const event = new KeyboardEvent('keypress', { keyCode, cancelable: true })
+const pressKey = (input, key, keyCode) => {
+  const event = new KeyboardEvent('keypress', {
+    key,
+    keyCode,
+    cancelable: true,
+  })
   input.element.dispatchEvent(event)
   return event.defaultPrevented
 }
@@ -79,15 +84,39 @@ describe('TaskConfiguration estimated time', () => {
     expect(timeField.attributes('step')).toBe('0.1')
   })
 
+  it.each(['', '0', '-1', 'abc'])(
+    'does not validate the step for an invalid estimate (%s)',
+    (estimatedTime) => {
+      const wrapper = mountConfiguration({
+        taskType: 'no-answer',
+        estimatedTime,
+      })
+
+      expect(wrapper.vm.validate()).toBe(false)
+      expect(wrapper.emitted('validate').at(-1)).toEqual([false])
+    },
+  )
+
+  it('validates a positive decimal estimate with an answer type', () => {
+    const wrapper = mountConfiguration({
+      taskType: 'no-answer',
+      estimatedTime: '1.5',
+    })
+
+    expect(wrapper.vm.validate()).toBe(true)
+    expect(wrapper.emitted('validate').at(-1)).toEqual([true])
+  })
+
   it('lets one decimal point be typed', async () => {
     const input = findTimeField(mountConfiguration()).find('input')
 
     await input.setValue('1')
-    expect(pressKey(input, 46)).toBe(false) // '.'
-    expect(pressKey(input, 53)).toBe(false) // '5'
-    expect(pressKey(input, 97)).toBe(true) // 'a'
+    expect(pressKey(input, '.', 190)).toBe(false)
+    expect(pressKey(input, '5', 53)).toBe(false)
+    expect(pressKey(input, 'a', 97)).toBe(true)
+    expect(pressKey(input, 'Delete', 46)).toBe(false)
 
     await input.setValue('1.5')
-    expect(pressKey(input, 46)).toBe(true) // second '.'
+    expect(pressKey(input, '.', 190)).toBe(true)
   })
 })

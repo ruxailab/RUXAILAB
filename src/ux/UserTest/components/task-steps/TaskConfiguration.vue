@@ -154,6 +154,7 @@
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AnswerTypePreview from './AnswerTypePreview.vue'
+import { isValidEstimatedTime } from './estimatedTimeValidation'
 
 const { t } = useI18n()
 
@@ -187,21 +188,26 @@ const urlRules = computed(() => [
 
 const timeRules = computed(() => [
   (v) => !!v || t('CreateTask.validation.fieldRequired'),
-  (v) =>
-    (Number.isFinite(Number(v)) && Number(v) > 0) ||
-    t('CreateTask.validation.positiveNumber'),
+  (v) => isValidEstimatedTime(v) || t('CreateTask.validation.positiveNumber'),
 ])
 
 const onlyNumbers = (event) => {
-  const charCode = event.which ? event.which : event.keyCode
-  if (charCode === 46 && !event.target.value.includes('.')) return
-  if (charCode > 31 && (charCode < 48 || charCode > 57)) {
+  if (
+    event.key.length === 1 &&
+    !/^[0-9]$/.test(event.key) &&
+    (event.key !== '.' || event.target.value.includes('.'))
+  ) {
     event.preventDefault()
   }
 }
 
 const isValid = computed(() => {
-  return !!localTask.value.taskType
+  return (
+    !!localTask.value.taskType &&
+    timeRules.value.every(
+      (rule) => rule(localTask.value.estimatedTime) === true,
+    )
+  )
 })
 
 const getAnswerTypeIcon = (type) => {
@@ -250,7 +256,7 @@ const validate = () => {
   timeField.value?.validate()
   typeField.value?.validate()
 
-  return !!localTask.value.taskType
+  return isValid.value
 }
 
 defineExpose({ validate })
