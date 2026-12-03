@@ -16,6 +16,8 @@ export const formatTime = (timeInSeconds) => {
         ? Number(timeInSeconds)
         : NaN
 
+  if (!Number.isFinite(num) || num <= 0) return '0:00'
+
   const totalSeconds = Math.floor(num)
   const hours = Math.floor(totalSeconds / 3600)
   const minutes = Math.floor((totalSeconds % 3600) / 60)
