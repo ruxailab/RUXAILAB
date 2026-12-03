@@ -26,7 +26,9 @@
             <v-tab v-if="showNasa" value="4">
               {{ $t('analytics.nasaTlxAnalytics') }}
             </v-tab>
-            <v-tab v-if="showTAM" value="5"> TAM Analytics </v-tab>
+            <v-tab v-if="showTAM" value="5">
+              {{ $t('analytics.tamAnalytics') }}
+            </v-tab>
             <v-tab v-if="showSart" value="6">
               {{ $t('analytics.sartAnalytics') }}
             </v-tab>
@@ -54,7 +56,6 @@
             <div v-if="tab === '7'" style="height: 100%; overflow-y: auto">
               <!-- Eye Tracking content would go here -->
             </div>
-            <TranscriptionTool v-if="tab === '8' && isModeratedUserStudy" />
             <TranscriptionsOverview
               v-if="tab === '8' && !isModeratedUserStudy"
               :task-names="taskNames"
@@ -84,15 +85,11 @@ import SusAnalytics from '@/ux/UserTest/components/UnmoderatedTestAnalytics/SusA
 import NasaTlxAnalytics from '@/ux/UserTest/components/UnmoderatedTestAnalytics/NasaTlxAnalytics.vue'
 import TamAnalytics from '@/ux/UserTest/components/UnmoderatedTestAnalytics/TamAnalytics.vue'
 import SartAnalytics from '@/ux/UserTest/components/UnmoderatedTestAnalytics/SartAnalytics.vue'
-import TranscriptionTool from '@/ux/UserTest/components/ModeratedTestAnalytics/TranscriptionTool.vue'
 import TranscriptionsOverview from '@/ux/UserTest/components/UnmoderatedTestAnalytics/TranscriptionsOverview.vue'
 import {
   STUDY_TYPES,
   USER_STUDY_SUBTYPES,
 } from '@/shared/constants/methodDefinitions'
-import { useI18n } from 'vue-i18n'
-
-const { t } = useI18n()
 
 defineProps({
   id: {
