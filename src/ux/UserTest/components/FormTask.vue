@@ -1,5 +1,10 @@
 <template>
-  <v-stepper v-model="step" class="pa-sm-6" non-linear>
+  <v-stepper
+    :model-value="step"
+    class="pa-sm-6"
+    non-linear
+    @update:model-value="goToStep"
+  >
     <v-stepper-header>
       <v-stepper-item
         :complete="step > 1"
@@ -7,7 +12,6 @@
         value="1"
         editable
         :title="$t('CreateTask.stepper.basicInfo')"
-        @click="valida(false) ? (step = '1') : null"
       />
       <v-divider />
       <v-stepper-item
@@ -16,7 +20,6 @@
         value="2"
         editable
         :title="$t('CreateTask.stepper.configuration')"
-        @click="valida(false) ? (step = '2') : null"
       />
       <v-divider />
       <v-stepper-item
@@ -25,7 +28,6 @@
         value="3"
         editable
         :title="$t('CreateTask.stepper.advanced')"
-        @click="valida(false) ? (step = '3') : null"
       />
       <v-divider />
       <v-stepper-item
@@ -34,7 +36,6 @@
         value="4"
         editable
         :title="$t('CreateTask.stepper.preview')"
-        @click="valida(false) ? (step = '4') : null"
       />
     </v-stepper-header>
 
@@ -115,13 +116,14 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import TaskBasicInfo from './task-steps/TaskBasicInfo.vue'
 import TaskConfiguration from './task-steps/TaskConfiguration.vue'
 import TaskAdvancedOptions from './task-steps/TaskAdvancedOptions.vue'
 import TaskPreview from './task-steps/TaskPreview.vue'
 import Task from '../models/Task'
+import { isValidEstimatedTime } from './task-steps/estimatedTimeValidation'
 
 const { t } = useI18n()
 
@@ -191,6 +193,28 @@ const goToPreviousStep = () => {
   }
 }
 
+const validateConfiguration = () => {
+  if (
+    localTask.value.taskType &&
+    isValidEstimatedTime(localTask.value.estimatedTime)
+  ) {
+    return true
+  }
+
+  step.value = '2'
+  nextTick(() => taskConfigurationRef.value?.validate())
+  return false
+}
+
+const goToStep = (targetStep) => {
+  const target = Number.parseInt(targetStep, 10)
+  const current = Number.parseInt(step.value, 10)
+
+  if (target > current && !valida(false)) return
+  if (target > 2 && !validateConfiguration()) return
+  step.value = String(targetStep)
+}
+
 const valida = (shouldEmit = true) => {
   const currentStepNum = Number.parseInt(step.value, 10)
 
@@ -211,6 +235,7 @@ const valida = (shouldEmit = true) => {
   }
 
   if (currentStepNum === 4) {
+    if (!validateConfiguration()) return false
     if (shouldEmit) {
       emit('validate', localTask.value)
     }
