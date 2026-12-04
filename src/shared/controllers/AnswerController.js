@@ -62,6 +62,7 @@ export default class AnswerController extends Controller {
     }
 
     return userController.update(userToUpdate.id, {
+      studyMembershipUpdateId: payload.testDocId,
       [`myAnswers.${payload.testDocId}`]: {
         ...currentAnswer,
         ...payload.data,
@@ -74,6 +75,7 @@ export default class AnswerController extends Controller {
 
     // Remove it from user
     return userController.update(userToUpdate.id, {
+      studyMembershipUpdateId: payload.testDocId,
       [`myAnswers.${payload.testDocId}`]: this.getDeleteField(),
     })
   }

@@ -3,6 +3,10 @@ export * from './email.js'
 export * from './logEvents.js'
 export * from './invite.js'
 export * from './studyMembership.js'
+export {
+  deleteStudyWithCleanup,
+  getAccessibilityAssessmentUsers,
+} from './studyUserData.js'
 export * from './backfillStudyAccess.js'
 export * from './studySummary.js'
 export * from './studyUpdate.js'

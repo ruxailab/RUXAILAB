@@ -13,6 +13,7 @@ import {
 import { auth } from '@/app/plugins/firebase'
 import { FirebaseFunctionsController } from '@/app/plugins/firebase/FirebaseFunctionsService'
 import EmailController from '@/shared/controllers/EmailController'
+import { assertPasswordPolicy } from '@/features/auth/utils/passwordPolicy'
 
 /**
  * Controller for authentication operations
@@ -25,11 +26,14 @@ export default class AuthController {
    * @returns {Promise} - Firebase auth user credential
    */
   async signUp(email, password, rememberMe = true) {
+    const normalizedEmail = email?.trim().toLowerCase()
+    assertPasswordPolicy(password, normalizedEmail)
+
     await setPersistence(
       auth,
       rememberMe ? browserLocalPersistence : browserSessionPersistence,
     )
-    return createUserWithEmailAndPassword(auth, email, password)
+    return createUserWithEmailAndPassword(auth, normalizedEmail, password)
   }
 
   /**

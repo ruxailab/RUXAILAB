@@ -16,8 +16,8 @@ import {
 } from 'firebase/firestore'
 
 // Anonymous accounts exist only so participants can answer a study from an
-// invitation link that does not require login. They may read the study they
-// joined and save their own answer, and nothing else.
+// invitation link that does not require login. Study reads require membership,
+// while answer reads and updates do not require an invitation.
 
 const projectId = 'demo-ruxailab-anonymous'
 let testEnv
@@ -84,7 +84,7 @@ beforeEach(async () => {
 })
 
 describe('anonymous participants', () => {
-  it('read and answer only the study they joined', async () => {
+  it('reads a joined study and updates only its own answer', async () => {
     await assertSucceeds(getDoc(doc(anonymous('anon-joined'), 'tests/study-1')))
     await assertSucceeds(
       updateDoc(doc(anonymous('anon-joined'), 'answers/answers-1'), {
@@ -167,19 +167,30 @@ describe('public studies', () => {
     )
   })
 
-  it('do not reopen a submitted answer', async () => {
-    await assertFails(
+  it('allow an account to reopen its own submitted answer', async () => {
+    await assertSucceeds(
       updateDoc(doc(account('finished'), 'answers/public-answers'), {
         'taskAnswers.finished': { submitted: false },
       }),
     )
   })
 
-  it('still need an invitation for anonymous accounts', async () => {
-    await assertFails(
+  it('allow anonymous accounts without an invitation to save their own answer', async () => {
+    await assertSucceeds(
       updateDoc(doc(anonymous('anon-other'), 'answers/public-answers'), {
         'taskAnswers.anon-other': { progress: 10 },
       }),
+    )
+    await assertFails(
+      updateDoc(doc(anonymous('anon-other'), 'answers/public-answers'), {
+        'taskAnswers.finished': { progress: 10 },
+      }),
+    )
+    await assertFails(
+      updateDoc(
+        doc(testEnv.unauthenticatedContext().firestore(), 'answers/public-answers'),
+        { 'taskAnswers.finished': { progress: 10 } },
+      ),
     )
   })
 })

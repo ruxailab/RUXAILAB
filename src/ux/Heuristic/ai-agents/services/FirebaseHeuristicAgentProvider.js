@@ -1,5 +1,6 @@
 import i18n from '@/app/plugins/i18n'
 import { FirebaseFunctionsController } from '@/app/plugins/firebase/FirebaseFunctionsService'
+import { localizeAgentError } from '@/features/agents/services/localizeAgentError'
 
 export default class FirebaseHeuristicAgentProvider {
   constructor({ testId, agentId }) {
@@ -12,7 +13,9 @@ export default class FirebaseHeuristicAgentProvider {
     const response =
       await FirebaseFunctionsController.callHttpsCallableFunction(
         'listAgentModels',
-      )
+      ).catch((error) => {
+        throw localizeAgentError(error)
+      })
     return response.data.models || []
   }
 
@@ -39,7 +42,9 @@ export default class FirebaseHeuristicAgentProvider {
           heuristics,
         },
         { timeout: 300_000 },
-      )
+      ).catch((error) => {
+        throw localizeAgentError(error)
+      })
     return response.data.decisions
   }
 }

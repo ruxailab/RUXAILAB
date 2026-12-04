@@ -2,8 +2,8 @@ import { functions } from '../core/firebase/f.firebase.js'
 
 const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1'
 
-const fail = (code, message) => {
-  throw new functions.https.HttpsError(code, message)
+const fail = (code, reason, params = {}) => {
+  throw new functions.https.HttpsError(code, reason, { reason, ...params })
 }
 
 const openRouterHeaders = (apiKey) => ({
@@ -16,15 +16,12 @@ const openRouterHeaders = (apiKey) => ({
 export const listAgentModels = functions.onCall({
   options: { timeoutSeconds: 30, memory: '256MiB' },
   handler: async (request) => {
-    if (!request.auth) fail('unauthenticated', 'Debes iniciar sesión.')
+    if (!request.auth) fail('unauthenticated', 'unauthenticated')
     const apiKey =
       process.env.AGENTS_RESPONSE_OPENROUTER_API_KEY ||
       process.env.OPENROUTER_API_KEY
     if (!apiKey) {
-      fail(
-        'failed-precondition',
-        'AGENTS_RESPONSE_OPENROUTER_API_KEY no está configurada en Functions.',
-      )
+      fail('failed-precondition', 'missingApiKey')
     }
 
     const response = await fetch(`${OPENROUTER_BASE_URL}/models`, {
@@ -32,10 +29,9 @@ export const listAgentModels = functions.onCall({
       signal: AbortSignal.timeout(15_000),
     })
     if (!response.ok) {
-      fail(
-        'unavailable',
-        `No se pudo cargar el catálogo de OpenRouter (HTTP ${response.status}).`,
-      )
+      fail('unavailable', 'modelCatalogUnavailable', {
+        status: response.status,
+      })
     }
 
     const payload = await response.json()

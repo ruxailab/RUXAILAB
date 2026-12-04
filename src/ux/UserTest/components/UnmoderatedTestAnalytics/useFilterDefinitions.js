@@ -22,8 +22,10 @@ export function useFilterDefinitions({ testStructure, answers, ALL_VALUE = '__AL
         if (a !== undefined && a !== null && a !== '') answerValueSet.add(a);
       });
 
-      // valores declarados en la estructura (selectionFields) si es tipo selección
-      if (q?.type === 'selection' && Array.isArray(q.selectionFields)) {
+      const isSelection = q?.type === 'selection' || q?.selectionField === true
+
+      // Include configured choices for both persisted selection shapes.
+      if (isSelection && Array.isArray(q.selectionFields)) {
         q.selectionFields.forEach(opt => {
           if (opt !== undefined && opt !== null && opt !== '') answerValueSet.add(opt);
         });
@@ -32,7 +34,6 @@ export function useFilterDefinitions({ testStructure, answers, ALL_VALUE = '__AL
       const options = Array.from(answerValueSet).sort();
 
       // Forzar dropdown si es pregunta de selección aunque solo haya 1 opción todavía
-      const isSelection = q?.type === 'selection';
       const isCategoricalByCount = options.length >= 2 && options.length <= 50;
       const isCategorical = isSelection || isCategoricalByCount;
 

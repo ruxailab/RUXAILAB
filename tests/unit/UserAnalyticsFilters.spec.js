@@ -9,7 +9,7 @@ const mockStore = reactive({
           preTest: [
             {
               title: 'Country',
-              type: 'selection',
+              selectionField: true,
               selectionFields: ['Brazil', 'Spain'],
             },
             { title: 'Occupation', type: 'text' },
@@ -107,5 +107,37 @@ describe('UserAnalytics reset filters', () => {
     expect(wrapper.vm.tableData).toHaveLength(2)
     expect(wrapper.vm.hasActiveFilters).toBe(false)
     expect(resetButton(wrapper).attributes('disabled')).toBe('true')
+  })
+})
+
+describe('UserAnalytics selection filters', () => {
+  it('keeps configured choices selectable when only one has a response', async () => {
+    mockStore.getters.visibleUserAnswers = {
+      u1: {
+        userDocId: 'u1',
+        fullName: 'Ana',
+        preTestAnswer: [{ answer: 'Brazil' }, { answer: 'Designer' }],
+        tasks: {},
+      },
+    }
+
+    const wrapper = mountView()
+
+    await nextTick()
+
+    expect(wrapper.vm.filterDefinitions[0]).toMatchObject({
+      isCategorical: true,
+      items: [
+        { title: 'analytics.all', value: '__ALL__' },
+        { title: 'Brazil', value: 'Brazil' },
+        { title: 'Spain', value: 'Spain' },
+      ],
+    })
+
+    wrapper.vm.onFilterChange(0, ['Spain'])
+    await nextTick()
+    expect(wrapper.vm.tableData).toHaveLength(0)
+
+    wrapper.unmount()
   })
 })

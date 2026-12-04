@@ -226,7 +226,6 @@
         <AnswersTimeline
           :task-answers="filteredSessions"
           fill-height
-          @export="onExportTimeline"
         />
       </v-col>
     </v-row>
@@ -1573,49 +1572,6 @@ onMounted(() => {
   // Create initial charts
   setTimeout(() => createTaskCharts(), 1000)
 })
-
-// Download timeline data as CSV
-const onExportTimeline = () => {
-  if (!filteredSessions.value.length) return
-
-  const now = new Date()
-  const oneMonthAgo = new Date()
-  oneMonthAgo.setMonth(now.getMonth() - 1)
-
-  const counts = {}
-
-  for (let d = new Date(oneMonthAgo); d <= now; d.setDate(d.getDate() + 1)) {
-    const key = d.toISOString().split('T')[0]
-    counts[key] = 0
-  }
-
-  // Count answers per day
-  filteredSessions.value.forEach((a) => {
-    if (!a.lastUpdate) return
-    const d = new Date(a.lastUpdate)
-    if (d >= oneMonthAgo && d <= now) {
-      const key = d.toISOString().split('T')[0]
-      if (counts[key] !== undefined) counts[key]++
-    }
-  })
-
-  // Build CSV
-  const csv = [
-    'Date,Number of Answers',
-    ...Object.entries(counts).map(([date, count]) => `${date},${count}`),
-  ].join('\n')
-
-  // Download
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-
-  a.href = url
-  a.download = `answers_timeline_${Date.now()}.csv`
-  a.click()
-
-  URL.revokeObjectURL(url)
-}
 </script>
 
 <style scoped>

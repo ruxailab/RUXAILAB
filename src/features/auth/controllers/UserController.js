@@ -5,6 +5,7 @@ import {
   reauthenticateWithCredential,
   updatePassword,
 } from 'firebase/auth'
+import { assertPasswordPolicy } from '@/features/auth/utils/passwordPolicy'
 const COLLECTION = 'users'
 
 export default class UserController extends Controller {
@@ -108,9 +109,7 @@ export default class UserController extends Controller {
       ids.map(async (id) => {
         try {
           const doc = await super.readOne('tests', id)
-          return doc.exists()
-            ? Object.assign({ id: doc.id }, doc.data())
-            : null
+          return doc.exists() ? { id: doc.id, ...doc.data() } : null
         } catch (error) {
           if (error?.code === 'permission-denied') return null
           throw error
@@ -135,6 +134,8 @@ export default class UserController extends Controller {
   }
 
   async changePassword(user, currentPassword, newPassword) {
+    assertPasswordPolicy(newPassword, user?.email)
+
     try {
       const credential = EmailAuthProvider.credential(
         user.email,
@@ -160,15 +161,21 @@ export default class UserController extends Controller {
         return
       }
       const userData = userDoc.data()
+      const hasTest = Object.hasOwn(userData.myTests || {}, testIdToRemove)
+      const hasAnswer = Object.hasOwn(userData.myAnswers || {}, testIdToRemove)
+      if (!hasTest && !hasAnswer) return
 
-      if (userData.myTests?.[testIdToRemove]) {
+      if (hasTest) {
         delete userData.myTests[testIdToRemove]
       }
-      if (userData.myAnswers?.[testIdToRemove]) {
+      if (hasAnswer) {
         delete userData.myAnswers[testIdToRemove]
       }
 
-      await super.update('users', userId, userData)
+      await super.update('users', userId, {
+        ...userData,
+        studyMembershipUpdateId: testIdToRemove,
+      })
     } catch (error) {
       throw error
     }

@@ -423,12 +423,54 @@ describe('MobileTaskCompanionService', () => {
     expect(task.attempted).toBe(true)
     expect(task.taskTime).toBe(4000)
 
+    const restored = await service.get(caller)
+    expect(restored.companion.lastOutcome.attemptId).toBe('attempt-1')
+
     setClock(8000)
     expect(readCompanion().activeTask).toBeNull()
     expect(readCompanion().lastOutcome.attemptId).toBe('attempt-1')
     expect(readLive(created.companion.token)).toEqual({
       state: 'waiting',
     })
+  })
+
+  it('clears a stale mobile outcome after the participant answer is removed', async () => {
+    const { service, caller, db, readCompanion, readLive } = harness()
+    const created = await service.create(caller)
+    await service.activate({ ...caller, input: taskInput(0, 'task-a') })
+    await service.submitOutcome({
+      uid: null,
+      input: {
+        ...phoneLocator(created.companion.token),
+        taskIndex: 0,
+        taskId: 'task-a',
+        attemptId: 'attempt-1',
+        outcome: 'completed',
+      },
+    })
+    await service.completeTaskPhase(caller)
+    expect(readCompanion().taskPhaseCompleted).toBe(true)
+
+    const answer = db.docs.get(`answers/${ANSWER_ID}`)
+    delete answer.taskAnswers[UID]
+    db.docs.set(`answers/${ANSWER_ID}`, answer)
+
+    const restored = await service.get(caller)
+
+    expect(restored.companion.lastOutcome).toBeNull()
+    expect(readCompanion().lastOutcome).toBeNull()
+    expect(readCompanion().taskPhaseCompleted).toBe(false)
+    expect(readLive(created.companion.token)).toEqual({ state: 'waiting' })
+    const restarted = await service.activate({
+      ...caller,
+      input: taskInput(0, 'task-a'),
+    })
+    expect(restarted).toMatchObject({
+      taskIndex: 0,
+      taskId: 'task-a',
+      taskNumber: 1,
+    })
+    expect(restarted.attemptId).not.toBe('attempt-1')
   })
 
   it('does not let a stale attemptId finish the newer task', async () => {

@@ -1,228 +1,115 @@
-import { jest } from '@jest/globals';
+import { jest } from '@jest/globals'
 
-const mockDelete = jest.fn();
-const mockGet = jest.fn();
-const mockDocGet = jest.fn();
-const mockFilesDelete = jest.fn();
-const mockDeleteUser = jest.fn();
-
-jest.unstable_mockModule('../src/core/firebase/f.firebase.js', () => ({
-  admin: {
-    firestore: jest.fn().mockReturnValue({
-      collection: jest.fn().mockReturnValue({
-        doc: jest.fn().mockReturnValue({
-          delete: mockDelete,
-          get: mockDocGet,
-        }),
-        where: jest.fn().mockReturnValue({
-          get: mockGet,
-        }),
-      }),
-    }),
-    storage: jest.fn().mockReturnValue({
-      bucket: jest.fn().mockReturnValue({
-        getFiles: jest.fn().mockResolvedValue([[{ delete: mockFilesDelete }]]),
-      }),
-    }),
-    auth: jest.fn().mockReturnValue({
-      deleteUser: mockDeleteUser,
-    }),
-  },
-  getRegion: jest.fn(() => 'europe-west6'),
-  functions: {
-    onCall: jest.fn(({ handler, middlewares = [] }) => {
-      const composed = middlewares.reduceRight(
-        (next, middleware) => (request) =>
-          middleware(request, () => next(request)),
-        handler,
-      )
-      return composed
-    }),
-    https: {
-      HttpsError: class HttpsError extends Error {
-        constructor(code, message) {
-          super(message)
-          this.code = code
-        }
-      },
+const mockExecute = jest.fn()
+const mockFirestore = jest.fn()
+const mockStorage = jest.fn()
+const mockAuth = jest.fn()
+const mockOnCall = jest.fn(({ handler, middlewares = [] }) =>
+  middlewares.reduceRight(
+    (next, middleware) => (request) => middleware(request, () => next(request)),
+    handler,
+  ),
+)
+const mockPassThrough = jest.fn((request, next) => next(request))
+const mockValidateRequest = jest.fn(() => mockPassThrough)
+const mockMapHttpsError = jest.fn(() => mockPassThrough)
+const mockFunctions = {
+  onCall: mockOnCall,
+  https: {
+    HttpsError: class HttpsError extends Error {
+      constructor(code, message) {
+        super(message)
+        this.code = code
+      }
     },
   },
-}));
+}
 
-const { deleteAuth } = await import('../src/https/users.js');
+jest.unstable_mockModule('../src/core/firebase/index.js', () => ({
+  admin: {
+    firestore: mockFirestore,
+    storage: mockStorage,
+    auth: mockAuth,
+  },
+  functions: mockFunctions,
+  requireAuth: mockPassThrough,
+  validateRequest: mockValidateRequest,
+  mapHttpsError: mockMapHttpsError,
+}))
 
-describe('users.js -> deleteAuth', () => {
+const userRepository = {}
+const studyRepository = {}
+const answerRepository = {}
+const storageRepository = {}
+const authRepository = {}
+const db = {}
+const storage = {}
+const auth = {}
+
+const MockFirestoreUserRepository = jest.fn(() => userRepository)
+const MockFirestoreStudyRepository = jest.fn(() => studyRepository)
+const MockFirestoreAnswerRepository = jest.fn(() => answerRepository)
+const MockUserStorageRepository = jest.fn(() => storageRepository)
+const MockUserAuthRepository = jest.fn(() => authRepository)
+const MockDeleteUserService = jest.fn(() => ({ execute: mockExecute }))
+
+jest.unstable_mockModule('../src/shared/repositories/index.js', () => ({
+  FirestoreUserRepository: MockFirestoreUserRepository,
+  FirestoreStudyRepository: MockFirestoreStudyRepository,
+  FirestoreAnswerRepository: MockFirestoreAnswerRepository,
+}))
+
+jest.unstable_mockModule(
+  '../src/features/users/repositories/UserStorageRepository.js',
+  () => ({ UserStorageRepository: MockUserStorageRepository }),
+)
+jest.unstable_mockModule(
+  '../src/features/users/repositories/UserAuthRepository.js',
+  () => ({ UserAuthRepository: MockUserAuthRepository }),
+)
+jest.unstable_mockModule(
+  '../src/features/users/service/DeleteUserService.js',
+  () => ({ DeleteUserService: MockDeleteUserService }),
+)
+
+const { deleteAuth } = await import('../src/features/users/interface/deleteAuth.js')
+
+describe('deleteAuth callable', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-  });
+    jest.clearAllMocks()
+    mockFirestore.mockReturnValue(db)
+    mockStorage.mockReturnValue(storage)
+    mockAuth.mockReturnValue(auth)
+    mockExecute.mockResolvedValue('User deleted successfully.')
+  })
 
-  it('should throw unauthenticated if request has no auth', async () => {
-    const data = {
-      data: {
-        userId: 'dev-user-123',
-      },
-    };
+  it('wires repositories and delegates deletion to the service', async () => {
+    const request = {
+      auth: { uid: 'admin-1' },
+      data: { userId: 'target-1' },
+    }
 
-    await expect(deleteAuth(data)).rejects.toMatchObject({
-      code: 'unauthenticated',
-      message: 'Authentication is required',
-    });
-  });
+    await expect(deleteAuth(request)).resolves.toBe(
+      'User deleted successfully.',
+    )
 
-  it('should throw invalid-argument if userId is missing or invalid', async () => {
-    const data = {
-      auth: { uid: 'dev-user-123' },
-      data: {},
-    };
-
-    await expect(deleteAuth(data)).rejects.toMatchObject({
-      code: 'invalid-argument',
-      message: 'userId is required',
-    });
-  });
-
-  it('should throw permission-denied if caller is not the target user and not a super admin', async () => {
-    mockDocGet.mockResolvedValueOnce({
-      exists: true,
-      data: () => ({ accessLevel: 1 }),
-    });
-
-    const data = {
-      auth: { uid: 'caller-user-456' },
-      data: { userId: 'target-user-123' },
-    };
-
-    await expect(deleteAuth(data)).rejects.toMatchObject({
-      code: 'permission-denied',
-      message: 'Permission denied',
-    });
-  });
-
-  it('should allow a super admin to delete another user', async () => {
-    mockDocGet.mockResolvedValueOnce({
-      exists: true,
-      data: () => ({ accessLevel: 0 }),
-    });
-    mockGet.mockResolvedValueOnce({
-      empty: true,
-      docs: [],
-    });
-
-    const data = {
-      auth: { uid: 'admin-user-000' },
-      data: { userId: 'target-user-123' },
-    };
-
-    const res = await deleteAuth(data);
-    expect(res).toBe('User deleted successfully.');
-    expect(mockDelete).toHaveBeenCalledTimes(1);
-    expect(mockDeleteUser).toHaveBeenCalledWith('target-user-123');
-  });
-
-  it('should delete user and associated tests seamlessly when deleting self', async () => {
-    mockGet.mockResolvedValueOnce({
-      empty: false,
-      docs: [
-        {
-          id: 'test-id-1',
-          data: () => ({ answersDocId: 'answer-id-1' }),
-        },
-      ],
-    });
-
-    const data = {
-      auth: {
-        uid: 'dev-user-123',
-      },
-      data: {
-        userId: 'dev-user-123',
-      },
-    };
-
-    const res = await deleteAuth(data);
-    expect(res).toBe('User deleted successfully.');
-    expect(mockDelete).toHaveBeenCalledTimes(3);
-    expect(mockFilesDelete).toHaveBeenCalled();
-    expect(mockDeleteUser).toHaveBeenCalledWith('dev-user-123');
-  });
-
-  it('should skip tests deletion if testsQuery is empty', async () => {
-    mockGet.mockResolvedValueOnce({
-      empty: true,
-      docs: [],
-    });
-
-    const data = {
-      auth: {
-        uid: 'dev-user-456',
-      },
-      data: {
-        userId: 'dev-user-456',
-      },
-    };
-
-    const res = await deleteAuth(data);
-    expect(res).toBe('User deleted successfully.');
-    expect(mockDelete).toHaveBeenCalledTimes(1);
-    expect(mockFilesDelete).not.toHaveBeenCalled();
-    expect(mockDeleteUser).toHaveBeenCalledWith('dev-user-456');
-  });
-
-  it('should ignore auth/user-not-found error when deleting user from auth', async () => {
-    mockGet.mockResolvedValueOnce({
-      empty: true,
-      docs: [],
-    });
-    const notFoundError = new Error('User not found');
-    notFoundError.code = 'auth/user-not-found';
-    mockDeleteUser.mockRejectedValueOnce(notFoundError);
-
-    const data = {
-      auth: {
-        uid: 'dev-user-789',
-      },
-      data: {
-        userId: 'dev-user-789',
-      },
-    };
-
-    const res = await deleteAuth(data);
-    expect(res).toBe('User deleted successfully.');
-    expect(mockDeleteUser).toHaveBeenCalledWith('dev-user-789');
-  });
-
-  it('should throw HttpsError with code internal on unexpected exception', async () => {
-    mockGet.mockRejectedValueOnce(new Error('DB Error'));
-
-    const data = {
-      auth: { uid: 'err-user' },
-      data: { userId: 'err-user' },
-    };
-
-    await expect(deleteAuth(data)).rejects.toMatchObject({
-      code: 'internal',
-      message: 'DB Error',
-    });
-  });
-
-  it('should re-throw an existing HttpsError unchanged', async () => {
-    const { functions: mockFunctions } = await import(
-      '../src/core/firebase/f.firebase.js'
-    );
-    const httpsError = new mockFunctions.https.HttpsError(
-      'not-found',
-      'User not found',
-    );
-    mockGet.mockRejectedValueOnce(httpsError);
-
-    const data = {
-      auth: { uid: 'err-user-2' },
-      data: { userId: 'err-user-2' },
-    };
-
-    await expect(deleteAuth(data)).rejects.toMatchObject({
-      code: 'not-found',
-      message: 'User not found',
-    });
-  });
-});
+    expect(mockFirestore).toHaveBeenCalledTimes(1)
+    expect(MockFirestoreUserRepository).toHaveBeenCalledWith(db)
+    expect(MockFirestoreStudyRepository).toHaveBeenCalledWith(db)
+    expect(MockFirestoreAnswerRepository).toHaveBeenCalledWith(db)
+    expect(MockUserStorageRepository).toHaveBeenCalledWith(storage)
+    expect(MockUserAuthRepository).toHaveBeenCalledWith(auth)
+    expect(MockDeleteUserService).toHaveBeenCalledWith({
+      userRepository,
+      studyRepository,
+      answerRepository,
+      storageRepository,
+      authRepository,
+    })
+    expect(mockExecute).toHaveBeenCalledWith({
+      uid: 'admin-1',
+      input: { userId: 'target-1' },
+    })
+    expect(mockPassThrough).toHaveBeenCalledTimes(3)
+  })
+})

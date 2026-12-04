@@ -3,6 +3,8 @@ const ACTIVITY_ACTIONS = {
   settings: new Set(['study.settingsChanged']),
   team: new Set([
     'cooperator.invited',
+    'cooperator.invitationRejected',
+    'cooperator.reinvited',
     'cooperator.invitationAccepted',
     'cooperator.roleChanged',
     'cooperator.removed',

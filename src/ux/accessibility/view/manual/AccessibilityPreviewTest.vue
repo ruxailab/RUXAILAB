@@ -1,8 +1,8 @@
 <template>
   <PageWrapper
-    title="Accessibility Test Preview"
+    :title="$t('Accessibility.previewTitle')"
     :loading="isLoading"
-    loading-text="Loading WCAG Data..."
+    :loading-text="$t('Accessibility.previewLoadingWcagData')"
     :side-gap="false"
   >
     <v-alert
@@ -311,7 +311,7 @@
                     v-model="note.text"
                     variant="outlined"
                     rows="3"
-                    placeholder="Enter your notes here..."
+                    :placeholder="$t('Accessibility.previewNotesPlaceholder')"
                     hide-details
                     class="mb-2"
                     density="compact"
@@ -320,7 +320,7 @@
                     <v-file-input
                       v-model="note.image"
                       accept="image/*"
-                      label="Attach image"
+                      :label="$t('Accessibility.previewAttachImage')"
                       prepend-icon="mdi-image"
                       show-size
                       hide-details
@@ -335,7 +335,7 @@
                     >
                       <img
                         :src="note.imagePreview"
-                        alt="Notes attachment"
+                        :alt="$t('Accessibility.previewNotesAttachment')"
                         style="
                           max-width: 80px;
                           max-height: 60px;
@@ -367,19 +367,19 @@
                   class="mt-0"
                 >
                   <v-radio
-                    label="High"
+                    :label="$t('Accessibility.previewSeverityHigh')"
                     value="high"
                     color="error"
                     density="compact"
                   />
                   <v-radio
-                    label="Medium"
+                    :label="$t('Accessibility.previewSeverityMedium')"
                     value="medium"
                     color="warning"
                     density="compact"
                   />
                   <v-radio
-                    label="Low"
+                    :label="$t('Accessibility.previewSeverityLow')"
                     value="low"
                     color="success"
                     density="compact"
@@ -392,19 +392,19 @@
                 </h2>
                 <v-radio-group v-model="status" density="compact" class="mt-0">
                   <v-radio
-                    label="Pass"
+                    :label="$t('Accessibility.previewStatusPass')"
                     value="pass"
                     color="success"
                     density="compact"
                   />
                   <v-radio
-                    label="Fail"
+                    :label="$t('Accessibility.previewStatusFail')"
                     value="fail"
                     color="error"
                     density="compact"
                   />
                   <v-radio
-                    label="N/A"
+                    :label="$t('Accessibility.previewStatusNa')"
                     value="na"
                     color="grey"
                     density="compact"
@@ -558,13 +558,41 @@
         <v-card-text class="pa-0">
           <v-data-table
             :headers="[
-              { title: 'Rule ID', key: 'ruleId', width: '100px' },
-              { title: 'Title', key: 'ruleTitle', width: '200px' },
-              { title: 'Principle', key: 'principle', width: '120px' },
-              { title: 'Guideline', key: 'guideline', width: '120px' },
-              { title: 'Level', key: 'level', width: '80px' },
-              { title: 'Status', key: 'status', width: '80px' },
-              { title: 'Severity', key: 'severity', width: '80px' },
+              {
+                title: $t('Accessibility.previewColumnRuleId'),
+                key: 'ruleId',
+                width: '100px',
+              },
+              {
+                title: $t('Accessibility.previewColumnTitle'),
+                key: 'ruleTitle',
+                width: '200px',
+              },
+              {
+                title: $t('Accessibility.principle'),
+                key: 'principle',
+                width: '120px',
+              },
+              {
+                title: $t('Accessibility.guideline'),
+                key: 'guideline',
+                width: '120px',
+              },
+              {
+                title: $t('Accessibility.level'),
+                key: 'level',
+                width: '80px',
+              },
+              {
+                title: $t('Accessibility.status'),
+                key: 'status',
+                width: '80px',
+              },
+              {
+                title: $t('Accessibility.severity'),
+                key: 'severity',
+                width: '80px',
+              },
             ]"
             :items="Object.values(assessmentData)"
             :items-per-page="15"
@@ -620,11 +648,13 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useStore } from 'vuex'
 import { useRoute } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import PageWrapper from '@/shared/views/template/PageWrapper.vue'
 import { showSuccess, showError } from '@/shared/utils/toast'
 
 const store = useStore()
 const route = useRoute()
+const { t } = useI18n()
 const error = ref('')
 const selectedCriteria = ref([])
 const user = computed(() => store.getters.user)
@@ -933,8 +963,7 @@ onMounted(async () => {
     await loadAssessmentData(userIdToLoad, testId)
     await setupConfiguration(testData, testId)
   } catch {
-    error.value =
-      'Failed to load assessment data. Please try refreshing the page.'
+    error.value = t('Accessibility.previewLoadError')
   } finally {
     isLoading.value = false
   }
@@ -1186,9 +1215,9 @@ const downloadAssessmentData = () => {
     linkElement.setAttribute('download', exportFileDefaultName)
     linkElement.click()
 
-    showSuccess('Assessment data exported successfully')
+    showSuccess(t('Accessibility.previewExportSuccess'))
   } catch {
-    showError('Failed to export assessment data')
+    showError(t('Accessibility.previewExportError'))
   }
 }
 // View Assessment Document all rules
@@ -1206,7 +1235,7 @@ const viewAssessmentDocument = () => {
     // Show the dialog
     showAssessmentDialog.value = true
   } catch {
-    showError('Failed to load assessment data')
+    showError(t('Accessibility.previewViewError'))
   }
 }
 
@@ -1216,28 +1245,26 @@ const saveAssessment = async () => {
     // Check if user is authenticated
     const currentUser = user.value || store.state.Auth.user
     if (!currentUser || !currentUser.id) {
-      showError('You must be signed in to save assessments')
+      showError(t('Accessibility.previewSignInRequired'))
       return
     }
 
     // Check if we're viewing another user's data (read-only mode)
     const targetUserId = route.params.userId || route.query.userId
     if (targetUserId && targetUserId !== currentUser.id) {
-      showError(
-        "Cannot save changes when viewing another user's assessment data",
-      )
+      showError(t('Accessibility.previewReadOnlySave'))
       return
     }
 
     const ruleId = currentRule.value?.id
     if (!ruleId) {
-      throw new Error('No rule selected')
+      throw new Error(t('Accessibility.previewNoRuleSelected'))
     }
 
     // Get the current test ID from route
     const testId = route.params.testId || route.params.id
     if (!testId) {
-      throw new Error('Test ID is missing')
+      throw new Error(t('Accessibility.previewMissingTestId'))
     }
 
     // Prepare the assessment data
@@ -1279,9 +1306,9 @@ const saveAssessment = async () => {
       testType: 'manual', // or get this from props/route
     })
 
-    showSuccess('Assessment saved successfully')
+    showSuccess(t('Accessibility.previewSaveSuccess'))
   } catch (err) {
-    error.value = err.message || 'Failed to save assessment. Please try again.'
+    error.value = err.message || t('Accessibility.previewSaveError')
     showError(error.value)
   }
 }

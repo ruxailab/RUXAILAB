@@ -1,20 +1,20 @@
 import { jest } from '@jest/globals';
 
 const mockSet = jest.fn();
-const mockUpdate = jest.fn();
 const mockGet = jest.fn();
+const mockDoc = jest.fn(() => ({
+  set: mockSet,
+  get: mockGet,
+  id: 'mock-calib-id',
+}));
+const mockCollection = jest.fn(() => ({
+  doc: mockDoc,
+}));
 
 jest.unstable_mockModule('../src/core/firebase/f.firebase.js', () => ({
   admin: {
     firestore: Object.assign(jest.fn().mockReturnValue({
-      collection: jest.fn().mockReturnValue({
-        doc: jest.fn().mockReturnValue({
-          set: mockSet,
-          get: mockGet,
-          update: mockUpdate,
-          id: 'mock-calib-id'
-        }),
-      }),
+      collection: mockCollection,
     }), {
       FieldValue: {
         serverTimestamp: jest.fn().mockReturnValue('mock-timestamp')
@@ -31,6 +31,8 @@ const { receiveCalibration, getCalibrationConfig } = await import('../src/https/
 describe('eyeTracking.js', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockGet.mockReset();
+    mockSet.mockReset();
   });
 
   describe('receiveCalibration', () => {
@@ -52,41 +54,81 @@ describe('eyeTracking.js', () => {
       expect(res.json).toHaveBeenCalledWith({ error: 'session_id is required' });
     });
 
-    it('saves calibration and updates existing user', async () => {
-      const req = { method: 'POST', body: { session_id: 'user-123', screen_height: 1080, screen_width: 1920, k: 5 } };
+    it('returns 400 if fixed_points is not an array', async () => {
+      const req = { method: 'POST', body: { session_id: 'session-123' } };
       const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
 
-      mockGet.mockResolvedValueOnce({ exists: true });
-
       await receiveCalibration(req, res);
-      
-      expect(mockSet).toHaveBeenCalledWith({
-        session_id: 'user-123',
-        screen_height: 1080,
-        screen_width: 1920,
-        k: 5,
-        createdAt: 'mock-timestamp'
-      });
-      expect(mockUpdate).toHaveBeenCalledWith({ calibrationId: 'mock-calib-id' });
-      expect(res.status).toHaveBeenCalledWith(200);
-      expect(res.json).toHaveBeenCalledWith({ message: 'Calibration saved and user updated successfully' });
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({ error: 'fixed_points must be an array' });
+      expect(mockSet).not.toHaveBeenCalled();
     });
 
-    it('sets calibration if user doc does not exist', async () => {
-      const req = { method: 'POST', body: { session_id: 'user-456' } };
+    it('returns 400 if calib_points is not an array', async () => {
+      const req = { method: 'POST', body: { session_id: 'session-123', fixed_points: [] } };
       const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
 
-      mockGet.mockResolvedValueOnce({ exists: false });
+      await receiveCalibration(req, res);
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({ error: 'calib_points must be an array' });
+      expect(mockSet).not.toHaveBeenCalled();
+    });
+
+    it('saves calibration to calibrations collection and returns 200 with calibrationId', async () => {
+      const fixedPoints = [[100, 200]];
+      const calibPoints = [[102, 198]];
+      const req = {
+        method: 'POST',
+        body: {
+          session_id: 'session-123',
+          screen_height: 1080,
+          screen_width: 1920,
+          k: 5,
+          model: 'ridge',
+          study_id: 'study-1',
+          user_id: 'user-123',
+          timestamp: 1700000000,
+          fixed_points: fixedPoints,
+          calib_points: calibPoints,
+        },
+      };
+      const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
 
       await receiveCalibration(req, res);
-      expect(mockSet).toHaveBeenCalledTimes(2); 
+
+      expect(mockCollection).toHaveBeenCalledWith('calibrations');
+      expect(mockSet).toHaveBeenCalledWith({
+        sessionId: 'session-123',
+        screenHeight: 1080,
+        screenWidth: 1920,
+        k: 5,
+        model: 'ridge',
+        userId: 'user-123',
+        studyId: 'study-1',
+        timestamp: 1700000000,
+        fixedPoints,
+        calibPoints,
+        createdAt: 'mock-timestamp',
+      });
+      expect(res.status).toHaveBeenCalledWith(200);
+      expect(res.json).toHaveBeenCalledWith({
+        message: 'Calibration saved successfully',
+        calibrationId: 'mock-calib-id',
+      });
     });
 
     it('handles exceptions correctly', async () => {
-      const req = { method: 'POST', body: { session_id: 'user-error' } };
+      const req = {
+        method: 'POST',
+        body: {
+          session_id: 'session-error',
+          fixed_points: [],
+          calib_points: [],
+        },
+      };
       const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
 
-      mockGet.mockRejectedValueOnce(new Error('Calib Error'));
+      mockSet.mockRejectedValueOnce(new Error('Calib Error'));
 
       await receiveCalibration(req, res);
       expect(res.status).toHaveBeenCalledWith(500);
