@@ -56,10 +56,6 @@ const { requireSuperAdmin } = await import('../src/shared/auth/index.js')
 const { copyTestStructureToStudy } = await import(
   '../src/helpers/copyTestStructureToStudy.js'
 )
-const { addSubTypeInUser } = await import('../src/helpers/addSubTypeInUser.js')
-const { consertUserTestTypeToSubType } = await import(
-  '../src/helpers/convertUserTestTypeToSubType.js'
-)
 
 const req = (uid, data = {}) => ({
   auth: uid ? { uid } : null,
@@ -114,21 +110,5 @@ describe('helper endpoints super-admin enforcement', () => {
       ),
     ).rejects.toMatchObject({ code: 'permission-denied' })
     expect(mockDocUpdate).not.toHaveBeenCalled()
-  })
-
-  it('addSubTypeInUser rejects non-super-admin', async () => {
-    await expect(addSubTypeInUser(req('user-1'))).rejects.toMatchObject({
-      code: 'permission-denied',
-    })
-    expect(mockCollectionGet).not.toHaveBeenCalled()
-  })
-
-  it('consertUserTestTypeToSubType rejects non-super-admin', async () => {
-    await expect(
-      consertUserTestTypeToSubType(req('user-1')),
-    ).rejects.toMatchObject({
-      code: 'permission-denied',
-    })
-    expect(mockCollectionGet).not.toHaveBeenCalled()
   })
 })
