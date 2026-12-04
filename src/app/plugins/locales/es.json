@@ -1755,7 +1755,8 @@
       "noVariables": "No se han añadido variables aún. Haz clic abajo para crear una nueva variable.",
       "noOptions": "No se han añadido opciones.",
       "confirm_delete_task": "Confirmar Eliminar Tarea",
-      "sure_to_delete_task": "¿Estás seguro de que deseas eliminar la Tarea : {taskName}? Esta acción no se puede deshacer"
+      "sure_to_delete_task": "¿Estás seguro de que deseas eliminar la Tarea : {taskName}? Esta acción no se puede deshacer",
+      "studyHasAnswers": "Este estudio ya tiene respuestas, por lo que las tareas ya no se pueden reordenar"
     },
     "inputs": {
       "consent": "Consentimiento",
@@ -1774,7 +1775,8 @@
     "buttons": {
       "createNewVariable": "Crear una nueva variable",
       "createNewPost": "Crear una nueva pregunta posterior",
-      "addFirstOption": "Agregar la primera opción"
+      "addFirstOption": "Agregar la primera opción",
+      "dragToReorder": "Arrastrar para reordenar"
     },
     "headers": {
       "name": "Nombre",
