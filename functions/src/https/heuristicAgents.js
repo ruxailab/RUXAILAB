@@ -44,8 +44,8 @@ const resolveBrowserRuntime = async () => {
 const wait = (milliseconds) =>
   new Promise((resolve) => setTimeout(resolve, milliseconds))
 
-const fail = (code, message) => {
-  throw new functions.https.HttpsError(code, message)
+const fail = (code, reason, params = {}) => {
+  throw new functions.https.HttpsError(code, reason, { reason, ...params })
 }
 
 const getOpenRouterConfig = () => {
@@ -53,10 +53,7 @@ const getOpenRouterConfig = () => {
     process.env.AGENTS_RESPONSE_OPENROUTER_API_KEY ||
     process.env.OPENROUTER_API_KEY
   if (!apiKey) {
-    fail(
-      'failed-precondition',
-      'AGENTS_RESPONSE_OPENROUTER_API_KEY no está configurada en Functions.',
-    )
+    fail('failed-precondition', 'missingApiKey')
   }
   return {
     apiKey,
@@ -388,22 +385,16 @@ const handleOpenRouterError = (response, errorPayload) => {
   if (response.ok) return
   const errorType = errorPayload?.error?.type || errorPayload?.error?.code || ''
   if (response.status === 429 && errorType === 'insufficient_quota') {
-    fail(
-      'resource-exhausted',
-      'La cuenta de OpenRouter no tiene crédito disponible. Añade saldo o revisa los límites de tu API key.',
-    )
+    fail('resource-exhausted', 'providerNoCredit')
   }
   if (response.status === 429) {
-    fail(
-      'resource-exhausted',
-      'OpenRouter ha alcanzado el límite temporal de peticiones o tokens. Espera unos minutos o revisa los límites de tu API key.',
-    )
+    fail('resource-exhausted', 'providerRateLimited')
   }
-  fail(
-    'unavailable',
-    errorPayload?.error?.message ||
-      `El proveedor de IA respondió con HTTP ${response.status}.`,
-  )
+  console.error('AI provider request failed', {
+    status: response.status,
+    message: errorPayload?.error?.message || null,
+  })
+  fail('unavailable', 'providerError', { status: response.status })
 }
 
 const parseOpenRouterResult = async (response, model) => {
@@ -418,15 +409,9 @@ const parseOpenRouterResult = async (response, model) => {
     contentLength: choice?.message?.content?.length || 0,
   })
   if (choice?.finish_reason === 'length') {
-    fail(
-      'resource-exhausted',
-      'Una parte de la evaluación fue truncada. Reduce el tamaño del árbol web o utiliza un modelo con más capacidad.',
-    )
+    fail('resource-exhausted', 'responseTruncated')
   }
-  fail(
-    'data-loss',
-    'El proveedor devolvió una respuesta que no es JSON válido.',
-  )
+  fail('data-loss', 'invalidProviderResponse')
 }
 
 const getResponseKeys = (result) => {
@@ -477,10 +462,7 @@ const requestQuestionBatch = async ({
       responseKeys: getResponseKeys(result),
       finishReason: choice?.finish_reason || null,
     })
-    fail(
-      'data-loss',
-      'La respuesta no contiene una opción válida para cada pregunta heurística.',
-    )
+    fail('data-loss', 'invalidDecisions')
   }
   return decisions
 }
@@ -574,34 +556,34 @@ const validatePublicUrl = async (rawUrl) => {
   try {
     url = new URL(rawUrl)
   } catch {
-    fail('invalid-argument', 'La URL no es válida.')
+    fail('invalid-argument', 'invalidUrl')
   }
   if (!['http:', 'https:'].includes(url.protocol)) {
-    fail('invalid-argument', 'Solo se permiten URLs HTTP o HTTPS.')
+    fail('invalid-argument', 'unsupportedProtocol')
   }
   if (url.username || url.password) {
-    fail('invalid-argument', 'La URL no puede contener credenciales.')
+    fail('invalid-argument', 'urlCredentials')
   }
-  const addresses = await dns.lookup(url.hostname, { all: true })
-  if (
-    !addresses.length ||
-    addresses.some(({ address }) => isPrivateIp(address))
-  ) {
-    fail('permission-denied', 'No se permiten destinos privados o locales.')
+  const addresses = await dns
+    .lookup(url.hostname, { all: true })
+    .catch(() => [])
+  if (!addresses.length) fail('invalid-argument', 'hostNotFound')
+  if (addresses.some(({ address }) => isPrivateIp(address))) {
+    fail('permission-denied', 'privateTarget')
   }
   return url
 }
 
 const getAuthorizedTest = async (testId, uid) => {
   const snapshot = await admin.firestore().collection('tests').doc(testId).get()
-  if (!snapshot.exists) fail('not-found', 'El test no existe.')
+  if (!snapshot.exists) fail('not-found', 'testNotFound')
   const test = snapshot.data()
   const role = resolveStudyRole(test, uid, false)
   if (
     role === null ||
     ![ROLE.ADMIN, ROLE.MANAGER, ROLE.EVALUATOR].includes(role)
   ) {
-    fail('permission-denied', 'No tienes acceso al test.')
+    fail('permission-denied', 'testAccessDenied')
   }
   return test
 }
@@ -655,9 +637,9 @@ const fetchPage = async (rawUrl) => {
     }
     if (!navigationTimedOut) {
       if (!response)
-        fail('unavailable', 'La web no devolvió una respuesta navegable.')
+        fail('unavailable', 'siteNoResponse')
       if (!response.ok())
-        fail('unavailable', `La web respondió con HTTP ${response.status()}.`)
+        fail('unavailable', 'siteHttpError', { status: response.status() })
     }
 
     await page
@@ -680,16 +662,10 @@ const fetchPage = async (rawUrl) => {
       navigationTimedOut &&
       html.replace(/\s+/g, '').length < MIN_RENDERED_HTML_CHARS
     ) {
-      fail(
-        'deadline-exceeded',
-        'La web no generó contenido utilizable antes de agotar el tiempo de carga.',
-      )
+      fail('deadline-exceeded', 'siteTimeout')
     }
     if (Buffer.byteLength(html, 'utf8') > MAX_HTML_BYTES) {
-      fail(
-        'resource-exhausted',
-        'La página renderizada supera el tamaño máximo permitido.',
-      )
+      fail('resource-exhausted', 'pageTooLarge')
     }
     return {
       html,
@@ -700,7 +676,7 @@ const fetchPage = async (rawUrl) => {
   } catch (error) {
     if (error instanceof functions.https.HttpsError) throw error
     console.error('Browser rendering failed', error)
-    fail('unavailable', `No se pudo renderizar la página: ${error.message}`)
+    fail('unavailable', 'renderFailed')
   } finally {
     await browser?.close()
   }
@@ -828,10 +804,9 @@ const attachEvidenceScreenshots = async ({
 export const fetchHeuristicPage = functions.onCall({
   options: { timeoutSeconds: 60, memory: '1GiB' },
   handler: async (request) => {
-    if (!request.auth) fail('unauthenticated', 'Debes iniciar sesión.')
+    if (!request.auth) fail('unauthenticated', 'unauthenticated')
     const { url, testId } = request.data || {}
-    if (!url || !testId)
-      fail('invalid-argument', 'URL y testId son obligatorios.')
+    if (!url || !testId) fail('invalid-argument', 'missingPageRequest')
     await getAuthorizedTest(testId, request.auth.uid)
     return fetchPage(url)
   },
@@ -840,7 +815,7 @@ export const fetchHeuristicPage = functions.onCall({
 export const evaluateHeuristicPage = functions.onCall({
   options: { timeoutSeconds: 300, memory: '1GiB' },
   handler: async (request) => {
-    if (!request.auth) fail('unauthenticated', 'Debes iniciar sesión.')
+    if (!request.auth) fail('unauthenticated', 'unauthenticated')
     const {
       agentId,
       testId,
@@ -862,36 +837,30 @@ export const evaluateHeuristicPage = functions.onCall({
         'weight',
       ].includes(requestedAnswerMode)
     ) {
-      fail('invalid-argument', 'Faltan datos para realizar la evaluación.')
+      fail('invalid-argument', 'missingEvaluationData')
     }
 
     const test = await getAuthorizedTest(testId, request.auth.uid)
     const { answerMode, options } = resolveHeuristicAnswerConfiguration(test)
     if (!answerMode) {
-      fail(
-        'failed-precondition',
-        'El test no tiene opciones de respuesta configuradas para este modo.',
-      )
+      fail('failed-precondition', 'answerOptionsMissing')
     }
     if (requestedAnswerMode !== answerMode) {
-      fail(
-        'failed-precondition',
-        'La configuración del test ha cambiado. Inicia una nueva evaluación con el modo actualizado.',
-      )
+      fail('failed-precondition', 'testConfigChanged')
     }
     const agentSnapshot = await admin
       .firestore()
       .collection('agents')
       .doc(agentId)
       .get()
-    if (!agentSnapshot.exists) fail('not-found', 'El agente no existe.')
+    if (!agentSnapshot.exists) fail('not-found', 'agentNotFound')
     const agent = agentSnapshot.data()
     const canUse =
       agent.ownerId === request.auth.uid ||
       agent.visibility === 'public' ||
       (agent.visibility === 'shared' &&
         (agent.sharedWith || []).includes(request.auth.uid))
-    if (!canUse) fail('permission-denied', 'No puedes utilizar este agente.')
+    if (!canUse) fail('permission-denied', 'agentAccessDenied')
 
     const { apiKey, model: defaultModel } = getOpenRouterConfig()
     const configuredModel =
@@ -903,7 +872,7 @@ export const evaluateHeuristicPage = functions.onCall({
       : `openai/${configuredModel}`
     const serializedPage = JSON.stringify(page)
     if (serializedPage.length > MAX_TREE_CHARS) {
-      fail('resource-exhausted', 'El árbol web es demasiado grande.')
+      fail('resource-exhausted', 'pageTreeTooLarge')
     }
 
     const decisions = []
@@ -939,10 +908,7 @@ export const evaluateHeuristicPage = functions.onCall({
     }
 
     if (!validateDecisions(decisions, questions, options || [], answerMode)) {
-      fail(
-        'data-loss',
-        'No se pudieron reunir todas las respuestas del agente.',
-      )
+      fail('data-loss', 'incompleteAgentAnswers')
     }
     await attachEvidenceScreenshots({
       decisions,

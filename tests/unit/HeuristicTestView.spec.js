@@ -22,6 +22,11 @@ jest.mock('vue-i18n', () => ({
   useI18n: jest.fn(),
 }))
 
+jest.mock('@/app/plugins/i18n', () => ({
+  __esModule: true,
+  default: { global: { locale: { value: 'en' }, t: jest.fn(), te: jest.fn() } },
+}))
+
 jest.mock('@/shared/utils/toast', () => ({
   showSuccess: jest.fn(),
   showError: jest.fn(),
