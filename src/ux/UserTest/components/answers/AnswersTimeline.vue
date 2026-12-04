@@ -27,7 +27,7 @@
             {{ $t('analytics.answersTimelineDescription') }}
           </p>
         </div>
-        <v-menu v-if="showExport">
+        <v-menu v-if="showExport && rows.length">
           <template #activator="{ props: menuProps }">
             <v-btn
               icon="mdi-dots-vertical"
@@ -38,7 +38,7 @@
             />
           </template>
           <v-list>
-            <v-list-item @click="$emit('export')">
+            <v-list-item @click="exportTimeline">
               <template #prepend>
                 <v-icon>mdi-download</v-icon>
               </template>
@@ -50,23 +50,57 @@
         </v-menu>
       </div>
       <div class="chart-container-large">
-        <DateChart :task-answers="taskAnswers" />
+        <DateChart :rows="rows" />
       </div>
     </v-card>
   </div>
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import DateChart from '@/ux/UserTest/components/answers/DateChart.vue'
 
-defineProps({
+const props = defineProps({
   taskAnswers: { type: Array, default: () => [] },
   showExport: { type: Boolean, default: true },
   fillHeight: { type: Boolean, default: false },
   compact: { type: Boolean, default: false },
 })
 
-defineEmits(['export'])
+// Share the UTC grouping between the chart and its export.
+const rows = computed(() => {
+  const counts = new Map()
+  for (const answer of props.taskAnswers) {
+    const timestamp = answer?.lastUpdate
+    if (!timestamp) continue
+    const date = new Date(timestamp)
+    if (Number.isNaN(date.getTime())) continue
+
+    const day = date.toISOString().split('T')[0]
+    counts.set(day, (counts.get(day) ?? 0) + 1)
+  }
+
+  // ISO day keys sort chronologically when compared as strings.
+  return [...counts.entries()].sort(([left], [right]) =>
+    left.localeCompare(right),
+  )
+})
+
+function exportTimeline() {
+  if (!rows.value.length) return
+
+  const csv = [
+    'Date,Number of Answers',
+    ...rows.value.map(([day, count]) => `${day},${count}`),
+  ].join('\n')
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `answers_timeline_${Date.now()}.csv`
+  link.click()
+  URL.revokeObjectURL(url)
+}
 </script>
 
 <style scoped>
