@@ -148,6 +148,41 @@ describe('participant timeline', () => {
     expect(timeline.steps[2].endedAt).toBe(at(5).getTime())
   })
 
+  it('attributes a reopened study to the task revisited most recently', () => {
+    const timeline = buildParticipantTimeline([
+      event(6, 'STUDY_VIEW_OPENED'),
+      event(1, 'TASK_STARTED', { taskRef: 'task:0' }),
+      event(3, 'TASK_STARTED', { taskRef: 'task:1' }),
+      event(2, 'STUDY_VIEW_OPENED'),
+      event(5, 'TASK_STARTED', { taskRef: 'task:0' }),
+      event(4, 'STUDY_VIEW_OPENED'),
+    ])
+
+    expect(
+      timeline.steps.map(({ key, returns, endedAt }) => ({
+        key,
+        returns,
+        endedAt,
+      })),
+    ).toEqual([
+      { key: 'task:0', returns: 2, endedAt: at(5).getTime() },
+      { key: 'task:1', returns: 1, endedAt: at(3).getTime() },
+    ])
+  })
+
+  it('uses same-timestamp step activity without depending on input order', () => {
+    const timeline = buildParticipantTimeline([
+      event(2, 'STUDY_VIEW_OPENED'),
+      event(2, 'TASK_STARTED', { taskRef: 'task:0' }),
+      event(1, 'CONSENT_ACCEPTED'),
+    ])
+
+    expect(timeline.steps.map(({ key, returns }) => [key, returns])).toEqual([
+      ['consent', 0],
+      ['task:0', 1],
+    ])
+  })
+
   it('groups a focus group session start and end into one live session step', () => {
     const live = buildParticipantTimeline([
       { ...event(30, 'SESSION_ENDED'), participantLabel: 'F-001' },
