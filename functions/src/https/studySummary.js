@@ -35,7 +35,14 @@ export const generateStudySummary = functions.onCall({
     const study = studySnap.data()
     assertSummaryExportAllowed(study, uid, userSnap.data()?.accessLevel === 0)
 
+    if (!study.answersDocId) {
+      throw error('failed-precondition', 'Study has no answer document')
+    }
+
     const answerSnap = await db.collection('answers').doc(study.answersDocId).get()
+    if (!answerSnap.exists) {
+      throw error('not-found', 'Answer document not found')
+    }
     const pdfServiceUrl =
       process.env.LARAVEL_PDF_URL || process.env.VUE_APP_LARAVEL_PDF
     if (!pdfServiceUrl) {
