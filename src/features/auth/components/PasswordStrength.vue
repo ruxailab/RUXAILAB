@@ -26,9 +26,14 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { getPasswordRequirements } from '@/features/auth/utils/passwordPolicy'
 
 const props = defineProps({
   password: {
+    type: String,
+    default: ''
+  },
+  email: {
     type: String,
     default: ''
   }
@@ -36,30 +41,29 @@ const props = defineProps({
 
 const { t } = useI18n()
 
-// Requirements logic
 const requirements = computed(() => [
-  { label: t('profile.passwordMinLength') || '8+ chars', met: props.password.length >= 8 },
-  { label: t('auth.number') || 'Number', met: /\d/.test(props.password) },
-  { label: t('profile.passwordUppercase') || 'Uppercase', met: /[A-Z]/.test(props.password) },
-  { label: t('profile.passwordSymbol') || 'Symbol', met: /[!@#$%^&*(),.?":{}|<>]/.test(props.password) },
+  ...getPasswordRequirements(props.password, props.email).map((requirement) => ({
+    label: t(requirement.labelKey),
+    met: requirement.met,
+  })),
 ])
 
 const score = computed(() => {
-  return requirements.value.filter(r => r.met).length
+  return requirements.value.filter((requirement) => requirement.met).length
 })
 
 const strengthLabel = computed(() => {
   if (score.value === 0) return t('auth.strength.veryWeak') || 'Very Weak'
-  if (score.value === 1) return t('auth.strength.weak') || 'Weak'
-  if (score.value === 2) return t('auth.strength.fair') || 'Fair'
-  if (score.value === 3) return t('auth.strength.good') || 'Good'
+  if (score.value <= 2) return t('auth.strength.weak') || 'Weak'
+  if (score.value <= 4) return t('auth.strength.fair') || 'Fair'
+  if (score.value === 5) return t('auth.strength.good') || 'Good'
   return t('auth.strength.strong') || 'Strong'
 })
 
 const strengthColor = computed(() => {
-  if (score.value <= 1) return 'error'
-  if (score.value === 2) return 'warning'
-  if (score.value === 3) return 'info'
+  if (score.value <= 2) return 'error'
+  if (score.value <= 4) return 'warning'
+  if (score.value === 5) return 'info'
   return 'success'
 })
 
@@ -69,7 +73,7 @@ const colorTextClass = computed(() => {
 
 const progressValue = computed(() => {
   if (props.password.length === 0) return 0
-  return (score.value / 4) * 100
+  return (score.value / requirements.value.length) * 100
 })
 </script>
 

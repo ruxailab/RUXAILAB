@@ -86,7 +86,9 @@ export default {
         })
       } catch (err) {
         commit('SET_TOAST', {
-          message: i18n.global.t('errors.globalError'),
+          message: err.passwordIssue
+            ? i18n.global.t(`errors.${err.passwordIssue}`)
+            : i18n.global.t('errors.globalError'),
           type: 'error',
         })
         throw err

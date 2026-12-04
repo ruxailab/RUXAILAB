@@ -62,17 +62,29 @@ describe('AuthController', () => {
 
       const result = await authController.signUp(
         'test@example.com',
-        'password123',
+        'StrongPass9!',
       )
 
       expect(setPersistence).toHaveBeenCalledWith(expect.anything(), 'local')
       expect(createUserWithEmailAndPassword).toHaveBeenCalledWith(
         expect.anything(),
         'test@example.com',
-        'password123',
+        'StrongPass9!',
       )
 
       expect(result).toEqual(mockCredential)
+    })
+
+    it('should reject a password that violates policy before calling Firebase', async () => {
+      await expect(
+        authController.signUp('test@example.com', 'password123'),
+      ).rejects.toMatchObject({
+        code: 'auth/password-policy',
+        passwordIssue: 'passwordUppercase',
+      })
+
+      expect(setPersistence).not.toHaveBeenCalled()
+      expect(createUserWithEmailAndPassword).not.toHaveBeenCalled()
     })
 
     it('should throw error when createUserWithEmailAndPassword fails', async () => {
@@ -80,7 +92,7 @@ describe('AuthController', () => {
       createUserWithEmailAndPassword.mockRejectedValue(mockError)
 
       await expect(
-        authController.signUp('test@example.com', 'password123'),
+        authController.signUp('test@example.com', 'StrongPass9!'),
       ).rejects.toThrow(mockError)
     })
   })

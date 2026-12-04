@@ -41,7 +41,7 @@
         @click:append-inner="showPassword = !showPassword"
       />
 
-      <PasswordStrength :password="password" />
+      <PasswordStrength :password="password" :email="email" />
 
       <v-text-field
         v-model="confirmpassword"
@@ -109,6 +109,7 @@ import GoogleSignInButton from '@/features/auth/components/GoogleSignInButton'
 import AuthLayout from '@/features/auth/components/AuthLayout.vue'
 import { createEmailRules } from '@/shared/utils/validators'
 import PasswordStrength from '@/features/auth/components/PasswordStrength.vue'
+import { getPasswordIssues } from '@/features/auth/utils/passwordPolicy'
 
 const email = ref('')
 const password = ref('')
@@ -128,10 +129,10 @@ const { t } = useI18n()
 const emailRules = createEmailRules(t)
 
 const passwordRules = [
-  (v) => !!v || t('errors.passwordRequired'),
-  (v) => v?.length >= 8 || t('errors.passwordValidate'),
-  (v) => /[A-Z]/.test(v) || t('errors.passwordUppercase'),
-  (v) => /[!@#$%^&*(),.?":{}|<>]/.test(v) || t('errors.passwordSymbol'),
+  (value) => {
+    const issue = getPasswordIssues(value, email.value)[0]
+    return issue ? t(`errors.${issue}`) : true
+  },
 ]
 
 const comparePassword = [

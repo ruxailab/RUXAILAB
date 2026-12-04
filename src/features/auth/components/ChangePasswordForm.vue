@@ -5,55 +5,11 @@
       {{ $t('profile.changePassword') }}
     </v-card-title>
     <v-card-text>
-      <v-alert
+      <PasswordStrength
         v-if="newPassword.length > 0"
-        type="warning"
-        variant="outlined"
-        class="mb-6"
-      >
-        <div class="text-subtitle-1 font-weight-medium mb-2">
-          {{ $t('profile.passwordRequirements') }}
-        </div>
-        <div class="text-body-2 mb-3">
-          {{ $t('profile.passwordMinimumRequirements') }}
-        </div>
-        <div>
-          <div class="d-flex align-center mb-2">
-            <v-icon
-              size="small"
-              class="mr-2"
-              :color="newPassword.length >= 8 ? 'success' : 'grey-darken-1'"
-            >
-              {{
-                newPassword.length >= 8
-                  ? 'mdi-check-circle'
-                  : 'mdi-circle-outline'
-              }}
-            </v-icon>
-            <span>{{ $t('profile.passwordMinLength') }}</span>
-          </div>
-          <div class="d-flex align-center mb-2">
-            <v-icon
-              size="small"
-              class="mr-2"
-              :color="/[A-Z]/.test(newPassword) ? 'success' : 'grey-darken-1'"
-            >
-              {{
-                /[A-Z]/.test(newPassword)
-                  ? 'mdi-check-circle'
-                  : 'mdi-circle-outline'
-              }}
-            </v-icon>
-            <span>{{ $t('profile.passwordUppercase') }}</span>
-          </div>
-          <div class="d-flex align-center">
-            <v-icon size="small" class="mr-2" :color="specialCharColor">
-              {{ specialCharIcon }}
-            </v-icon>
-            <span>{{ $t('profile.passwordSymbol') }}</span>
-          </div>
-        </div>
-      </v-alert>
+        :password="newPassword"
+        :email="userEmail"
+      />
 
       <v-form ref="formRef" v-model="valid">
         <v-alert
@@ -135,6 +91,7 @@
 <script setup>
 import { ref } from 'vue'
 import { useChangePassword } from '../composables/useChangePassword'
+import PasswordStrength from './PasswordStrength.vue'
 
 const formRef = ref(null)
 const isChanging = ref(false)
@@ -150,11 +107,10 @@ const {
   passwordTouched,
   confirmTouched,
   isGoogleUser,
+  userEmail,
   currentPasswordRules,
   passwordRules,
   confirmPasswordRules,
-  specialCharColor,
-  specialCharIcon,
   changePassword,
   resetForm,
   toggleCurrentPasswordVisibility,

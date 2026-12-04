@@ -9,6 +9,10 @@ import {
 } from 'firebase/auth'
 import i18n from '@/app/plugins/i18n'
 import { showError, showSuccess } from '../../../shared/utils/toast'
+import {
+  assertPasswordPolicy,
+  getPasswordIssues,
+} from '../utils/passwordPolicy'
 
 export function useChangePassword() {
   const currentPassword = ref('')
@@ -30,36 +34,23 @@ export function useChangePassword() {
     )
   })
 
-  const hasSpecialChar = (str) => {
-    const specialChars = /[!@#$%^&*(),.{}|<>]/
-    return specialChars.test(str)
-  }
+  const userEmail = computed(() => getAuth().currentUser?.email || '')
 
   const currentPasswordRules = computed(() => [
     (v) => !!v || i18n.global.t('profile.currentPasswordRequired'),
   ])
 
   const passwordRules = computed(() => [
-    (v) => !!v || i18n.global.t('profile.passwordRequired'),
-    (v) => (v && v.length >= 8) || i18n.global.t('profile.passwordMinLength'),
-    (v) => (v && /[A-Z]/.test(v)) || i18n.global.t('profile.passwordUppercase'),
-    (v) => (v && hasSpecialChar(v)) || i18n.global.t('profile.passwordSymbol'),
+    (value) => {
+      const issue = getPasswordIssues(value, userEmail.value)[0]
+      return issue ? i18n.global.t(`errors.${issue}`) : true
+    },
   ])
 
   const confirmPasswordRules = computed(() => [
     (v) => !!v || i18n.global.t('profile.confirmPasswordRequired'),
     (v) => v === newPassword.value || i18n.global.t('profile.passwordsMatch'),
   ])
-
-  const specialCharColor = computed(() =>
-    hasSpecialChar(newPassword.value) ? 'success' : 'grey-darken-1',
-  )
-
-  const specialCharIcon = computed(() =>
-    hasSpecialChar(newPassword.value)
-      ? 'mdi-check-circle'
-      : 'mdi-circle-outline',
-  )
 
   const resetForm = () => {
     currentPassword.value = ''
@@ -82,6 +73,8 @@ export function useChangePassword() {
         throw new Error('No user logged in')
       }
 
+      assertPasswordPolicy(newPassword.value, user.email)
+
       // For Google users, re-authenticate with Google popup
       if (isGoogleUser.value) {
         await reauthenticateWithPopup(user, new GoogleAuthProvider())
@@ -101,7 +94,9 @@ export function useChangePassword() {
       return true
     } catch (error) {
       // Handle specific Firebase auth errors
-      if (error.code === 'auth/wrong-password') {
+      if (error.passwordIssue) {
+        showError(`errors.${error.passwordIssue}`)
+      } else if (error.code === 'auth/wrong-password') {
         showError('profile.wrongCurrentPassword')
       } else if (error.code === 'auth/requires-recent-login') {
         showError('profile.recentLoginRequired')
@@ -137,11 +132,10 @@ export function useChangePassword() {
     passwordTouched,
     confirmTouched,
     isGoogleUser,
+    userEmail,
     currentPasswordRules,
     passwordRules,
     confirmPasswordRules,
-    specialCharColor,
-    specialCharIcon,
     changePassword,
     resetForm,
     toggleCurrentPasswordVisibility,

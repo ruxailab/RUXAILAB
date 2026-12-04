@@ -5,6 +5,7 @@ import {
   reauthenticateWithCredential,
   updatePassword,
 } from 'firebase/auth'
+import { assertPasswordPolicy } from '@/features/auth/utils/passwordPolicy'
 const COLLECTION = 'users'
 
 export default class UserController extends Controller {
@@ -133,6 +134,8 @@ export default class UserController extends Controller {
   }
 
   async changePassword(user, currentPassword, newPassword) {
+    assertPasswordPolicy(newPassword, user?.email)
+
     try {
       const credential = EmailAuthProvider.credential(
         user.email,
