@@ -12,7 +12,11 @@ import { showError, showSuccess } from '../../../shared/utils/toast'
 
 const SHARED_ERRORS = {
   'auth/network-request-failed': 'errors.networkError',
-  'auth/requires-recent-login': 'profile.recentLoginRequired',
+  'auth/requires-recent-login': 'profile.recentLoginRequiredForDeletion',
+  // The deleteAuth callable rejects with an HttpsError, which the client SDK
+  // reports as 'functions/permission-denied'.
+  'functions/permission-denied': 'profile.permissionDenied',
+  'permission-denied': 'profile.permissionDenied',
 }
 
 const GOOGLE_ERRORS = {
@@ -43,21 +47,14 @@ export function useDeleteAccount() {
     showError(messageKey)
   }
 
+  // Errors are left to the caller's handleAuthError so each failure shows
+  // exactly one toast.
   const deleteAccount = async (user, password) => {
-    try {
-      await store.dispatch('deleteAuth', { user, password })
+    await store.dispatch('deleteAuth', { user, password })
 
-      showSuccess('profile.accountDeletedSuccess')
+    showSuccess('profile.accountDeletedSuccess')
 
-      await signOut()
-    } catch (error) {
-      if (error.code === 'permission-denied') {
-        showError('profile.permissionDenied')
-      } else {
-        showError('profile.accountDeletionFailed')
-        throw error
-      }
-    }
+    await signOut()
   }
 
   const signOut = async () => {
