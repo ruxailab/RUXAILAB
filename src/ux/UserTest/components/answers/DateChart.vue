@@ -35,7 +35,7 @@ ChartJS.register(
 )
 
 const props = defineProps({
-  taskAnswers: {
+  rows: {
     type: Array,
     default: () => [],
   },
@@ -44,7 +44,6 @@ const props = defineProps({
 const { intlLocale } = useDateLocale()
 
 const chartKey = ref(0)
-const isDataReady = ref(false)
 
 const chartData = ref({
   labels: [],
@@ -182,66 +181,23 @@ const chartOptions = ref({
   },
 })
 
-const processDataForChart = () => {
-  if (!props.taskAnswers || props.taskAnswers.length === 0) {
-    chartData.value.datasets[0].data = []
-    chartData.value.labels = []
-    chartOptions.value.scales.y.suggestedMax = 1
-    isDataReady.value = false
-    return
-  }
-
-  const filtered = props.taskAnswers.filter(
-    (a) => a.lastUpdate && !isNaN(new Date(a.lastUpdate).getTime()),
-  )
-
-  if (filtered.length === 0) {
-    chartData.value.datasets[0].data = []
-    chartData.value.labels = []
-    chartOptions.value.scales.y.suggestedMax = 1
-    isDataReady.value = false
-    return
-  }
-
-  // Count answers per day - ONLY for dates that have actual data
-  const testsPerDay = {}
-  filtered.forEach((a) => {
-    const dateStr = new Date(a.lastUpdate).toISOString().split('T')[0]
-    if (!testsPerDay[dateStr]) {
-      testsPerDay[dateStr] = 0
-    }
-    testsPerDay[dateStr]++
-  })
-
-  // Sort dates chronologically
-  const sortedDates = Object.keys(testsPerDay).sort()
-
-  // Create labels and data arrays with ONLY dates that have data
-  chartData.value.labels = sortedDates.map((date) => {
-    const d = new Date(date)
-    return d.toLocaleDateString(intlLocale.value, {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      timeZone: 'UTC',
-    })
-  })
-  chartData.value.datasets[0].data = sortedDates.map(
-    (date) => testsPerDay[date],
-  )
-
-  const max = Math.max(...Object.values(testsPerDay))
-  chartOptions.value.scales.y.suggestedMax = max + 1
-  isDataReady.value = true
-  chartKey.value++
-}
-
 watch(
-  () => props.taskAnswers,
-  () => {
-    processDataForChart()
+  [() => props.rows, intlLocale],
+  ([rows, locale]) => {
+    const counts = rows.map(([, count]) => count)
+    chartData.value.labels = rows.map(([day]) =>
+      new Date(day).toLocaleDateString(locale, {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        timeZone: 'UTC',
+      }),
+    )
+    chartData.value.datasets[0].data = counts
+    chartOptions.value.scales.y.suggestedMax = Math.max(0, ...counts) + 1
+    chartKey.value++
   },
-  { immediate: true, deep: true },
+  { immediate: true },
 )
 </script>
 
