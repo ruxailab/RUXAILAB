@@ -80,7 +80,10 @@ const rows = computed(() => {
     counts.set(day, (counts.get(day) ?? 0) + 1)
   }
 
-  return [...counts.keys()].sort().map((day) => [day, counts.get(day)])
+  // ISO day keys sort chronologically when compared as strings.
+  return [...counts.entries()].sort(([left], [right]) =>
+    left.localeCompare(right),
+  )
 })
 
 function exportTimeline() {
