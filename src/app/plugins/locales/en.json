@@ -2168,6 +2168,7 @@
       "answerLabel": "Answer",
       "observationLabel": "Observation (optional)",
       "observationTitle": "Optional comment",
+      "answerAndCommentTitle": "Your answer",
       "observationHint": "You can leave a comment about this task. It is optional and is not included in the measured time.",
       "continue": "Continue",
       "cannotFinish": "I can not finish the task",

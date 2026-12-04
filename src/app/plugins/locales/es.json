@@ -2111,6 +2111,7 @@
       "answerLabel": "Respuesta",
       "observationLabel": "Observación (opcional)",
       "observationTitle": "Comentario opcional",
+      "answerAndCommentTitle": "Tu respuesta",
       "observationHint": "Puedes dejar un comentario sobre esta tarea. Es opcional y no entra en el tiempo medido.",
       "continue": "Continuar",
       "cannotFinish": "No puedo finalizar la tarea",
