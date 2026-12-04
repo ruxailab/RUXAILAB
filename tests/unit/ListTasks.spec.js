@@ -70,7 +70,12 @@ const SlotStub = { template: '<div><slot /></div>' }
 const makeTasks = (count) =>
   Array.from({ length: count }, (_, i) => ({ taskName: `Task ${i + 1}` }))
 
-const mountList = async ({ isTemplate = false, tasks, page = 1 } = {}) => {
+const mountList = async ({
+  isTemplate = false,
+  tasks,
+  page = 1,
+  taskAnswers = null,
+} = {}) => {
   currentPage = page
   mockStore = {
     state: {
@@ -82,7 +87,10 @@ const mountList = async ({ isTemplate = false, tasks, page = 1 } = {}) => {
         },
       },
     },
-    getters: { 'UserStudy/tasks': [] },
+    getters: {
+      'UserStudy/tasks': [],
+      testAnswerDocument: { taskAnswers },
+    },
     dispatch: jest.fn(() => Promise.resolve()),
   }
 
@@ -203,5 +211,45 @@ describe('ListTasks drag and drop reordering', () => {
     expect(taskNames(wrapper)).toEqual(['Task 1', 'Task 2', 'Task 3'])
     expect(mockStore.dispatch).not.toHaveBeenCalled()
     expect(wrapper.emitted('change')).toBeUndefined()
+  })
+
+  it('does not reorder tasks once the study has answers', async () => {
+    const wrapper = await mountList({ taskAnswers: { participant1: {} } })
+
+    expect(wrapper.findAll('.task-drag-handle')).toHaveLength(0)
+    const locks = wrapper.findAll('.task-drag-locked')
+    expect(locks).toHaveLength(3)
+    expect(locks[0].attributes('title')).toBe(
+      'UserTestTable.messages.studyHasAnswers',
+    )
+    expect(
+      wrapper.findComponent(mockDraggable).attributes('data-disabled'),
+    ).toBe('true')
+
+    await dropTask(wrapper, 0, 2)
+
+    expect(taskNames(wrapper)).toEqual(['Task 1', 'Task 2', 'Task 3'])
+    expect(mockStore.dispatch).not.toHaveBeenCalled()
+    expect(wrapper.emitted('change')).toBeUndefined()
+  })
+
+  it('treats answers stored as an array the same way', async () => {
+    const wrapper = await mountList({ taskAnswers: [{}] })
+
+    expect(wrapper.findAll('.task-drag-locked')).toHaveLength(3)
+    expect(
+      wrapper.findComponent(mockDraggable).attributes('data-disabled'),
+    ).toBe('true')
+  })
+
+  it('still reorders tasks when the answer document has no answers', async () => {
+    const wrapper = await mountList({ taskAnswers: {} })
+
+    expect(wrapper.findAll('.task-drag-handle')).toHaveLength(3)
+    expect(wrapper.findAll('.task-drag-locked')).toHaveLength(0)
+
+    await dropTask(wrapper, 0, 2)
+
+    expect(savedNames()).toEqual(['Task 2', 'Task 3', 'Task 1'])
   })
 })

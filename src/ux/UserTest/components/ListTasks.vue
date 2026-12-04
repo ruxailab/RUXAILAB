@@ -51,18 +51,25 @@
                 item-key="index"
                 handle=".task-drag-handle"
                 ghost-class="task-row-ghost"
-                :disabled="isTemplate"
+                :disabled="!canReorder"
                 @change="(event) => onDragChange(event, page, itemsPerPage)"
               >
                 <template #item="{ element }">
                   <v-data-table-row :item="element" :index="element.index">
                     <template #item.drag>
                       <v-icon
-                        v-if="!isTemplate"
+                        v-if="canReorder"
                         class="task-drag-handle"
                         :title="$t('UserTestTable.buttons.dragToReorder')"
                       >
                         mdi-drag-vertical
+                      </v-icon>
+                      <v-icon
+                        v-else-if="hasAnswers"
+                        class="task-drag-locked"
+                        :title="$t('UserTestTable.messages.studyHasAnswers')"
+                      >
+                        mdi-lock-outline
                       </v-icon>
                     </template>
 
@@ -317,6 +324,18 @@ const props = defineProps({
   },
 })
 
+// Reordering after participants have answered would break the per-task
+// comparisons in the analytics tab, so it is only allowed before that
+const hasAnswers = computed(() => {
+  const taskAnswers = store.getters.testAnswerDocument?.taskAnswers
+  if (!taskAnswers) return false
+  return Array.isArray(taskAnswers)
+    ? taskAnswers.length > 0
+    : Object.keys(taskAnswers).length > 0
+})
+
+const canReorder = computed(() => !props.isTemplate && !hasAnswers.value)
+
 const editItem = (item) => {
   if (props.isTemplate) return
   editedIndex.value = allTasks.value.indexOf(item)
@@ -348,7 +367,7 @@ const confirmTaskDeletion = async () => {
 }
 
 const moveTask = async (fromIndex, toIndex) => {
-  if (props.isTemplate || fromIndex === toIndex) return
+  if (!canReorder.value || fromIndex === toIndex) return
   const lastIndex = allTasks.value.length - 1
   if (fromIndex < 0 || toIndex < 0) return
   if (fromIndex > lastIndex || toIndex > lastIndex) return
@@ -467,6 +486,11 @@ onMounted(() => {
 
 .task-drag-handle {
   cursor: grab;
+}
+
+.task-drag-locked {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
 .task-row-ghost {
