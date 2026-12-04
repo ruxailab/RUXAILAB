@@ -9,13 +9,16 @@ describe('audit trail filters', () => {
       { id: 'study', action: 'study.edited' },
       { id: 'settings', action: 'study.settingsChanged' },
       { id: 'team', action: 'cooperator.roleChanged' },
+      { id: 'rejected', action: 'cooperator.invitationRejected' },
       { id: 'file', action: 'storage.fileDeleted' },
+      { id: 'resent', action: 'cooperator.reinvited' },
       { id: 'report', action: 'report.downloadRequested' },
     ]
 
-    expect(filterAuditEvents(events, { activity: 'team' })).toEqual([
-      { id: 'team', action: 'cooperator.roleChanged' },
-    ])
+    const teamEventIds = filterAuditEvents(events, { activity: 'team' }).map(
+      ({ id }) => id,
+    )
+    expect(teamEventIds).toEqual(['team', 'rejected', 'resent'])
   })
 
   it('filters report download events', () => {

@@ -61,6 +61,7 @@ describe('eyeTracking.js', () => {
       await receiveCalibration(req, res);
       expect(res.status).toHaveBeenCalledWith(400);
       expect(res.json).toHaveBeenCalledWith({ error: 'fixed_points must be an array' });
+      expect(mockSet).not.toHaveBeenCalled();
     });
 
     it('returns 400 if calib_points is not an array', async () => {
@@ -70,6 +71,7 @@ describe('eyeTracking.js', () => {
       await receiveCalibration(req, res);
       expect(res.status).toHaveBeenCalledWith(400);
       expect(res.json).toHaveBeenCalledWith({ error: 'calib_points must be an array' });
+      expect(mockSet).not.toHaveBeenCalled();
     });
 
     it('saves calibration to calibrations collection and returns 200 with calibrationId', async () => {

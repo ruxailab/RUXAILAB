@@ -8,6 +8,26 @@
       <p class="text-h6 text-grey-darken-1">
         {{ $t('analytics.sus.description') }}
       </p>
+      <v-row v-if="showTaskSelector" class="mt-2" align="center">
+        <v-col cols="12" sm="6" md="4">
+          <v-select
+            :model-value="activeTaskIndex"
+            :items="taskOptions"
+            :label="$t('analytics.sus.task')"
+            density="compact"
+            variant="outlined"
+            hide-details
+            prepend-inner-icon="mdi-format-list-checks"
+            data-testid="sus-task-selector"
+            @update:model-value="selectedTaskIndex = $event"
+          />
+        </v-col>
+        <v-col cols="12" sm="6" md="8">
+          <span class="text-body-2 text-grey-darken-1">
+            {{ $t('analytics.sus.taskSelectorHint') }}
+          </span>
+        </v-col>
+      </v-row>
     </div>
 
     <!-- Overview Cards -->
@@ -594,13 +614,14 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { getSUSRating, getRatingColor } from '../../utils/susCalculator'
 import {
-  getSUSRating,
-  getRatingColor,
-  calculateSUSScore,
-} from '../../utils/susCalculator'
+  getSUSResponses,
+  getSUSTaskDefinitions,
+  resolveSUSTaskIndex,
+} from '../../utils/susTaskData'
 import {
   SUS_INTERPRETATION_VISUALIZATIONS,
   formatSUSScore,
@@ -646,19 +667,33 @@ const susQuestions = Array.from({ length: 10 }, (_, index) => index)
 const testAnswerDocument = computed(
   () => store.getters.visibleUserAnswers || {},
 )
-const tasksArray = computed(() => {
-  return Object.values(testAnswerDocument.value).flatMap((item) => {
-    return Object.values(item.tasks || {})
-      .filter(
-        (task) =>
-          Array.isArray(task.susAnswers) && task.susAnswers.length === 10,
-      )
-      .map((task) => ({
-        ...task,
-        susScore: calculateSUSScore(task.susAnswers),
-        name: item.fullName,
-      }))
-  })
+const studyStructure = computed(() => store.getters.test?.testStructure || {})
+const susTaskDefinitions = computed(() =>
+  getSUSTaskDefinitions(studyStructure.value.userTasks),
+)
+const selectedTaskIndex = ref(null)
+const activeTaskIndex = computed(() =>
+  resolveSUSTaskIndex(susTaskDefinitions.value, selectedTaskIndex.value),
+)
+const showTaskSelector = computed(() => susTaskDefinitions.value.length > 1)
+const taskOptions = computed(() =>
+  susTaskDefinitions.value.map(({ task, index }) => ({
+    title:
+      task.taskName || t('analytics.sus.taskFallback', { number: index + 1 }),
+    value: index,
+  })),
+)
+const tasksArray = computed(() =>
+  getSUSResponses(
+    testAnswerDocument.value,
+    susTaskDefinitions.value,
+    activeTaskIndex.value,
+  ),
+)
+
+watch(activeTaskIndex, () => {
+  detailsModal.value = false
+  selectedResponse.value = null
 })
 const analytics = computed(() => {
   const scores = tasksArray.value.map((r) => r.susScore)

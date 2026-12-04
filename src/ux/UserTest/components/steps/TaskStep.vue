@@ -6,7 +6,9 @@
         : stage === 2
           ? t('UserTestView.TaskStep.taskInformation')
           : stage === 5
-            ? t('UserTestView.TaskStep.observationTitle')
+            ? hasTypedAnswer
+              ? t('UserTestView.TaskStep.answerAndCommentTitle')
+              : t('UserTestView.TaskStep.observationTitle')
             : task?.taskName || taskName
     "
   >
@@ -430,22 +432,6 @@
               />
             </v-col>
           </v-row>
-          <div
-            v-if="task?.taskType === 'text-area' && !submitted"
-            class="mt-4 task-answer-block"
-          >
-            <v-textarea
-              :id="'id-' + (task?.taskName || taskName)"
-              v-model="localTaskAnswer"
-              :data-study-field-ref="`task:${taskIndex}:answer`"
-              class="task-textarea"
-              bg-color="white"
-              variant="outlined"
-              :label="t('UserTestView.TaskStep.answerLabel')"
-              rows="3"
-              @update:model-value="onUpdateTaskAnswer"
-            />
-          </div>
           <v-row justify="space-between">
             <v-col cols="12" sm="6">
               <v-btn
@@ -616,10 +602,46 @@
             </v-card-text>
           </v-card>
         </template>
-        <!-- STAGE 5: optional observation, after the timer has stopped -->
+        <!-- STAGE 5: typed answer and optional observation, after the timer has stopped -->
         <template v-else-if="stage === 5">
           <v-card class="mb-4" variant="outlined" bg-color="white">
             <v-card-text class="pa-4">
+              <div
+                v-if="hasTypedAnswer && !submitted"
+                class="task-answer-block mb-6"
+                data-testid="task-typed-answer"
+              >
+                <template v-if="isShortAnswer">
+                  <p
+                    v-if="shortAnswerQuestion"
+                    class="text-subtitle-1 font-weight-medium mb-3"
+                    data-testid="task-short-answer-question"
+                  >
+                    {{ shortAnswerQuestion }}
+                  </p>
+                  <v-text-field
+                    :id="'id-' + (task?.taskName || taskName) + '-answer'"
+                    v-model="localPostAnswer"
+                    :data-study-field-ref="`task:${taskIndex}:answer`"
+                    bg-color="white"
+                    variant="outlined"
+                    :label="t('UserTestView.TaskStep.answerLabel')"
+                    @update:model-value="onUpdatePostAnswer"
+                  />
+                </template>
+                <v-textarea
+                  v-else
+                  :id="'id-' + (task?.taskName || taskName) + '-answer'"
+                  v-model="localTaskAnswer"
+                  :data-study-field-ref="`task:${taskIndex}:answer`"
+                  class="task-textarea"
+                  bg-color="white"
+                  variant="outlined"
+                  :label="t('UserTestView.TaskStep.answerLabel')"
+                  rows="4"
+                  @update:model-value="onUpdateTaskAnswer"
+                />
+              </div>
               <p class="text-body-2 text-grey-darken-2 mb-4">
                 {{ t('UserTestView.TaskStep.observationHint') }}
               </p>
@@ -1010,24 +1032,14 @@ const pendingFinalTime = ref(null)
 const isPreparingTaskTools = ref(false)
 const showScreenSharePrompt = ref(false)
 const isRequestingScreenShare = ref(false)
-const showUploadDialog = computed(
-  () => isWaitingForUploadToFinish.value || uploadingCount.value > 0,
+// Upload progress for recordings is shown by the global UploadProgressDialog.
+const showTaskProgressDialog = computed(() => isPreparingTaskTools.value)
+const taskProgressDialogTitle = computed(() =>
+  t('UserTestView.TaskStep.setupDialogTitle'),
 )
-const showTaskProgressDialog = computed(
-  () => isPreparingTaskTools.value || showUploadDialog.value,
+const taskProgressDialogMessage = computed(() =>
+  t('UserTestView.TaskStep.setupDialogMessage'),
 )
-const taskProgressDialogTitle = computed(() => {
-  if (isPreparingTaskTools.value) {
-    return t('UserTestView.TaskStep.setupDialogTitle')
-  }
-  return t('UserTestView.TaskStep.uploadDialogTitle')
-})
-const taskProgressDialogMessage = computed(() => {
-  if (isPreparingTaskTools.value) {
-    return t('UserTestView.TaskStep.setupDialogMessage')
-  }
-  return t('UserTestView.TaskStep.uploadDialogMessage')
-})
 
 let taskStartTime = null
 let timerInterval = null
@@ -1492,6 +1504,16 @@ function emitDoneOrCouldNotFinish(savedTime) {
   })
 }
 
+// Short Answer (`post-test`) and Paragraph Answer (`text-area`) are typed on
+// the same page as the optional comment, after the timer has stopped.
+const isShortAnswer = computed(() => props.task?.taskType === 'post-test')
+const hasTypedAnswer = computed(
+  () => isShortAnswer.value || props.task?.taskType === 'text-area',
+)
+const shortAnswerQuestion = computed(
+  () => props.task?.postQuestion || props.postQuestion || '',
+)
+
 const localPostAnswer = ref(props.postAnswer)
 const localTaskAnswer = ref(props.taskAnswer)
 const localTaskObservations = ref(props.taskObservations)
@@ -1546,6 +1568,10 @@ watch(
 function onUpdateTaskAnswer(val) {
   localTaskAnswer.value = val
   emit('update:taskAnswer', val)
+}
+function onUpdatePostAnswer(val) {
+  localPostAnswer.value = val
+  emit('update:postAnswer', val)
 }
 function onUpdateTaskObservations(val) {
   localTaskObservations.value = val
