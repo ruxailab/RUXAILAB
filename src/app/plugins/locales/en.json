@@ -3407,6 +3407,39 @@
       "openDashboard": "Open dashboard"
     },
     "queuedNotice": "The tasks were sent to the execution queue and will be processed shortly. To follow them, open the dashboard.",
+    "aiSummary": {
+      "title": "AI Session Summary",
+      "scopeStudy": "All participants · all tasks",
+      "scopeParticipant": "{name} · all tasks",
+      "generate": "Generate summary",
+      "regenerate": "Regenerate",
+      "generating": "Generating the summary. Large studies can take a few minutes.",
+      "empty": "Summarise what participants said while working on the tasks: where they struggled, what they liked and what they suggested.",
+      "noTranscriptions": "Run transcriptions first. The summary is built from transcribed task recordings.",
+      "stale": "The transcriptions changed after this summary was generated. Regenerate it to include the changes.",
+      "failed": "The summary could not be generated. Try again, or check the analysis queue on the dashboard.",
+      "loadError": "Could not load the AI summary.",
+      "generatedMeta": "Generated {date} with {model}",
+      "justNow": "just now",
+      "coversAllTasks": "The summary covers all tasks, whatever the task filter.",
+      "limitations": "Limitations",
+      "disclaimer": "AI-generated analysis: review with video and transcript evidence before final conclusions.",
+      "unknownParticipant": "Participant",
+      "taskFallback": "Task {number}",
+      "quote": "“{text}”",
+      "categories": {
+        "pain_point": "Pain point",
+        "confusion": "Confusion",
+        "positive": "Positive",
+        "suggestion": "Suggestion",
+        "other": "Other"
+      },
+      "errors": {
+        "permission": "You do not have permission to generate summaries for this study.",
+        "noTranscriptions": "There are no transcriptions to summarise yet.",
+        "generic": "Could not start the summary. Try again."
+      }
+    },
     "overallAnalyticsDescription": "Overview of the study results and metrics.",
     "user": "User",
     "summary": "Summary",
@@ -4231,6 +4264,8 @@
       "empty": "No analysis jobs for this study yet.",
       "unknownParticipant": "Unknown participant",
       "unknownTask": "Unknown task",
+      "allParticipants": "All participants",
+      "allTasks": "All tasks",
       "taskFallback": "Task {number}",
       "overall": "Finished jobs",
       "settledCount": "{settled} of {total} jobs finished",
@@ -4250,7 +4285,8 @@
       "types": {
         "transcription": "Transcription",
         "facialSentiment": "Facial sentiment",
-        "textSentiment": "Text sentiment"
+        "textSentiment": "Text sentiment",
+        "transcriptionSummary": "AI summary"
       },
       "status": {
         "queued": "Queued",

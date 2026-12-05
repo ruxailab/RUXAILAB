@@ -12,6 +12,7 @@ import {
 } from '../../../shared/repositories/index.js'
 import { FirestoreTranscriptionRepository } from '../repositories/FirestoreTranscriptionRepository.js'
 import { FirestoreTranscriptionAnalyticsRepository } from '../repositories/FirestoreTranscriptionAnalyticsRepository.js'
+import { FirestoreTranscriptionSummaryRepository } from '../repositories/FirestoreTranscriptionSummaryRepository.js'
 import { DeleteTranscriptionService } from '../service/DeleteTranscriptionService.js'
 import { RebuildTranscriptionAnalyticsService } from '../service/RebuildTranscriptionAnalyticsService.js'
 import { transcriptionDeleteValidator } from '../validators/transcriptionDeleteValidator.js'
@@ -48,6 +49,8 @@ export const transcriptionDelete = functions.onCall({
           answerRepository,
           FieldValue,
         }),
+      createSummaryRepository: (answersDocId) =>
+        new FirestoreTranscriptionSummaryRepository(db, answersDocId),
     })
 
     return service.execute({ uid: request.auth.uid, input })

@@ -3331,6 +3331,39 @@
       "openDashboard": "Abrir dashboard"
     },
     "queuedNotice": "Las tareas se enviaron a la cola de ejecución y se procesarán en breve. Para verlas, abre el dashboard.",
+    "aiSummary": {
+      "title": "Resumen de sesión con IA",
+      "scopeStudy": "Todos los participantes · todas las tareas",
+      "scopeParticipant": "{name} · todas las tareas",
+      "generate": "Generar resumen",
+      "regenerate": "Regenerar",
+      "generating": "Generando el resumen. Los estudios grandes pueden tardar unos minutos.",
+      "empty": "Resume lo que dijeron los participantes mientras realizaban las tareas: dónde tuvieron dificultades, qué les gustó y qué sugirieron.",
+      "noTranscriptions": "Primero ejecuta las transcripciones. El resumen se genera a partir de las grabaciones transcritas de las tareas.",
+      "stale": "Las transcripciones cambiaron después de generar este resumen. Regenéralo para incluir los cambios.",
+      "failed": "No se pudo generar el resumen. Inténtalo de nuevo o revisa la cola de análisis en el dashboard.",
+      "loadError": "No se pudo cargar el resumen con IA.",
+      "generatedMeta": "Generado {date} con {model}",
+      "justNow": "ahora mismo",
+      "coversAllTasks": "El resumen abarca todas las tareas, sea cual sea el filtro de tarea.",
+      "limitations": "Limitaciones",
+      "disclaimer": "Análisis generado por IA: revísalo con la evidencia del video y la transcripción antes de sacar conclusiones finales.",
+      "unknownParticipant": "Participante",
+      "taskFallback": "Tarea {number}",
+      "quote": "«{text}»",
+      "categories": {
+        "pain_point": "Problema",
+        "confusion": "Confusión",
+        "positive": "Positivo",
+        "suggestion": "Sugerencia",
+        "other": "Otro"
+      },
+      "errors": {
+        "permission": "No tienes permiso para generar resúmenes en este estudio.",
+        "noTranscriptions": "Todavía no hay transcripciones para resumir.",
+        "generic": "No se pudo iniciar el resumen. Inténtalo de nuevo."
+      }
+    },
     "user": "Usuario",
     "summary": "Resumen",
     "invite": "Invitar",
@@ -4152,6 +4185,8 @@
       "empty": "Todavía no hay trabajos de análisis en este estudio.",
       "unknownParticipant": "Participante desconocido",
       "unknownTask": "Tarea desconocida",
+      "allParticipants": "Todos los participantes",
+      "allTasks": "Todas las tareas",
       "taskFallback": "Tarea {number}",
       "overall": "Trabajos finalizados",
       "settledCount": "{settled} de {total} trabajos finalizados",
@@ -4171,7 +4206,8 @@
       "types": {
         "transcription": "Transcripción",
         "facialSentiment": "Sentimiento facial",
-        "textSentiment": "Sentimiento de texto"
+        "textSentiment": "Sentimiento de texto",
+        "transcriptionSummary": "Resumen con IA"
       },
       "status": {
         "queued": "En cola",
