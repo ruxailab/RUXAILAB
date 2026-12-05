@@ -286,103 +286,103 @@
             </v-data-table>
           </div>
         </v-card>
-
-        <v-row dense class="mb-4">
-          <v-col cols="12" md="6">
-            <v-card
-              elevation="2"
-              style="border-radius: 12px"
-              class="h-100 pa-6"
-            >
-              <div class="mb-4 d-flex justify-space-between align-center">
-                <h4 class="font-weight-bold mb-2">UX Signals</h4>
-                <v-chip
-                  color="primary"
-                  size="small"
-                  variant="outlined"
-                  class="chip-responsive mb-2"
-                >
-                  <v-icon
-                    icon="mdi-clock-outline"
-                    size="small"
-                    class="d-none d-sm-inline me-1"
-                  />
-                  Coming Soon
-                </v-chip>
-              </div>
-              <div class="coming-soon-overlay">
-                <v-expansion-panels
-                  v-model="openSignalPanels"
-                  multiple
-                  variant="accordion"
-                  elevation="0"
-                >
-                  <v-expansion-panel
-                    v-for="(signal, index) in uxSignals"
-                    :key="signal.label"
-                    :value="index"
-                  >
-                    <v-expansion-panel-title>
-                      <div
-                        class="d-flex align-center justify-space-between w-100 pr-2"
-                      >
-                        <div class="d-flex align-center ga-2">
-                          <v-icon :color="signal.color" size="18">{{
-                            signal.icon
-                          }}</v-icon>
-                          <span class="font-weight-medium">{{
-                            signal.label
-                          }}</span>
-                        </div>
-                        <v-chip
-                          size="small"
-                          :color="signal.color"
-                          variant="tonal"
-                        >
-                          {{ signal.count }}
-                        </v-chip>
-                      </div>
-                    </v-expansion-panel-title>
-
-                    <v-expansion-panel-text>
-                      <div
-                        v-for="item in signal.items"
-                        :key="`${signal.label}-${item.time}-${item.quote}`"
-                        class="signal-item py-2"
-                      >
-                        <div class="d-flex align-center ga-2 mb-1">
-                          <v-chip size="x-small" color="grey" variant="tonal">
-                            {{ item.time }}
-                          </v-chip>
-                          <span class="text-caption text-medium-emphasis">{{
-                            item.task
-                          }}</span>
-                        </div>
-                        <div class="text-body-2 text-grey-darken-2">
-                          "{{ item.quote }}"
-                        </div>
-                      </div>
-                    </v-expansion-panel-text>
-                  </v-expansion-panel>
-                </v-expansion-panels>
-              </div>
-            </v-card>
-          </v-col>
-
-          <v-col cols="12" md="6">
-            <AiTranscriptionSummaryCard
-              :answers-doc-id="answersDocId"
-              :study-id="studyId"
-              :user-doc-id="summaryUserDocId"
-              :jobs="analysisJobs"
-              :transcription-ids="summaryTranscriptionIds"
-              :participant-names="participantNames"
-              :task-names="taskNamesById"
-              :task-filtered="selectedTaskFilter !== ALL_TASKS"
-            />
-          </v-col>
-        </v-row>
       </div>
+
+      <v-row dense class="mb-4">
+        <v-col cols="12" md="6">
+          <v-card
+            elevation="2"
+            style="border-radius: 12px"
+            class="h-100 pa-6"
+          >
+            <div class="mb-4 d-flex justify-space-between align-center">
+              <h4 class="font-weight-bold mb-2">UX Signals</h4>
+              <v-chip
+                color="primary"
+                size="small"
+                variant="outlined"
+                class="chip-responsive mb-2"
+              >
+                <v-icon
+                  icon="mdi-clock-outline"
+                  size="small"
+                  class="d-none d-sm-inline me-1"
+                />
+                Coming Soon
+              </v-chip>
+            </div>
+            <div class="coming-soon-overlay">
+              <v-expansion-panels
+                v-model="openSignalPanels"
+                multiple
+                variant="accordion"
+                elevation="0"
+              >
+                <v-expansion-panel
+                  v-for="(signal, index) in uxSignals"
+                  :key="signal.label"
+                  :value="index"
+                >
+                  <v-expansion-panel-title>
+                    <div
+                      class="d-flex align-center justify-space-between w-100 pr-2"
+                    >
+                      <div class="d-flex align-center ga-2">
+                        <v-icon :color="signal.color" size="18">{{
+                          signal.icon
+                        }}</v-icon>
+                        <span class="font-weight-medium">{{
+                          signal.label
+                        }}</span>
+                      </div>
+                      <v-chip
+                        size="small"
+                        :color="signal.color"
+                        variant="tonal"
+                      >
+                        {{ signal.count }}
+                      </v-chip>
+                    </div>
+                  </v-expansion-panel-title>
+
+                  <v-expansion-panel-text>
+                    <div
+                      v-for="item in signal.items"
+                      :key="`${signal.label}-${item.time}-${item.quote}`"
+                      class="signal-item py-2"
+                    >
+                      <div class="d-flex align-center ga-2 mb-1">
+                        <v-chip size="x-small" color="grey" variant="tonal">
+                          {{ item.time }}
+                        </v-chip>
+                        <span class="text-caption text-medium-emphasis">{{
+                          item.task
+                        }}</span>
+                      </div>
+                      <div class="text-body-2 text-grey-darken-2">
+                        "{{ item.quote }}"
+                      </div>
+                    </div>
+                  </v-expansion-panel-text>
+                </v-expansion-panel>
+              </v-expansion-panels>
+            </div>
+          </v-card>
+        </v-col>
+
+        <v-col cols="12" md="6">
+          <AiTranscriptionSummaryCard
+            :answers-doc-id="answersDocId"
+            :study-id="studyId"
+            :user-doc-id="summaryUserDocId"
+            :jobs="analysisJobs"
+            :transcription-ids="summaryTranscriptionIds"
+            :participant-names="participantNames"
+            :task-names="taskNamesById"
+            :task-filtered="selectedTaskFilter !== ALL_TASKS"
+          />
+        </v-col>
+      </v-row>
     </template>
   </div>
 </template>

@@ -173,6 +173,8 @@ import { isPendingJob } from '@/app/services/jobs/useStudyAnalysisQueue'
 const SUMMARY_JOB_TYPE = 'transcriptionSummary'
 const TRANSCRIPTION_JOB_TYPE = 'transcription'
 const SETTLED_STATUSES = new Set(['done', 'failed', 'cancelled'])
+// Matches the server, which starts a new job once a pending one is this old.
+const STALLED_JOB_MS = 30 * 60 * 1000
 
 const CATEGORY_META = {
   pain_point: { icon: 'mdi-alert-circle-outline', color: 'error' },
@@ -201,7 +203,11 @@ const loadError = ref(false)
 const requesting = ref(false)
 const requestError = ref('')
 const awaitedJobId = ref(null)
+const now = ref(Date.now())
 let stopWatching = null
+const clock = setInterval(() => {
+  now.value = Date.now()
+}, 60 * 1000)
 
 const toMillis = (value) => {
   if (!value) return 0
@@ -243,7 +249,19 @@ watch(
   { immediate: true },
 )
 
-onUnmounted(() => stopWatching?.())
+onUnmounted(() => {
+  stopWatching?.()
+  clearInterval(clock)
+})
+
+const isStalledJob = (job) => {
+  const updatedAt = toMillis(job?.updatedAt)
+  return (
+    isPendingJob(job) && updatedAt > 0 && now.value - updatedAt >= STALLED_JOB_MS
+  )
+}
+
+const isActiveJob = (job) => isPendingJob(job) && !isStalledJob(job)
 
 const scopeJobs = computed(() =>
   props.jobs
@@ -263,14 +281,14 @@ const awaitedJobSettled = computed(() => {
   const job = props.jobs.find(
     (item) => (item.jobId || item.id) === awaitedJobId.value,
   )
-  return Boolean(job && SETTLED_STATUSES.has(job.status))
+  return Boolean(job && (SETTLED_STATUSES.has(job.status) || isStalledJob(job)))
 })
 
 const isGenerating = computed(
   () =>
     requesting.value ||
     !awaitedJobSettled.value ||
-    (latestJob.value ? isPendingJob(latestJob.value) : false),
+    (latestJob.value ? isActiveJob(latestJob.value) : false),
 )
 
 const hasTranscriptions = computed(() => props.transcriptionIds.length > 0)
@@ -281,7 +299,8 @@ const canGenerate = computed(
 
 const showJobFailure = computed(() => {
   const job = latestJob.value
-  if (!job || job.status !== 'failed' || isGenerating.value) return false
+  if (!job || isGenerating.value) return false
+  if (job.status !== 'failed' && !isStalledJob(job)) return false
   if (!summary.value) return true
   return toMillis(job.updatedAt) > toMillis(summary.value.generatedAt)
 })

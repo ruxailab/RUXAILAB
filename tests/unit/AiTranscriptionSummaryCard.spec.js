@@ -46,6 +46,10 @@ const summaryDoc = (overrides = {}) => ({
   ...overrides,
 })
 
+const minutesAgo = (minutes) => ({
+  seconds: Math.floor(Date.now() / 1000) - minutes * 60,
+})
+
 const job = (overrides = {}) => ({
   id: 'job-1',
   jobId: 'job-1',
@@ -53,7 +57,7 @@ const job = (overrides = {}) => ({
   answersDocId: 'answers-1',
   userDocId: null,
   status: 'queued',
-  updatedAt: { seconds: 2000 },
+  updatedAt: minutesAgo(1),
   ...overrides,
 })
 
@@ -358,6 +362,47 @@ describe('AiTranscriptionSummaryCard', () => {
 
       expect(alertTexts(wrapper, 'error')).toEqual([message])
       expect(wrapper.text()).not.toContain(copy.generating)
+    })
+
+    it('offers a retry when a pending job has stalled', async () => {
+      const wrapper = await loadSummary(
+        await mountCard({
+          jobs: [job({ status: 'queued', updatedAt: minutesAgo(31) })],
+        }),
+      )
+
+      expect(wrapper.text()).not.toContain(copy.generating)
+      expect(alertTexts(wrapper, 'error')).toEqual([copy.failed])
+      expect(wrapper.find('.generate').text()).toBe(copy.regenerate)
+    })
+
+    it('stops waiting for a requested job that stalls', async () => {
+      const wrapper = await loadSummary(await mountCard(), null)
+
+      await wrapper.find('.generate').trigger('click')
+      await flushPromises()
+      await wrapper.setProps({
+        jobs: [
+          job({
+            id: 'job-new',
+            jobId: 'job-new',
+            status: 'processing',
+            updatedAt: minutesAgo(45),
+          }),
+        ],
+      })
+
+      expect(wrapper.text()).not.toContain(copy.generating)
+      expect(wrapper.find('.generate').exists()).toBe(true)
+    })
+
+    it('keeps waiting for a pending job without a timestamp yet', async () => {
+      const wrapper = await loadSummary(
+        await mountCard({ jobs: [job({ updatedAt: null })] }),
+        null,
+      )
+
+      expect(wrapper.text()).toContain(copy.generating)
     })
 
     it('shows when the stored summary cannot be loaded', async () => {

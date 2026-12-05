@@ -5,7 +5,9 @@ import { SUMMARY_RESPONSE_SCHEMA } from './transcriptSummaryPrompt.js'
 export const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1'
 const DEFAULT_MODEL = 'openai/gpt-4.1-mini'
 const REQUEST_TIMEOUT_MS = 120_000
-const MAX_OUTPUT_TOKENS = 2500
+// A full summary is about 4,500 tokens of JSON. Reasoning models also spend
+// output tokens on reasoning, so leave room for both.
+const MAX_OUTPUT_TOKENS = 8000
 
 /**
  * Summary model settings from the environment. The summary can use its own
@@ -92,6 +94,8 @@ export const createOpenRouterSummaryClient = (
           model: config.model,
           temperature: 0.2,
           max_tokens: MAX_OUTPUT_TOKENS,
+          // Ignored by models that do not reason.
+          reasoning: { effort: 'low' },
           response_format: {
             type: 'json_schema',
             json_schema: SUMMARY_RESPONSE_SCHEMA,
@@ -116,6 +120,13 @@ export const createOpenRouterSummaryClient = (
           model: config.model,
           finishReason: choice?.finish_reason ?? null,
         })
+        // A retry hits the same output limit.
+        if (choice?.finish_reason === 'length') {
+          fail(
+            'failed-precondition',
+            'The summary model ran out of output tokens',
+          )
+        }
         throw new Error('The summary model returned an invalid response')
       }
       return parsed
