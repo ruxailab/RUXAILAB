@@ -11,7 +11,7 @@ jest.mock('@/ux/UserTest/services/mobileTaskCompanionClient', () => ({
 jest.mock('firebase/database', () => ({
   onDisconnect: jest.fn(),
   onValue: jest.fn(),
-  ref: jest.fn((_, path) => path),
+  ref: jest.fn(),
   remove: jest.fn(),
   set: jest.fn(),
 }))
