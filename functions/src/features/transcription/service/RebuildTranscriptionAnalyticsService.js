@@ -61,7 +61,8 @@ export class RebuildTranscriptionAnalyticsService {
 
     const analytics = buildTranscriptionAnalytics([...byId.values()])
     analytics.updatedAt = this.FieldValue.serverTimestamp()
-    await this.analyticsRepository.set(analytics)
+    // Full replace so removed tasks and keywords do not linger under merge.
+    await this.analyticsRepository.set(analytics, { merge: false })
     return analytics
   }
 }

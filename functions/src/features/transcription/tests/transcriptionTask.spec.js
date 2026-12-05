@@ -228,7 +228,7 @@ describe('ProcessTranscriptionTaskService', () => {
         },
         updatedAt: 'mock-server-timestamp',
       }),
-      { merge: true },
+      { merge: false },
     )
     expect(result).toMatchObject({
       id: 'tr-1',
@@ -307,7 +307,7 @@ describe('ProcessTranscriptionTaskService', () => {
           }),
         },
       }),
-      { merge: true },
+      { merge: false },
     )
     expect(result).toMatchObject({
       id: 'tr-existing',
@@ -374,7 +374,7 @@ describe('ProcessTranscriptionTaskService', () => {
           }),
         },
       }),
-      { merge: true },
+      { merge: false },
     )
     expect(result).toMatchObject({ id: 'tr-2' })
   })
@@ -460,7 +460,7 @@ describe('ProcessTranscriptionTaskService', () => {
           wordsSpoken: expect.any(Number),
         }),
       }),
-      { merge: true },
+      { merge: false },
     )
   })
 
