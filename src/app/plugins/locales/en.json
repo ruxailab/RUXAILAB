@@ -3416,7 +3416,7 @@
       "generating": "Generating the summary. Large studies can take a few minutes.",
       "empty": "Summarise what participants said while working on the tasks: where they struggled, what they liked and what they suggested.",
       "noTranscriptions": "Run transcriptions first. The summary is built from transcribed task recordings.",
-      "stale": "New transcriptions were added after this summary was generated. Regenerate it to include them.",
+      "stale": "The transcriptions changed after this summary was generated. Regenerate it to include the changes.",
       "failed": "The summary could not be generated. Try again, or check the analysis queue on the dashboard.",
       "loadError": "Could not load the AI summary.",
       "generatedMeta": "Generated {date} with {model}",
