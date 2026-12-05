@@ -12,6 +12,7 @@ import {
   FirestoreAnswerRepository,
   FirestoreStudyRepository,
 } from '../../../shared/repositories/index.js'
+import { FirestoreTranscriptionRepository } from '../repositories/FirestoreTranscriptionRepository.js'
 import { EnqueueTranscriptionSummaryService } from '../service/EnqueueTranscriptionSummaryService.js'
 import { transcriptionSummaryTaskValidator } from '../validators/transcriptionSummaryTaskValidator.js'
 
@@ -32,6 +33,7 @@ export const transcriptionSummaryTask = functions.onCall({
       answerRepository: new FirestoreAnswerRepository(db),
       userRepository: new FirestoreUserRepository(db),
       studyRepository: new FirestoreStudyRepository(db),
+      transcriptionRepository: new FirestoreTranscriptionRepository(db),
       jobRepository: new FirestoreJobRepository(db),
       taskQueue: taskQueue('transcriptionSummaryTaskWorker'),
       FieldValue: admin.firestore.FieldValue,

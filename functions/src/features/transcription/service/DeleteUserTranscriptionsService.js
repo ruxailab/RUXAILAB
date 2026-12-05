@@ -81,14 +81,13 @@ export class DeleteUserTranscriptionsService {
       userDocId,
     )
     const ids = items.map((item) => item.id)
+    // First, so a failure here leaves nothing deleted and the request can be retried.
+    await this.invalidateSummaries(answersDocId, userDocId)
     const deletedCount = await this.transcriptionRepository.deleteMany(ids)
 
+    // Again after the delete: a summary saved just before it must not remain.
     // Before the rebuild, so a failed rebuild cannot leave quotes of deleted text.
-    if (this.createSummaryRepository) {
-      await this.createSummaryRepository(answersDocId).invalidateForParticipant(
-        userDocId,
-      )
-    }
+    await this.invalidateSummaries(answersDocId, userDocId)
 
     const rebuildService = this.createRebuildService(answersDocId)
     await rebuildService.execute({ answersDocId })
@@ -98,5 +97,20 @@ export class DeleteUserTranscriptionsService {
       answersDocId,
       userDocId,
     }
+  }
+
+  /**
+   * Delete the participant's summary and the study summary, which may quote
+   * the transcriptions being deleted.
+   *
+   * @param {string} answersDocId
+   * @param {string} userDocId
+   * @returns {Promise<void>}
+   */
+  async invalidateSummaries(answersDocId, userDocId) {
+    if (!this.createSummaryRepository) return
+    await this.createSummaryRepository(answersDocId).invalidateForParticipant(
+      userDocId,
+    )
   }
 }

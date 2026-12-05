@@ -1,4 +1,6 @@
+import { FirestoreAnswerRepository } from '../../../shared/repositories/FirestoreAnswerRepository.js'
 import { TranscriptionSummary } from '../models/TranscriptionSummary.js'
+import { FirestoreTranscriptionRepository } from './FirestoreTranscriptionRepository.js'
 
 export const TRANSCRIPTION_SUMMARY_DOC_ID = 'transcriptionSummary'
 
@@ -24,6 +26,43 @@ export class FirestoreTranscriptionSummaryRepository {
   constructor(db, answersDocId) {
     this.db = db
     this.answersDocId = answersDocId
+    this.answers = new FirestoreAnswerRepository(db)
+    this.transcriptions = new FirestoreTranscriptionRepository(db)
+  }
+
+  /**
+   * Read the answer and transcriptions and save a summary atomically. The
+   * transaction locks what it reads, so a transcription deleted or re-run
+   * concurrently is either seen by `work` or happens after the save.
+   *
+   * @param {(tx: {
+   *   getAnswer: () => Promise<object|null>,
+   *   getTranscriptions: (ids: string[]) => Promise<object[]>,
+   *   save: (summary: TranscriptionSummary) => void,
+   * }) => Promise<void>} work
+   * @returns {Promise<void>}
+   */
+  async runTransaction(work) {
+    await this.db.runTransaction(async (transaction) => {
+      await work({
+        getAnswer: async () => {
+          const snap = await transaction.get(this.answers.doc(this.answersDocId))
+          return snap.exists ? this.answers.fromFirestore(snap.data(), snap.id) : null
+        },
+        getTranscriptions: async (ids) => {
+          if (ids.length === 0) return []
+          const snaps = await transaction.getAll(
+            ...ids.map((id) => this.transcriptions.doc(id)),
+          )
+          return snaps
+            .filter((snap) => snap.exists)
+            .map((snap) => this.transcriptions.fromFirestore(snap.data(), snap.id))
+        },
+        save: (summary) => {
+          transaction.set(this.ref(summary.userDocId), summary.toFirestore())
+        },
+      })
+    })
   }
 
   /**

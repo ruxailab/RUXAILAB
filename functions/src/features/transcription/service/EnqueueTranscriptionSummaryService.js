@@ -3,7 +3,7 @@ import { enqueueTaskJob } from '../../../core/tasks/index.js'
 import { toMillis } from '../../../core/utils/index.js'
 import { transcriptionSummaryDocId } from '../repositories/FirestoreTranscriptionSummaryRepository.js'
 import { resolveSummaryContext } from './resolveSummaryContext.js'
-import { collectSummaryPointers } from './transcriptSummaryInput.js'
+import { loadSummaryParticipants } from './transcriptSummaryInput.js'
 import { resolveSummaryLocale } from './transcriptSummaryPrompt.js'
 
 export const TRANSCRIPTION_SUMMARY_JOB_TYPE = 'transcriptionSummary'
@@ -20,6 +20,7 @@ export class EnqueueTranscriptionSummaryService {
    * @param {{ get: Function }} deps.answerRepository
    * @param {{ isSuperAdmin: Function }} deps.userRepository
    * @param {{ get: Function, findByAnswersDocId: Function }} deps.studyRepository
+   * @param {{ get: Function }} deps.transcriptionRepository
    * @param {{ set: Function, update: Function, listByStudyAndType: Function }} deps.jobRepository
    * @param {{ enqueue: (data: object, options?: object) => Promise<void> }} deps.taskQueue
    * @param {{ serverTimestamp: Function }} deps.FieldValue
@@ -29,6 +30,7 @@ export class EnqueueTranscriptionSummaryService {
     answerRepository,
     userRepository,
     studyRepository,
+    transcriptionRepository,
     jobRepository,
     taskQueue,
     FieldValue,
@@ -37,6 +39,7 @@ export class EnqueueTranscriptionSummaryService {
     this.answerRepository = answerRepository
     this.userRepository = userRepository
     this.studyRepository = studyRepository
+    this.transcriptionRepository = transcriptionRepository
     this.jobRepository = jobRepository
     this.taskQueue = taskQueue
     this.FieldValue = FieldValue
@@ -67,7 +70,16 @@ export class EnqueueTranscriptionSummaryService {
       { uid, answersDocId, studyId, userDocId },
     )
 
-    if (collectSummaryPointers(answer, userDocId).length === 0) {
+    // Same rule as the worker, so a scope with only silent recordings is
+    // rejected here with a clear error instead of failing in the queue.
+    const { participants } = await loadSummaryParticipants({
+      answer,
+      study,
+      userDocId,
+      getTranscriptions: (ids) =>
+        Promise.all(ids.map((id) => this.transcriptionRepository.get(id))),
+    })
+    if (participants.length === 0) {
       fail('failed-precondition', 'There are no transcriptions to summarise')
     }
 

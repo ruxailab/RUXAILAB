@@ -3,9 +3,8 @@ import { TranscriptionSummary } from '../models/TranscriptionSummary.js'
 import { resolveSummaryContext } from './resolveSummaryContext.js'
 import {
   SUMMARY_PROMPT_VERSION,
-  buildParticipantSources,
   buildTranscriptBlocks,
-  collectSummaryPointers,
+  loadSummaryParticipants,
   packIntoGroups,
   splitBlock,
   pointerTranscriptionIds,
@@ -69,7 +68,7 @@ export class GenerateTranscriptionSummaryService {
    * @param {{ isSuperAdmin: Function }} deps.userRepository
    * @param {{ get: Function, findByAnswersDocId: Function }} deps.studyRepository
    * @param {{ get: Function }} deps.transcriptionRepository
-   * @param {{ get: Function, save: Function }} deps.summaryRepository
+   * @param {{ get: Function, runTransaction: Function }} deps.summaryRepository
    * @param {{ model: string, complete: (messages: object[]) => Promise<object> }} deps.modelClient
    * @param {{ serverTimestamp: Function }} deps.FieldValue
    * @param {number} [deps.directCharBudget]
@@ -151,7 +150,6 @@ export class GenerateTranscriptionSummaryService {
     }
 
     const context = {
-      answersDocId,
       study,
       studyTitle: String(study.testTitle || 'Untitled study').slice(0, 200),
       locale,
@@ -198,28 +196,14 @@ export class GenerateTranscriptionSummaryService {
    *   pointers: Array<{ userDocId: string, taskId: string, transcriptionDocId: string }>,
    * }>}
    */
-  async loadParticipants({ answer, study, userDocId }) {
-    const pointers = collectSummaryPointers(answer, userDocId)
-    const ids = [...new Set(pointers.map((p) => p.transcriptionDocId))]
-    const loaded = await Promise.all(
-      ids.map((id) => this.transcriptionRepository.get(id)),
-    )
-
-    const transcriptionsById = new Map()
-    for (const transcription of loaded) {
-      if (transcription?.id) {
-        transcriptionsById.set(String(transcription.id), transcription)
-      }
-    }
-
-    return {
-      participants: buildParticipantSources({
-        pointers,
-        transcriptionsById,
-        study,
-      }),
-      pointers,
-    }
+  async loadParticipants({
+    answer,
+    study,
+    userDocId,
+    getTranscriptions = (ids) =>
+      Promise.all(ids.map((id) => this.transcriptionRepository.get(id))),
+  }) {
+    return loadSummaryParticipants({ answer, study, userDocId, getTranscriptions })
   }
 
   /**
@@ -424,35 +408,38 @@ export class GenerateTranscriptionSummaryService {
   /**
    * Save a summary only if its transcriptions did not change while it was
    * generated. A deleted or re-run transcription would otherwise come back
-   * in a summary saved after the change. The error is retried, so the next
-   * attempt summarises the current transcriptions.
+   * in a summary saved after the change. The check and the save run in one
+   * transaction. The error is retried, so the next attempt summarises the
+   * current transcriptions.
    *
    * @param {TranscriptionSummary} summary
-   * @param {{ answersDocId: string, study: object }} context
+   * @param {{ study: object }} context
    * @returns {Promise<void>}
    */
-  async saveIfCurrent(summary, { answersDocId, study }) {
-    const answer = await this.answerRepository.get(answersDocId)
-    const { participants, pointers } = await this.loadParticipants({
-      answer,
-      study,
-      userDocId: summary.userDocId,
-    })
-    const fingerprint = summaryFingerprint({
-      participants,
-      model: summary.model,
-      locale: summary.locale,
-    })
-    const ids = pointerTranscriptionIds(pointers)
-    const unchanged =
-      fingerprint === summary.fingerprint &&
-      ids.length === summary.transcriptionIds.length &&
-      ids.every((id, index) => id === summary.transcriptionIds[index])
+  async saveIfCurrent(summary, { study }) {
+    await this.summaryRepository.runTransaction(async (tx) => {
+      const { participants, pointers } = await this.loadParticipants({
+        answer: await tx.getAnswer(),
+        study,
+        userDocId: summary.userDocId,
+        getTranscriptions: tx.getTranscriptions,
+      })
+      const fingerprint = summaryFingerprint({
+        participants,
+        model: summary.model,
+        locale: summary.locale,
+      })
+      const ids = pointerTranscriptionIds(pointers)
+      const unchanged =
+        fingerprint === summary.fingerprint &&
+        ids.length === summary.transcriptionIds.length &&
+        ids.every((id, index) => id === summary.transcriptionIds[index])
 
-    if (!unchanged) {
-      throw new Error('The transcriptions changed while the summary was generated')
-    }
-    await this.summaryRepository.save(summary)
+      if (!unchanged) {
+        throw new Error('The transcriptions changed while the summary was generated')
+      }
+      tx.save(summary)
+    })
   }
 
   /**

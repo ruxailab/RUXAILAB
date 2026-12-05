@@ -100,6 +100,10 @@ export class DeleteTranscriptionService {
     const wasPointer = String(currentPointer || '') === String(transcriptionId)
     const nextPointer = wasPointer ? newLatestId : currentPointer || null
 
+    // Summaries only use the current run of each task, so deleting an older
+    // run leaves them valid. Invalidate first, so a failure here leaves
+    // nothing deleted and the request can be retried.
+    if (wasPointer) await this.invalidateSummaries(answersDocId, userDocId)
     await this.transcriptionRepository.delete(transcriptionId)
 
     if (wasPointer) {
@@ -111,12 +115,9 @@ export class DeleteTranscriptionService {
       )
     }
 
+    // Again after the delete: a summary saved just before it must not remain.
     // Before the rebuild, so a failed rebuild cannot leave quotes of deleted text.
-    if (this.createSummaryRepository) {
-      await this.createSummaryRepository(answersDocId).invalidateForParticipant(
-        userDocId,
-      )
-    }
+    if (wasPointer) await this.invalidateSummaries(answersDocId, userDocId)
 
     const rebuildService = this.createRebuildService(answersDocId)
     await rebuildService.execute({ answersDocId })
@@ -128,5 +129,20 @@ export class DeleteTranscriptionService {
       taskId: String(taskId),
       transcriptionDocId: nextPointer,
     }
+  }
+
+  /**
+   * Delete the participant's summary and the study summary, which may quote
+   * the transcriptions being deleted.
+   *
+   * @param {string} answersDocId
+   * @param {string} userDocId
+   * @returns {Promise<void>}
+   */
+  async invalidateSummaries(answersDocId, userDocId) {
+    if (!this.createSummaryRepository) return
+    await this.createSummaryRepository(answersDocId).invalidateForParticipant(
+      userDocId,
+    )
   }
 }

@@ -20,8 +20,20 @@ const answer = {
   taskAnswers: {
     'user-a': { tasks: { '0': { transcriptionDocId: 'tr-a0' } } },
     'user-b': { tasks: { '0': { audioRecordURL: 'https://cdn/b0.webm' } } },
+    'user-silent': { tasks: { '0': { transcriptionDocId: 'tr-silent' } } },
   },
 }
+
+const speech = (id, text) => ({
+  id,
+  evaluator: { transcript: text, segments: [{ start: 0, end: 2, text }] },
+  moderator: { transcript: '', segments: [] },
+})
+
+const transcriptions = new Map([
+  ['tr-a0', speech('tr-a0', 'The checkout button is hidden')],
+  ['tr-silent', speech('tr-silent', '')],
+])
 
 const pendingJob = (overrides = {}) => ({
   id: 'job-existing',
@@ -49,6 +61,9 @@ const setup = ({ jobs = [], answerDoc = answer } = {}) => {
     studyRepository: {
       get: jest.fn(async () => study),
       findByAnswersDocId: jest.fn(async () => study),
+    },
+    transcriptionRepository: {
+      get: jest.fn(async (id) => transcriptions.get(id) || null),
     },
     jobRepository,
     taskQueue,
@@ -169,6 +184,24 @@ describe('EnqueueTranscriptionSummaryService', () => {
     await expect(run(service, { userDocId: 'user-b' })).rejects.toMatchObject({
       code: 'failed-precondition',
     })
+    expect(taskQueue.enqueue).not.toHaveBeenCalled()
+  })
+
+  it('rejects a scope whose recordings have no participant speech', async () => {
+    const { service, taskQueue } = setup()
+
+    await expect(run(service, { userDocId: 'user-silent' })).rejects.toMatchObject({
+      code: 'failed-precondition',
+    })
+    expect(taskQueue.enqueue).not.toHaveBeenCalled()
+  })
+
+  it('rejects answers that belong to another study', async () => {
+    const { service, taskQueue } = setup({
+      answerDoc: { ...answer, studyId: 'study-2' },
+    })
+
+    await expect(run(service)).rejects.toMatchObject({ code: 'invalid-argument' })
     expect(taskQueue.enqueue).not.toHaveBeenCalled()
   })
 

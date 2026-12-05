@@ -26,6 +26,8 @@ const mockDb = {
   runTransaction: jest.fn(async (fn) =>
     fn({
       get: (ref) => ref.get(),
+      getAll: (...refs) => Promise.all(refs.map((ref) => ref.get())),
+      set: (ref, data) => ref.set(data),
       update: (ref, data) => ref.update(data),
     }),
   ),

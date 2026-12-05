@@ -339,7 +339,8 @@ describe('transcriptionDelete', () => {
       }),
     )
 
-    expect(mockAnalyticsDelete).toHaveBeenCalledTimes(2)
+    // Once before deleting the transcriptions and once after.
+    expect(mockAnalyticsDelete).toHaveBeenCalledTimes(4)
     expect(mockAnalyticsDelete).toHaveBeenCalledWith(
       'answers/answer-1/analytics/transcriptionSummary__evaluator-1',
     )
@@ -356,7 +357,19 @@ describe('transcriptionDelete', () => {
         request('owner', { transcriptionId: 'tr-1', studyId: 'study-1' }),
       ),
     ).rejects.toBeDefined()
-    expect(mockAnalyticsDelete).toHaveBeenCalledTimes(2)
+    // Once before deleting the transcriptions and once after.
+    expect(mockAnalyticsDelete).toHaveBeenCalledTimes(4)
+  })
+
+  it('deletes nothing when the AI summaries cannot be removed first', async () => {
+    mockAnalyticsDelete.mockRejectedValue(new Error('summary delete failed'))
+
+    await expect(
+      transcriptionDelete(
+        request('owner', { transcriptionId: 'tr-1', studyId: 'study-1' }),
+      ),
+    ).rejects.toBeDefined()
+    expect(mockTranscriptionDelete).not.toHaveBeenCalled()
   })
 
   it('keeps the AI summaries when the transcription is not found', async () => {
@@ -383,7 +396,8 @@ describe('transcriptionDelete', () => {
 
     expect(mockTranscriptionDelete).toHaveBeenCalledWith('tr-old')
     expect(mockAnswerUpdate).not.toHaveBeenCalled()
-    expect(mockAnalyticsDelete).toHaveBeenCalledTimes(2)
+    // Summaries only use the current run, so they stay valid.
+    expect(mockAnalyticsDelete).not.toHaveBeenCalled()
     expect(mockAnalyticsSet).toHaveBeenCalled()
     expect(result).toEqual({
       id: 'tr-old',

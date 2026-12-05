@@ -87,13 +87,22 @@ const echoModel = ({ overview = 'Overview.', detail = 'Detail.', findings = 1 } 
     }
   })
 
-const createSummaryRepository = (initial = {}) => {
+const createSummaryRepository = (initial, { getAnswer, getTranscription }) => {
   const docs = new Map(Object.entries(initial))
+  const save = jest.fn((summary) => {
+    docs.set(summary.userDocId || 'study', summary)
+  })
   return {
     docs,
+    save,
     get: jest.fn(async (userDocId = null) => docs.get(userDocId || 'study') || null),
-    save: jest.fn(async (summary) => {
-      docs.set(summary.userDocId || 'study', summary)
+    runTransaction: jest.fn(async (work) => {
+      await work({
+        getAnswer,
+        getTranscriptions: async (ids) =>
+          (await Promise.all(ids.map(getTranscription))).filter(Boolean),
+        save,
+      })
     }),
   }
 }
@@ -107,19 +116,24 @@ const setup = ({
   isSuperAdmin = false,
 } = {}) => {
   const byId = new Map(transcriptions.map((t) => [t.id, t]))
-  const summaryRepository = createSummaryRepository(summaries)
+  // Each read returns a fresh copy, like Firestore.
+  const getTranscription = jest.fn(async (id) =>
+    byId.has(id) ? structuredClone(byId.get(id)) : null,
+  )
+  const getAnswer = jest.fn(async () => answer)
+  const summaryRepository = createSummaryRepository(summaries, {
+    getAnswer,
+    getTranscription,
+  })
   const modelClient = { model: MODEL, complete }
   const service = new GenerateTranscriptionSummaryService({
-    answerRepository: { get: jest.fn(async () => answer) },
+    answerRepository: { get: getAnswer },
     userRepository: { isSuperAdmin: jest.fn(async () => isSuperAdmin) },
     studyRepository: {
       get: jest.fn(async () => study),
       findByAnswersDocId: jest.fn(async () => study),
     },
-    // Each read returns a fresh copy, like Firestore.
-    transcriptionRepository: {
-      get: jest.fn(async (id) => (byId.has(id) ? structuredClone(byId.get(id)) : null)),
-    },
+    transcriptionRepository: { get: getTranscription },
     summaryRepository,
     modelClient,
     FieldValue: { serverTimestamp: () => 'server-ts' },
@@ -568,6 +582,22 @@ describe('GenerateTranscriptionSummaryService', () => {
       })
 
       await expect(run(service)).rejects.toMatchObject({ code: 'invalid-argument' })
+    })
+
+    it('ties a study without answersDocId to its answers through studyId', async () => {
+      const { answersDocId: _unused, ...legacyStudy } = baseStudy()
+
+      const other = setup({
+        answer: { ...answer, studyId: 'study-2' },
+        transcriptions,
+        study: legacyStudy,
+      })
+      await expect(run(other.service)).rejects.toMatchObject({
+        code: 'invalid-argument',
+      })
+
+      const own = setup({ answer, transcriptions, study: legacyStudy })
+      await expect(run(own.service)).resolves.toMatchObject({ scope: 'study' })
     })
 
     it('rejects hidden or unknown participants and unsafe ids', async () => {

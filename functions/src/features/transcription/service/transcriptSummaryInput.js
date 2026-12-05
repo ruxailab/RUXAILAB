@@ -167,6 +167,42 @@ export const buildParticipantSources = ({
 }
 
 /**
+ * Load the transcriptions a summary would use and group them by participant.
+ *
+ * @param {object} params
+ * @param {object|null} params.answer
+ * @param {object|null} params.study
+ * @param {string|null} [params.userDocId]
+ * @param {(ids: string[]) => Promise<Array<object|null>>} params.getTranscriptions
+ * @returns {Promise<{
+ *   participants: ParticipantSource[],
+ *   pointers: Array<{ userDocId: string, taskId: string, transcriptionDocId: string }>,
+ * }>}
+ */
+export const loadSummaryParticipants = async ({
+  answer,
+  study,
+  userDocId = null,
+  getTranscriptions,
+}) => {
+  const pointers = collectSummaryPointers(answer, userDocId)
+  const ids = [...new Set(pointers.map((pointer) => pointer.transcriptionDocId))]
+  const loaded = await getTranscriptions(ids)
+
+  const transcriptionsById = new Map()
+  for (const transcription of loaded) {
+    if (transcription?.id) {
+      transcriptionsById.set(String(transcription.id), transcription)
+    }
+  }
+
+  return {
+    participants: buildParticipantSources({ pointers, transcriptionsById, study }),
+    pointers,
+  }
+}
+
+/**
  * Participant and moderator segments merged by start time.
  *
  * @param {object} transcription

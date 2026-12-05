@@ -39,7 +39,13 @@ export async function resolveSummaryContext(
     ? await studyRepository.get(resolvedStudyId)
     : await studyRepository.findByAnswersDocId(answersDocId)
   if (!study) fail('not-found', 'Study not found')
-  if (study.answersDocId && study.answersDocId !== answersDocId) {
+  // Access is checked on the study, so the answers must belong to it.
+  const answersMatch = study.answersDocId
+    ? study.answersDocId === answersDocId
+    : String(answer.studyId || '') === String(study.id || '')
+  const studyMatches =
+    !answer.studyId || !study.id || String(answer.studyId) === String(study.id)
+  if (!answersMatch || !studyMatches) {
     fail('invalid-argument', 'studyId does not match answersDocId')
   }
 
