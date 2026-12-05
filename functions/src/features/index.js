@@ -3,6 +3,8 @@ export {
     transcriptionTaskWorker,
     transcriptionDelete,
     transcriptionDeleteByUser,
+    transcriptionSummaryTask,
+    transcriptionSummaryTaskWorker,
 } from '../features/transcription/index.js'
 export {
   facialSentimentTask,

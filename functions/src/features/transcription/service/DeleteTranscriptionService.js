@@ -12,6 +12,7 @@ export class DeleteTranscriptionService {
    * @param {import('../../../shared/repositories/FirestoreStudyRepository.js').FirestoreStudyRepository} deps.studyRepository
    * @param {import('../repositories/FirestoreTranscriptionRepository.js').FirestoreTranscriptionRepository} deps.transcriptionRepository
    * @param {(answersDocId: string) => import('./RebuildTranscriptionAnalyticsService.js').RebuildTranscriptionAnalyticsService} deps.createRebuildService
+   * @param {(answersDocId: string) => { invalidateForParticipant: (userDocId: string) => Promise<void> }} [deps.createSummaryRepository]
    */
   constructor({
     userRepository,
@@ -19,12 +20,14 @@ export class DeleteTranscriptionService {
     studyRepository,
     transcriptionRepository,
     createRebuildService,
+    createSummaryRepository = null,
   }) {
     this.userRepository = userRepository
     this.answerRepository = answerRepository
     this.studyRepository = studyRepository
     this.transcriptionRepository = transcriptionRepository
     this.createRebuildService = createRebuildService
+    this.createSummaryRepository = createSummaryRepository
   }
 
   /**
@@ -110,6 +113,13 @@ export class DeleteTranscriptionService {
 
     const rebuildService = this.createRebuildService(answersDocId)
     await rebuildService.execute({ answersDocId })
+
+    // AI summaries may quote the deleted transcript.
+    if (this.createSummaryRepository) {
+      await this.createSummaryRepository(answersDocId).invalidateForParticipant(
+        userDocId,
+      )
+    }
 
     return {
       id: transcriptionId,
