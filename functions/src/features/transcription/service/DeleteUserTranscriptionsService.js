@@ -83,14 +83,15 @@ export class DeleteUserTranscriptionsService {
     const ids = items.map((item) => item.id)
     const deletedCount = await this.transcriptionRepository.deleteMany(ids)
 
-    const rebuildService = this.createRebuildService(answersDocId)
-    await rebuildService.execute({ answersDocId })
-
+    // Before the rebuild, so a failed rebuild cannot leave quotes of deleted text.
     if (this.createSummaryRepository) {
       await this.createSummaryRepository(answersDocId).invalidateForParticipant(
         userDocId,
       )
     }
+
+    const rebuildService = this.createRebuildService(answersDocId)
+    await rebuildService.execute({ answersDocId })
 
     return {
       deletedCount,

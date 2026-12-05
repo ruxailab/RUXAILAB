@@ -295,6 +295,21 @@ describe('transcriptionDeleteByUser', () => {
     )
   })
 
+  it('removes the AI summaries even when the analytics rebuild fails', async () => {
+    mockAnalyticsSet.mockRejectedValue(new Error('rebuild failed'))
+
+    await expect(
+      transcriptionDeleteByUser(
+        request('owner', {
+          answersDocId: 'answer-1',
+          userDocId: 'evaluator-1',
+          studyId: 'study-1',
+        }),
+      ),
+    ).rejects.toBeDefined()
+    expect(mockAnalyticsDelete).toHaveBeenCalledTimes(2)
+  })
+
   it('keeps the AI summaries when the caller has no permission', async () => {
     await expect(
       transcriptionDeleteByUser(

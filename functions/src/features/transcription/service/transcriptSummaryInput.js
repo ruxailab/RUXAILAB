@@ -28,9 +28,29 @@ export const SUMMARY_PROMPT_VERSION = 1
  * @returns {string}
  */
 export const escapeTags = (text) =>
-  String(text ?? '')
-    .replace(/</g, '‹')
-    .replace(/>/g, '›')
+  toText(text).replaceAll('<', '‹').replaceAll('>', '›')
+
+/**
+ * Strings and numbers as text; anything else as an empty string.
+ *
+ * @param {unknown} value
+ * @returns {string}
+ */
+export const toText = (value) =>
+  typeof value === 'string' || typeof value === 'number' ? String(value) : ''
+
+/**
+ * Plain code-unit order, the same as the default `sort()`. It does not depend
+ * on the server locale, so fingerprints and participant labels stay stable.
+ *
+ * @param {string} a
+ * @param {string} b
+ * @returns {number}
+ */
+export const compareText = (a, b) => {
+  if (a < b) return -1
+  return a > b ? 1 : 0
+}
 
 /**
  * Task label used in prompts. Task ids are array indexes, so `T1` is task 0.
@@ -136,7 +156,7 @@ export const buildParticipantSources = ({
   }
 
   return [...byUser.keys()]
-    .sort()
+    .sort(compareText)
     .map((userDocId, index) => ({
       userDocId,
       label: `P${index + 1}`,
@@ -178,7 +198,7 @@ const transcriptLines = (transcription) => {
     }
   }
 
-  return lines.sort((a, b) => a.start - b.start).map((line) => line.text)
+  return lines.toSorted((a, b) => a.start - b.start).map((line) => line.text)
 }
 
 /**
@@ -197,7 +217,7 @@ export const buildTranscriptBlocks = (
   participant.items.map((item) => {
     const task = taskLabel(item.taskId)
     const source = withParticipant ? `${participant.label}-${task}` : task
-    const header = `<transcript source="${source}" task="${escapeTags(item.taskName).replace(/"/g, "'")}">`
+    const header = `<transcript source="${source}" task="${escapeTags(item.taskName).replaceAll('"', "'")}">`
     return {
       source,
       userDocId: participant.userDocId,
@@ -220,7 +240,7 @@ export const splitBlock = (block, budget) => {
 
   const lines = block.text.split('\n')
   const header = lines[0]
-  const footer = lines[lines.length - 1]
+  const footer = lines.at(-1)
   const body = lines.slice(1, -1)
   const room = Math.max(1, budget - header.length - footer.length - 2)
   const parts = []
@@ -235,14 +255,44 @@ export const splitBlock = (block, budget) => {
   }
 
   for (const rawLine of body) {
-    const line = rawLine.length > room ? rawLine.slice(0, room) : rawLine
-    if (size + line.length + 1 > room) flush()
-    current.push(line)
-    size += line.length + 1
+    for (const line of splitLine(rawLine, Math.max(1, room - 1))) {
+      if (size + line.length + 1 > room) flush()
+      current.push(line)
+      size += line.length + 1
+    }
   }
   flush()
 
   return parts
+}
+
+const SPEAKER_PREFIX = /^(?:\[\d+:\d{2}\] )?(?:Participant|Moderator): /
+
+/**
+ * Split a line longer than `size` into lines that fit, preferring spaces.
+ * Each piece keeps the speaker prefix so it still reads as that speaker.
+ *
+ * @param {string} line
+ * @param {number} size
+ * @returns {string[]}
+ */
+export const splitLine = (line, size) => {
+  if (line.length <= size) return [line]
+
+  const prefix = SPEAKER_PREFIX.exec(line)?.[0] ?? ''
+  const room = Math.max(1, size - prefix.length)
+  const pieces = []
+  let rest = line.slice(prefix.length)
+
+  while (rest.length > room) {
+    const space = rest.lastIndexOf(' ', room)
+    const cut = space > room / 2 ? space : room
+    pieces.push(prefix + rest.slice(0, cut))
+    rest = rest.slice(cut).trimStart()
+  }
+  if (rest) pieces.push(prefix + rest)
+
+  return pieces
 }
 
 /**
@@ -300,7 +350,7 @@ export const summaryFingerprint = ({ participants, model, locale }) => {
       parts.push(`${transcription.id}:${version}`)
     }
   }
-  parts.sort()
+  parts.sort(compareText)
 
   return createHash('sha256')
     .update(
@@ -321,4 +371,6 @@ export const summaryFingerprint = ({ participants, model, locale }) => {
  * @returns {string[]}
  */
 export const pointerTranscriptionIds = (pointers) =>
-  [...new Set(pointers.map((pointer) => String(pointer.transcriptionDocId)))].sort()
+  [...new Set(pointers.map((pointer) => String(pointer.transcriptionDocId)))].sort(
+    compareText,
+  )

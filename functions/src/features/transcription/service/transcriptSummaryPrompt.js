@@ -87,6 +87,21 @@ const languageRule = (locale) =>
   `Write overview, title, detail and limitations in ${LANGUAGE_BY_LOCALE[resolveSummaryLocale(locale)]}. Keep quotes in their original language.`
 
 /**
+ * The study title is written by the researcher, so it is escaped like
+ * transcript text and kept on one line.
+ *
+ * @param {object} params
+ * @param {string} params.studyTitle
+ * @param {string} params.scopeDescription
+ * @param {string[]} params.blocks
+ * @returns {string}
+ */
+const userContent = ({ studyTitle, scopeDescription, blocks }) => {
+  const title = escapeTags(studyTitle).replace(/\s+/g, ' ').trim()
+  return `Study: ${title}\nScope: ${scopeDescription}\n\n${blocks.join('\n\n')}`
+}
+
+/**
  * Prompt for raw transcripts (one participant, or a whole small study).
  *
  * @param {object} params
@@ -121,7 +136,7 @@ export const buildTranscriptMessages = ({
   },
   {
     role: 'user',
-    content: `Study: ${studyTitle}\nScope: ${scopeDescription}\n\n${blocks.join('\n\n')}`,
+    content: userContent({ studyTitle, scopeDescription, blocks }),
   },
 ]
 
@@ -160,7 +175,7 @@ export const buildCombineMessages = ({
   },
   {
     role: 'user',
-    content: `Study: ${studyTitle}\nScope: ${scopeDescription}\n\n${blocks.join('\n\n')}`,
+    content: userContent({ studyTitle, scopeDescription, blocks }),
   },
 ]
 

@@ -348,6 +348,17 @@ describe('transcriptionDelete', () => {
     )
   })
 
+  it('removes the AI summaries even when the analytics rebuild fails', async () => {
+    mockAnalyticsSet.mockRejectedValue(new Error('rebuild failed'))
+
+    await expect(
+      transcriptionDelete(
+        request('owner', { transcriptionId: 'tr-1', studyId: 'study-1' }),
+      ),
+    ).rejects.toBeDefined()
+    expect(mockAnalyticsDelete).toHaveBeenCalledTimes(2)
+  })
+
   it('keeps the AI summaries when the transcription is not found', async () => {
     mockTranscriptionGet.mockResolvedValue(snap(false, null, 'missing'))
 

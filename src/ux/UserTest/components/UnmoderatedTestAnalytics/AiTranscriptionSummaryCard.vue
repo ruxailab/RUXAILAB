@@ -320,11 +320,11 @@ const hasNewerTranscription = computed(() => {
 
 const isStale = computed(() => {
   if (!summary.value) return false
-  const stored = [...(summary.value.transcriptionIds || [])].map(String).sort()
-  const current = [...props.transcriptionIds].map(String).sort()
+  const stored = new Set((summary.value.transcriptionIds || []).map(String))
+  const current = new Set(props.transcriptionIds.map(String))
   return (
-    stored.length !== current.length ||
-    stored.some((id, index) => id !== current[index]) ||
+    stored.size !== current.size ||
+    [...current].some((id) => !stored.has(id)) ||
     hasNewerTranscription.value
   )
 })

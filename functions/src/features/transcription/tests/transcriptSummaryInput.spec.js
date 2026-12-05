@@ -7,6 +7,7 @@ import {
   packIntoGroups,
   pointerTranscriptionIds,
   splitBlock,
+  splitLine,
   summaryFingerprint,
   taskLabel,
   totalLength,
@@ -261,12 +262,46 @@ describe('splitBlock', () => {
     expect(body).toEqual(lines)
   })
 
-  it('cuts a single line that is longer than the budget', () => {
+  it('splits a line longer than the budget without losing text', () => {
     const budget = 200
-    const parts = splitBlock(block([`Participant: ${'x'.repeat(1000)}`]), budget)
+    const words = Array.from({ length: 150 }, (_, i) => `word${i}`)
+    const parts = splitBlock(
+      block([`[01:05] Participant: ${words.join(' ')}`]),
+      budget,
+    )
 
-    expect(parts).toHaveLength(1)
-    expect(parts[0].text.length).toBeLessThanOrEqual(budget)
+    expect(parts.length).toBeGreaterThan(1)
+    const lines = parts.map((part) => part.text.split('\n').slice(1, -1)).flat()
+    for (const part of parts) {
+      expect(part.text.length).toBeLessThanOrEqual(budget)
+    }
+    for (const line of lines) {
+      expect(line.startsWith('[01:05] Participant: ')).toBe(true)
+    }
+    expect(
+      lines.map((line) => line.slice('[01:05] Participant: '.length)).join(' '),
+    ).toBe(words.join(' '))
+  })
+})
+
+describe('splitLine', () => {
+  it('keeps a line that fits', () => {
+    expect(splitLine('Participant: short', 50)).toEqual(['Participant: short'])
+  })
+
+  it('splits at spaces and repeats the speaker prefix', () => {
+    expect(splitLine('Participant: aaaa bbbb cccc dddd', 24)).toEqual([
+      'Participant: aaaa bbbb',
+      'Participant: cccc dddd',
+    ])
+  })
+
+  it('cuts a word longer than the room', () => {
+    expect(splitLine(`Moderator: ${'x'.repeat(25)}`, 21)).toEqual([
+      `Moderator: ${'x'.repeat(10)}`,
+      `Moderator: ${'x'.repeat(10)}`,
+      `Moderator: ${'x'.repeat(5)}`,
+    ])
   })
 })
 

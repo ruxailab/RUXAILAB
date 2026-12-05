@@ -111,14 +111,15 @@ export class DeleteTranscriptionService {
       )
     }
 
-    const rebuildService = this.createRebuildService(answersDocId)
-    await rebuildService.execute({ answersDocId })
-
+    // Before the rebuild, so a failed rebuild cannot leave quotes of deleted text.
     if (this.createSummaryRepository) {
       await this.createSummaryRepository(answersDocId).invalidateForParticipant(
         userDocId,
       )
     }
+
+    const rebuildService = this.createRebuildService(answersDocId)
+    await rebuildService.execute({ answersDocId })
 
     return {
       id: transcriptionId,

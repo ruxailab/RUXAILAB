@@ -151,6 +151,8 @@ export class GenerateTranscriptionSummaryService {
     }
 
     const context = {
+      answersDocId,
+      study,
       studyTitle: String(study.testTitle || 'Untitled study').slice(0, 200),
       locale,
       indexes,
@@ -168,7 +170,7 @@ export class GenerateTranscriptionSummaryService {
       transcriptionIds: pointerTranscriptionIds(pointers),
       ...result,
     })
-    await this.summaryRepository.save(summary)
+    await this.saveIfCurrent(summary, context)
 
     if (result.droppedEvidence > 0) {
       console.warn('Transcription summary dropped unverified quotes', {
@@ -402,7 +404,7 @@ export class GenerateTranscriptionSummaryService {
     }
 
     const result = await this.summarizeParticipant(participant, context)
-    await this.summaryRepository.save(
+    await this.saveIfCurrent(
       this.toModel({
         participants: [participant],
         userDocId: participant.userDocId,
@@ -414,8 +416,43 @@ export class GenerateTranscriptionSummaryService {
         ),
         ...result,
       }),
+      context,
     )
     return result.summary
+  }
+
+  /**
+   * Save a summary only if its transcriptions did not change while it was
+   * generated. A deleted or re-run transcription would otherwise come back
+   * in a summary saved after the change. The error is retried, so the next
+   * attempt summarises the current transcriptions.
+   *
+   * @param {TranscriptionSummary} summary
+   * @param {{ answersDocId: string, study: object }} context
+   * @returns {Promise<void>}
+   */
+  async saveIfCurrent(summary, { answersDocId, study }) {
+    const answer = await this.answerRepository.get(answersDocId)
+    const { participants, pointers } = await this.loadParticipants({
+      answer,
+      study,
+      userDocId: summary.userDocId,
+    })
+    const fingerprint = summaryFingerprint({
+      participants,
+      model: summary.model,
+      locale: summary.locale,
+    })
+    const ids = pointerTranscriptionIds(pointers)
+    const unchanged =
+      fingerprint === summary.fingerprint &&
+      ids.length === summary.transcriptionIds.length &&
+      ids.every((id, index) => id === summary.transcriptionIds[index])
+
+    if (!unchanged) {
+      throw new Error('The transcriptions changed while the summary was generated')
+    }
+    await this.summaryRepository.save(summary)
   }
 
   /**

@@ -33,7 +33,8 @@ export const transcriptionSummaryTaskWorker = functions.onTaskDispatched({
   },
   handler: async (request) => {
     const data = request.data || {}
-    const { uid, jobId, type: _type, ...input } = data
+    const { uid, jobId, answersDocId, studyId, userDocId, locale } = data
+    const input = { answersDocId, studyId, userDocId, locale }
     const db = admin.firestore()
     const FieldValue = admin.firestore.FieldValue
 

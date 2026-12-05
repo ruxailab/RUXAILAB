@@ -3,6 +3,7 @@ import {
   MAX_EVIDENCE_PER_FINDING,
   MAX_FINDINGS,
 } from './transcriptSummaryPrompt.js'
+import { toText } from './transcriptSummaryInput.js'
 
 const LIMITS = Object.freeze({
   overview: 1500,
@@ -34,7 +35,7 @@ export const normalizeForMatch = (text) =>
  * @param {number} max
  * @returns {string}
  */
-const clip = (value, max) => String(value ?? '').trim().slice(0, max)
+const clip = (value, max) => toText(value).trim().slice(0, max)
 
 /**
  * Searchable participant speech for one transcription. Segment offsets
@@ -84,6 +85,44 @@ export const locateQuote = (index, quote) => {
 }
 
 /**
+ * Keep the quotes of one finding that appear in the cited transcript,
+ * without duplicates, up to the per-finding limit.
+ *
+ * @param {unknown} items - The finding's evidence from the model.
+ * @param {(source: string) => { userDocId: string, taskId: string, index: object }|null} resolveSource
+ * @returns {{ evidence: object[], dropped: number }}
+ */
+const verifyFindingEvidence = (items, resolveSource) => {
+  const evidence = []
+  const seen = new Set()
+  let dropped = 0
+
+  for (const item of Array.isArray(items) ? items : []) {
+    if (evidence.length >= MAX_EVIDENCE_PER_FINDING) break
+    const quote = clip(item?.quote, LIMITS.quote)
+    const target = resolveSource(toText(item?.source).trim())
+    const match = target ? locateQuote(target.index, quote) : null
+
+    if (!match?.found) {
+      dropped += 1
+      continue
+    }
+
+    const key = `${target.userDocId}:${target.taskId}:${normalizeForMatch(quote)}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    evidence.push({
+      userDocId: target.userDocId,
+      taskId: target.taskId,
+      quote,
+      time: match.time,
+    })
+  }
+
+  return { evidence, dropped }
+}
+
+/**
  * Normalise a model response and keep only quotes that appear word for
  * word in the cited participant's transcript.
  *
@@ -105,29 +144,11 @@ export const verifySummaryEvidence = ({ raw, resolveSource }) => {
     const detail = clip(finding?.detail, LIMITS.detail)
     if (!title && !detail) continue
 
-    const evidence = []
-    const seen = new Set()
-    for (const item of Array.isArray(finding?.evidence) ? finding.evidence : []) {
-      if (evidence.length >= MAX_EVIDENCE_PER_FINDING) break
-      const quote = clip(item?.quote, LIMITS.quote)
-      const target = resolveSource(String(item?.source || '').trim())
-      const match = target ? locateQuote(target.index, quote) : null
-
-      if (!match?.found) {
-        droppedEvidence += 1
-        continue
-      }
-
-      const key = `${target.userDocId}:${target.taskId}:${normalizeForMatch(quote)}`
-      if (seen.has(key)) continue
-      seen.add(key)
-      evidence.push({
-        userDocId: target.userDocId,
-        taskId: target.taskId,
-        quote,
-        time: match.time,
-      })
-    }
+    const { evidence, dropped } = verifyFindingEvidence(
+      finding?.evidence,
+      resolveSource,
+    )
+    droppedEvidence += dropped
 
     findings.push({
       category: FINDING_CATEGORIES.includes(finding?.category)

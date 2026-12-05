@@ -708,7 +708,7 @@ const summaryTranscriptionIds = computed(() => {
         !summaryUserDocId.value || pointer.userDocId === summaryUserDocId.value,
     )
     .map((pointer) => pointer.transcriptionDocId)
-  return [...new Set(ids)].sort()
+  return [...new Set(ids)].sort((a, b) => a.localeCompare(b))
 })
 
 const participantNames = computed(() =>
