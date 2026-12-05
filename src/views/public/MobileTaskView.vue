@@ -276,6 +276,7 @@ function applyServerPayload(payload) {
     clearReturnedToTask()
   }
   if (nextState !== 'active') {
+    pendingOutcome.value = null
     if (nextState === 'waiting') clearReturnedToTask()
     return
   }
@@ -460,6 +461,7 @@ function handlePrimaryAction() {
 async function sendOutcome(outcome) {
   if (submitting.value) return
   if (uiState.value !== 'active' && uiState.value !== 'disconnected') return
+  const { attemptId } = taskView.value
   submitting.value = true
   networkFailure.value = false
   const settled = await settleMobileTaskSubmit(async () => {
@@ -470,12 +472,22 @@ async function sendOutcome(outcome) {
       ...phoneLocator(),
       taskIndex: taskView.value.taskIndex,
       taskId: taskView.value.taskId,
-      attemptId: taskView.value.attemptId,
+      attemptId,
       outcome,
     })
   })
   submitting.value = false
+  // A newer task or the end of the study may arrive before this request settles.
+  if (
+    taskView.value.attemptId !== attemptId ||
+    serverState.value === 'completed' ||
+    serverState.value === 'ended'
+  ) {
+    return
+  }
   if (!settled.success) {
+    // The last task stays in taskView while waiting, but cannot be retried.
+    if (serverState.value !== 'active') return
     networkFailure.value = true
     pendingOutcome.value = outcome
     return
