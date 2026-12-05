@@ -171,6 +171,7 @@ import { watchTranscriptionSummary } from '@/ai/transcriptions/watchTranscriptio
 import { isPendingJob } from '@/app/services/jobs/useStudyAnalysisQueue'
 
 const SUMMARY_JOB_TYPE = 'transcriptionSummary'
+const TRANSCRIPTION_JOB_TYPE = 'transcription'
 const SETTLED_STATUSES = new Set(['done', 'failed', 'cancelled'])
 
 const CATEGORY_META = {
@@ -285,13 +286,27 @@ const showJobFailure = computed(() => {
   return toMillis(job.updatedAt) > toMillis(summary.value.generatedAt)
 })
 
+// Re-transcribing a task overwrites the same transcription id.
+const hasNewerTranscription = computed(() => {
+  const generatedAt = toMillis(summary.value?.generatedAt)
+  const ids = new Set(props.transcriptionIds.map(String))
+  return props.jobs.some(
+    (job) =>
+      job?.type === TRANSCRIPTION_JOB_TYPE &&
+      job.status === 'done' &&
+      ids.has(String(job.transcriptionId)) &&
+      toMillis(job.updatedAt) > generatedAt,
+  )
+})
+
 const isStale = computed(() => {
   if (!summary.value) return false
   const stored = [...(summary.value.transcriptionIds || [])].map(String).sort()
   const current = [...props.transcriptionIds].map(String).sort()
   return (
     stored.length !== current.length ||
-    stored.some((id, index) => id !== current[index])
+    stored.some((id, index) => id !== current[index]) ||
+    hasNewerTranscription.value
   )
 })
 
