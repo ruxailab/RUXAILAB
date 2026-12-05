@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import CardSortingImportDialog from '@/ux/CardSorting/components/dialogs/CardSortingImportDialog.vue'
 import CardSortingImportFilePanel from '@/ux/CardSorting/components/dialogs/import/CardSortingImportFilePanel.vue'
 
@@ -87,9 +87,7 @@ describe('CardSortingImportDialog', () => {
     await wrapper.find('.paste-btn').trigger('click')
     await wrapper.vm.$nextTick()
 
-    expect(wrapper.find('.import-input').element.value).toBe(
-      'Checkout\nSearch',
-    )
+    expect(wrapper.find('.import-input').element.value).toBe('Checkout\nSearch')
   })
 
   it('emits one title per pasted line when importing cards', async () => {
@@ -132,6 +130,113 @@ describe('CardSortingImportDialog', () => {
 
     expect(wrapper.emitted('import').at(-1)).toEqual([
       ['Checkout', 'Search', 'Profile'],
+    ])
+  })
+
+  it.each(['card', 'category'])(
+    'preserves commas and header-like titles in uploaded TXT %s titles',
+    async (type) => {
+      const wrapper = mountDialog({ type })
+      wrapper.vm.activeTab = 'file'
+      await wrapper.findComponent(CardSortingImportFilePanel).vm.applyFile({
+        name: 'items.TXT',
+        text: async () => 'title\nAccount, settings\nAccount, billing',
+      })
+      await wrapper.vm.$nextTick()
+      await wrapper.findAll('button').at(-1).trigger('click')
+
+      expect(wrapper.emitted('import').at(-1)).toEqual([
+        ['title', 'Account, settings', 'Account, billing'],
+      ])
+    },
+  )
+
+  it.each(['card', 'category'])(
+    'skips the header in single-column CSV %s imports',
+    async (type) => {
+      const wrapper = mountDialog({ type })
+      wrapper.vm.activeTab = 'file'
+      await wrapper.findComponent(CardSortingImportFilePanel).vm.applyFile({
+        name: 'items.CSV',
+        text: async () => '\r\n"TiTlE"\r\nCheckout\r\nSearch',
+      })
+      await wrapper.vm.$nextTick()
+      await wrapper.findAll('button').at(-1).trigger('click')
+
+      expect(wrapper.emitted('import').at(-1)).toEqual([['Checkout', 'Search']])
+    },
+  )
+
+  it('imports the first CSV column without losing quoted commas or quotes', async () => {
+    const wrapper = mountDialog()
+    wrapper.vm.activeTab = 'file'
+    await wrapper.findComponent(CardSortingImportFilePanel).vm.applyFile({
+      name: 'cards.csv',
+      text: async () =>
+        'title,description\n"Account, settings",Preferences\n"Say ""hello""",Greeting',
+    })
+    await wrapper.vm.$nextTick()
+    await wrapper.findAll('button').at(-1).trigger('click')
+
+    expect(wrapper.emitted('import').at(-1)).toEqual([
+      ['Account, settings', 'Say "hello"'],
+    ])
+  })
+
+  it.each([
+    [
+      'TXT',
+      'cards.txt',
+      'Account, settings\nAccount, billing',
+      ['Account, settings', 'Account, billing'],
+    ],
+    ['CSV', 'cards.csv', 'title\nCheckout\nSearch', ['Checkout', 'Search']],
+  ])(
+    'uses the %s parser for file-picker uploads',
+    async (_format, name, text, titles) => {
+      const wrapper = mountDialog()
+      wrapper.vm.activeTab = 'file'
+      const input = wrapper.find('input[type="file"]')
+      const file = new File([text], name, { type: 'text/plain' })
+      Object.defineProperty(file, 'text', { value: async () => text })
+      Object.defineProperty(input.element, 'files', { value: [file] })
+      await input.trigger('change')
+      await flushPromises()
+      await wrapper.findAll('button').at(-1).trigger('click')
+
+      expect(wrapper.emitted('import').at(-1)).toEqual([titles])
+    },
+  )
+
+  it('preserves TXT commas after drag-and-drop and deduplicates full titles', async () => {
+    const wrapper = mountDialog({ existingTitles: ['ACCOUNT, SETTINGS'] })
+    wrapper.vm.activeTab = 'file'
+    await wrapper.find('.file-drop').trigger('drop', {
+      dataTransfer: {
+        files: [
+          {
+            name: 'cards.txt',
+            text: async () =>
+              'Account, settings\nAccount, billing\naccount, billing',
+          },
+        ],
+      },
+    })
+    await flushPromises()
+    await wrapper.findAll('button').at(-1).trigger('click')
+
+    expect(wrapper.emitted('import').at(-1)).toEqual([['Account, billing']])
+  })
+
+  it('preserves commas and header-like titles in pasted text', async () => {
+    const wrapper = mountDialog()
+    await wrapper
+      .find('.import-input')
+      .setValue('title\nAccount, settings\nAccount, billing')
+    await wrapper.findAll('button').at(-1).trigger('click')
+
+    expect(wrapper.emitted('import').at(-1)).toEqual([
+      ['title', 'Account, settings', 'Account, billing'],
     ])
   })
 })

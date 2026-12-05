@@ -85,10 +85,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-  normalizeImportFileText,
-  parseImportLines,
-} from '../../utils/parseImportLines'
+import { parseImportLines } from '../../utils/parseImportLines'
 import CardSortingImportHeader from './import/CardSortingImportHeader.vue'
 import CardSortingImportTextPanel from './import/CardSortingImportTextPanel.vue'
 import CardSortingImportFilePanel from './import/CardSortingImportFilePanel.vue'
@@ -139,9 +136,7 @@ const textInputLabel = computed(() =>
 )
 
 const sourceText = computed(() =>
-  activeTab.value === 'file'
-    ? normalizeImportFileText(fileText.value)
-    : rawText.value,
+  activeTab.value === 'file' ? fileText.value : rawText.value,
 )
 
 const preview = computed(() =>
