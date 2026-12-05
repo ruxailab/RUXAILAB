@@ -4,9 +4,38 @@ import * as fs from 'fs'
 import * as path from 'path'
 import { logger } from 'firebase-functions'
 
+const PRE_LOGIN_TEMPLATES = new Set(['passwordReset', 'emailVerification'])
+const AUTHENTICATED_TEMPLATES = new Set(['invite', 'session-invite', 'message'])
+
 export const sendEmail = functions.onCall({
-  handler: async (data) => {
-    const content = data.data || data
+  handler: async (request) => {
+    const content = request?.data || request || {}
+    const template = content.template
+
+    if (
+      !PRE_LOGIN_TEMPLATES.has(template) &&
+      !AUTHENTICATED_TEMPLATES.has(template)
+    ) {
+      throw new functions.https.HttpsError(
+        'invalid-argument',
+        'Unsupported email template',
+      )
+    }
+
+    if (AUTHENTICATED_TEMPLATES.has(template)) {
+      if (!request?.auth?.uid) {
+        throw new functions.https.HttpsError(
+          'unauthenticated',
+          'Authentication is required',
+        )
+      }
+      if (request?.auth?.token?.firebase?.sign_in_provider === 'anonymous') {
+        throw new functions.https.HttpsError(
+          'permission-denied',
+          'Anonymous users cannot send emails',
+        )
+      }
+    }
 
     const transporter = nodemailer.createTransport({
       host: process.env.SMTP_HOST,
@@ -20,7 +49,7 @@ export const sendEmail = functions.onCall({
 
     let htmlTemplate = ''
 
-    switch (content.template || 'message') {
+    switch (template) {
       case 'invite': {
         const templatePath = path.join(
           process.cwd(),
@@ -115,8 +144,7 @@ export const sendEmail = functions.onCall({
         break
       }
 
-      case 'message':
-      default: {
+      case 'message': {
         const templatePath = path.join(
           process.cwd(),
           'src/templates/mails/message.html',
@@ -157,14 +185,14 @@ export const sendEmail = functions.onCall({
 
       logger.info('Email sent successfully to', {
         to: content.to,
-        template: content.template || 'message',
+        template,
       })
 
       return 'Email sent successfully.'
     } catch (err) {
       logger.error('Error sending email:', {
         to: content.to,
-        template: content.template || 'message',
+        template,
         error: err,
       })
 
