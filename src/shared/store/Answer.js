@@ -161,7 +161,18 @@ export default {
                 return preTestAnswer
               })(),
               consent: rootState.test.testStructure.consent || false,
-              postTestAnswer: rootState.test.testStructure.postTest || [],
+              postTestAnswer: (() => {
+                const postTestAnswer = []
+                const postTestLength =
+                  rootState.test.testStructure.postTest?.length || 0
+                for (let i = 0; i < postTestLength; i++) {
+                  postTestAnswer[i] = {
+                    postTestAnswerId: i,
+                    answer: '',
+                  }
+                }
+                return postTestAnswer
+              })(),
               preTestCompleted: false,
               consentCompleted: false,
               fullName: '',
