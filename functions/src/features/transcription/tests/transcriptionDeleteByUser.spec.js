@@ -250,7 +250,7 @@ describe('transcriptionDeleteByUser', () => {
         tasks: {},
         updatedAt: 'mock-server-timestamp',
       }),
-      { merge: true },
+      { merge: false },
     )
     expect(result).toEqual({
       deletedCount: 2,

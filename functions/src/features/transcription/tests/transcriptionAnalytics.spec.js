@@ -15,6 +15,8 @@ import {
   buildTranscriptionAnalytics,
   toTaskAnalyticsKey,
 } from '../service/buildTranscriptionAnalytics.js'
+import { FirestoreTranscriptionAnalyticsRepository } from '../repositories/FirestoreTranscriptionAnalyticsRepository.js'
+import { RebuildTranscriptionAnalyticsService } from '../service/RebuildTranscriptionAnalyticsService.js'
 import { UpsertTranscriptionAnalyticsService } from '../service/UpsertTranscriptionAnalyticsService.js'
 
 describe('computeTranscriptMetrics', () => {
@@ -313,6 +315,7 @@ describe('UpsertTranscriptionAnalyticsService', () => {
     expect(transcriptionRepository.update).not.toHaveBeenCalled()
     expect(analyticsRepository.set).toHaveBeenCalledWith(
       expect.any(TranscriptionAnalytics),
+      { merge: false },
     )
     expect(result.tasks.task0).toMatchObject({
       wordsSpoken: 2,
@@ -322,5 +325,144 @@ describe('UpsertTranscriptionAnalyticsService', () => {
     })
     expect(result.general.keywords).toEqual({ checkout: 1, produto: 1 })
     expect(result.updatedAt).toBe('ts')
+  })
+})
+
+function isPlainObject(value) {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+}
+
+function mergeFirestoreMaps(target, source) {
+  const result = { ...target }
+  for (const [key, value] of Object.entries(source)) {
+    if (
+      isPlainObject(value) &&
+      Object.keys(value).length > 0 &&
+      isPlainObject(result[key])
+    ) {
+      result[key] = mergeFirestoreMaps(result[key], value)
+    } else {
+      result[key] = value
+    }
+  }
+  return result
+}
+
+describe('RebuildTranscriptionAnalyticsService', () => {
+  it('replaces analytics without merge so deleted task buckets and keywords do not linger', async () => {
+    let storedDoc = null
+    const fakeDb = {
+      doc: jest.fn(() => ({
+        set: jest.fn(async (data, options) => {
+          storedDoc =
+            options?.merge && storedDoc
+              ? mergeFirestoreMaps(storedDoc, data)
+              : data
+        }),
+      })),
+    }
+
+    let answerDoc = {
+      taskAnswers: {
+        'participant-a': {
+          tasks: {
+            '0': { transcriptionDocId: 'tr-a0' },
+            '1': { transcriptionDocId: 'tr-a1' },
+          },
+        },
+        'participant-b': {
+          tasks: {
+            '0': { transcriptionDocId: 'tr-b0' },
+          },
+        },
+      },
+    }
+
+    const transcriptions = new Map([
+      [
+        'tr-a0',
+        {
+          id: 'tr-a0',
+          userDocId: 'participant-a',
+          taskId: '0',
+          sessionDuration: 10,
+          wordsSpoken: 20,
+          speakingTime: 5,
+          keywords: { deletedword: 3, checkout: 1 },
+        },
+      ],
+      [
+        'tr-a1',
+        {
+          id: 'tr-a1',
+          userDocId: 'participant-a',
+          taskId: '1',
+          sessionDuration: 6,
+          wordsSpoken: 15,
+          speakingTime: 3,
+          keywords: { removedtaskword: 5 },
+        },
+      ],
+      [
+        'tr-b0',
+        {
+          id: 'tr-b0',
+          userDocId: 'participant-b',
+          taskId: '0',
+          sessionDuration: 8,
+          wordsSpoken: 12,
+          speakingTime: 4,
+          keywords: { checkout: 2, navigation: 4 },
+        },
+      ],
+    ])
+
+    const service = new RebuildTranscriptionAnalyticsService({
+      analyticsRepository: new FirestoreTranscriptionAnalyticsRepository(
+        fakeDb,
+        'answer-1',
+      ),
+      transcriptionRepository: {
+        get: jest.fn(async (id) => transcriptions.get(id) ?? null),
+      },
+      answerRepository: {
+        get: jest.fn(async () => answerDoc),
+      },
+      FieldValue: { serverTimestamp: () => 'ts' },
+    })
+
+    await service.execute({ answersDocId: 'answer-1' })
+    expect(Object.keys(storedDoc.tasks)).toEqual(['task0', 'task1'])
+    expect(storedDoc.general.keywords).toHaveProperty('deletedword', 3)
+
+    // Remove participant-a's transcriptions (leaving task0 with participant-b and task1 empty)
+    answerDoc = {
+      taskAnswers: {
+        'participant-b': {
+          tasks: {
+            '0': { transcriptionDocId: 'tr-b0' },
+          },
+        },
+      },
+    }
+    transcriptions.delete('tr-a0')
+    transcriptions.delete('tr-a1')
+
+    await service.execute({ answersDocId: 'answer-1' })
+
+    expect(storedDoc.tasks.task1).toBeUndefined()
+    expect(Object.keys(storedDoc.tasks)).toEqual(['task0'])
+    expect(storedDoc.tasks.task0).toMatchObject({
+      wordsSpoken: 12,
+      speakingTime: 4,
+      sessionDuration: 8,
+      keywords: { checkout: 2, navigation: 4 },
+    })
+    expect(storedDoc.general).toMatchObject({
+      wordsSpoken: 12,
+      speakingTime: 4,
+      sessionDuration: 8,
+      keywords: { checkout: 2, navigation: 4 },
+    })
   })
 })
