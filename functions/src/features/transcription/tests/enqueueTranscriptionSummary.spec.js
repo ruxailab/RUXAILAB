@@ -31,6 +31,7 @@ const pendingJob = (overrides = {}) => ({
   studyId: 'study-1',
   answersDocId: 'answer-1',
   userDocId: null,
+  locale: 'en',
   updatedAt: minutesAgo(1),
   ...overrides,
 })
@@ -140,6 +141,7 @@ describe('EnqueueTranscriptionSummaryService', () => {
   it.each([
     ['another participant', { userDocId: 'user-a' }],
     ['another answers document', { answersDocId: 'answer-2' }],
+    ['a job in another language', { locale: 'es' }],
     ['a finished job', { status: 'done' }],
     ['a failed job', { status: 'failed' }],
     ['a job stuck for over 30 minutes', { status: 'processing', updatedAt: minutesAgo(31) }],

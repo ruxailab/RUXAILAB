@@ -56,6 +56,7 @@ export class EnqueueTranscriptionSummaryService {
   async execute({ uid, input }) {
     const { answersDocId, studyId = null } = input || {}
     const userDocId = input?.userDocId || null
+    const locale = resolveSummaryLocale(input?.locale)
 
     const { answer, study } = await resolveSummaryContext(
       {
@@ -74,6 +75,7 @@ export class EnqueueTranscriptionSummaryService {
       studyId: study.id,
       answersDocId,
       userDocId,
+      locale,
     })
     if (pending) {
       return {
@@ -94,7 +96,7 @@ export class EnqueueTranscriptionSummaryService {
         studyId: study.id,
         answersDocId,
         userDocId,
-        locale: resolveSummaryLocale(input?.locale),
+        locale,
       },
       record: { summaryDocId: transcriptionSummaryDocId(userDocId) },
     })
@@ -106,9 +108,10 @@ export class EnqueueTranscriptionSummaryService {
    * @param {string} params.studyId
    * @param {string} params.answersDocId
    * @param {string|null} params.userDocId
+   * @param {string} params.locale
    * @returns {Promise<object|null>}
    */
-  async findPendingJob({ studyId, answersDocId, userDocId }) {
+  async findPendingJob({ studyId, answersDocId, userDocId, locale }) {
     const jobs = await this.jobRepository.listByStudyAndType(
       studyId,
       TRANSCRIPTION_SUMMARY_JOB_TYPE,
@@ -121,6 +124,7 @@ export class EnqueueTranscriptionSummaryService {
           (job.status === 'queued' || job.status === 'processing') &&
           job.answersDocId === answersDocId &&
           (job.userDocId || null) === userDocId &&
+          job.locale === locale &&
           now - toMillis(job.updatedAt) < STALE_PENDING_JOB_MS,
       ) || null
     )
