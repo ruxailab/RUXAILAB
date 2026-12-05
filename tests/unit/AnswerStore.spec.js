@@ -175,3 +175,29 @@ describe('currentCardSortingAnswer getter', () => {
     expect(getter(state, { test, user: null })).toEqual({})
   })
 })
+
+describe('currentUserTestAnswer getter', () => {
+  const getter = AnswerStore.getters.currentUserTestAnswer
+
+  it('creates new post-test answers instead of reusing the study questions', () => {
+    const postTest = [
+      { title: 'How easy was it?', textField: true },
+      { title: 'Would you use it again?', textField: true },
+    ]
+    const rootState = {
+      user: { id: 'participant' },
+      test: { testStructure: { postTest, userTasks: [] } },
+    }
+
+    const answer = getter(
+      { testAnswerDocument: { type: 'USER', taskAnswers: {} } },
+      rootState,
+    )
+
+    expect(answer.postTestAnswer).toEqual([
+      { postTestAnswerId: 0, answer: '' },
+      { postTestAnswerId: 1, answer: '' },
+    ])
+    expect(answer.postTestAnswer).not.toBe(postTest)
+  })
+})

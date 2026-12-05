@@ -524,6 +524,9 @@
               :post-test="test.testStructure.postTest"
               :post-test-answer="localTestAnswer.postTestAnswer"
               :post-test-completed="localTestAnswer.postTestCompleted"
+              @update:post-test-answer="
+                (val) => (localTestAnswer.postTestAnswer = val)
+              "
               @selection-changed="handleStructuredSelectionChanged"
               @done="
                 async () => {
