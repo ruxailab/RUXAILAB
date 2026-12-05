@@ -114,7 +114,6 @@ export class DeleteTranscriptionService {
     const rebuildService = this.createRebuildService(answersDocId)
     await rebuildService.execute({ answersDocId })
 
-    // AI summaries may quote the deleted transcript.
     if (this.createSummaryRepository) {
       await this.createSummaryRepository(answersDocId).invalidateForParticipant(
         userDocId,

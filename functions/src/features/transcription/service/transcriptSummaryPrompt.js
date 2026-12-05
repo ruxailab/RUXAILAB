@@ -165,9 +165,7 @@ export const buildCombineMessages = ({
 ]
 
 /**
- * Render a stored or intermediate summary as a prompt block.
- * Evidence sources are rewritten through `sourceFor`, so cached participant
- * summaries can be cited with the participant label of the current run.
+ * Render a summary as a prompt block for the combine step.
  *
  * @param {object} params
  * @param {string} params.label - Block label, e.g. `P3` or `part 2`.

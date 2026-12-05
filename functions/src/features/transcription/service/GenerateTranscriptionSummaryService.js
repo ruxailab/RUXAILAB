@@ -8,8 +8,8 @@ import {
   collectSummaryPointers,
   packIntoGroups,
   splitBlock,
+  pointerTranscriptionIds,
   summaryFingerprint,
-  summaryTranscriptionIds,
   taskLabel,
   totalLength,
 } from './transcriptSummaryInput.js'
@@ -27,8 +27,6 @@ import {
 export const DEFAULT_DIRECT_CHAR_BUDGET = 48_000
 export const DEFAULT_SUMMARY_CONCURRENCY = 4
 const MIN_CHAR_BUDGET = 4_000
-// Each round shrinks the item count at least by half, so 8 rounds cover
-// far more participants than a study has.
 const MAX_COMBINE_DEPTH = 8
 
 /**
@@ -61,12 +59,8 @@ export async function mapWithConcurrency(items, limit, fn) {
 }
 
 /**
- * Generates an AI summary of a study's think-aloud transcriptions.
- *
- * Small inputs go to the model in one request. When the transcripts do not
- * fit the character budget, each participant is summarised first (cached by
- * fingerprint, so retries and later runs reuse finished work) and the
- * participant summaries are then combined.
+ * Generates an AI summary of a study's transcriptions, in one request when
+ * they fit the budget and per participant then combined when they do not.
  */
 export class GenerateTranscriptionSummaryService {
   /**
@@ -137,7 +131,7 @@ export class GenerateTranscriptionSummaryService {
       { uid, answersDocId, studyId, userDocId },
     )
 
-    const participants = await this.loadParticipants({
+    const { participants, pointers } = await this.loadParticipants({
       answer,
       study,
       userDocId,
@@ -160,6 +154,7 @@ export class GenerateTranscriptionSummaryService {
       studyTitle: String(study.testTitle || 'Untitled study').slice(0, 200),
       locale,
       indexes,
+      pointers,
     }
 
     const result = userDocId
@@ -170,6 +165,7 @@ export class GenerateTranscriptionSummaryService {
       participants,
       userDocId,
       locale,
+      transcriptionIds: pointerTranscriptionIds(pointers),
       ...result,
     })
     await this.summaryRepository.save(summary)
@@ -195,7 +191,10 @@ export class GenerateTranscriptionSummaryService {
    * @param {object} params.answer
    * @param {object} params.study
    * @param {string|null} params.userDocId
-   * @returns {Promise<import('./transcriptSummaryInput.js').ParticipantSource[]>}
+   * @returns {Promise<{
+   *   participants: import('./transcriptSummaryInput.js').ParticipantSource[],
+   *   pointers: Array<{ userDocId: string, taskId: string, transcriptionDocId: string }>,
+   * }>}
    */
   async loadParticipants({ answer, study, userDocId }) {
     const pointers = collectSummaryPointers(answer, userDocId)
@@ -211,7 +210,14 @@ export class GenerateTranscriptionSummaryService {
       }
     }
 
-    return buildParticipantSources({ pointers, transcriptionsById, study })
+    return {
+      participants: buildParticipantSources({
+        pointers,
+        transcriptionsById,
+        study,
+      }),
+      pointers,
+    }
   }
 
   /**
@@ -219,12 +225,21 @@ export class GenerateTranscriptionSummaryService {
    * @param {import('./transcriptSummaryInput.js').ParticipantSource[]} params.participants
    * @param {string|null} params.userDocId
    * @param {string} params.locale
+   * @param {string[]} params.transcriptionIds
    * @param {{ overview: string, findings: object[], limitations: string }} params.summary
    * @param {string} params.strategy
    * @param {number} params.droppedEvidence
    * @returns {TranscriptionSummary}
    */
-  toModel({ participants, userDocId, locale, summary, strategy, droppedEvidence }) {
+  toModel({
+    participants,
+    userDocId,
+    locale,
+    transcriptionIds,
+    summary,
+    strategy,
+    droppedEvidence,
+  }) {
     return new TranscriptionSummary({
       scope: userDocId ? 'participant' : 'study',
       userDocId: userDocId || null,
@@ -238,7 +253,7 @@ export class GenerateTranscriptionSummaryService {
         model: this.modelClient.model,
         locale,
       }),
-      transcriptionIds: summaryTranscriptionIds(participants),
+      transcriptionIds,
       participantCount: participants.length,
       droppedEvidence,
       generatedAt: this.FieldValue.serverTimestamp(),
@@ -246,8 +261,7 @@ export class GenerateTranscriptionSummaryService {
   }
 
   /**
-   * One participant: a single request, or chunked when their transcripts are
-   * larger than the budget.
+   * Summarise one participant, in chunks when their transcripts exceed the budget.
    *
    * @param {import('./transcriptSummaryInput.js').ParticipantSource} participant
    * @param {object} context
@@ -308,8 +322,7 @@ export class GenerateTranscriptionSummaryService {
   }
 
   /**
-   * Whole study: one request when everything fits, otherwise map-reduce over
-   * cached participant summaries.
+   * Summarise the whole study.
    *
    * @param {import('./transcriptSummaryInput.js').ParticipantSource[]} participants
    * @param {object} context
@@ -367,9 +380,7 @@ export class GenerateTranscriptionSummaryService {
   }
 
   /**
-   * Participant summary for the map step. A stored summary with the same
-   * fingerprint is reused; a new one is saved straight away so a retried job
-   * resumes instead of starting over.
+   * Participant summary for the map step, reused when its fingerprint matches.
    *
    * @param {import('./transcriptSummaryInput.js').ParticipantSource} participant
    * @param {object} context
@@ -396,6 +407,11 @@ export class GenerateTranscriptionSummaryService {
         participants: [participant],
         userDocId: participant.userDocId,
         locale: context.locale,
+        transcriptionIds: pointerTranscriptionIds(
+          context.pointers.filter(
+            (pointer) => pointer.userDocId === participant.userDocId,
+          ),
+        ),
         ...result,
       }),
     )
@@ -462,8 +478,7 @@ export class GenerateTranscriptionSummaryService {
       }),
     }))
     let groups = packIntoGroups(rendered, this.budget)
-    // Summaries larger than half the budget would each get their own group
-    // and never shrink; pair them so every round halves the count.
+    // Pair oversized summaries so each round still halves the count.
     if (groups.length > 1 && groups.length === rendered.length) {
       groups = []
       for (let i = 0; i < rendered.length; i += 2) {

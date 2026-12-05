@@ -1,10 +1,7 @@
 import { createHash } from 'node:crypto'
 import { toMillis } from '../../../core/utils/index.js'
 
-/**
- * Bump when prompts or output handling change, so cached summaries are
- * regenerated instead of reused.
- */
+/** Bump to regenerate cached summaries after prompt changes. */
 export const SUMMARY_PROMPT_VERSION = 1
 
 /**
@@ -238,7 +235,6 @@ export const splitBlock = (block, budget) => {
   }
 
   for (const rawLine of body) {
-    // A single line longer than the budget is truncated rather than dropped.
     const line = rawLine.length > room ? rawLine.slice(0, room) : rawLine
     if (size + line.length + 1 > room) flush()
     current.push(line)
@@ -319,15 +315,10 @@ export const summaryFingerprint = ({ participants, model, locale }) => {
 }
 
 /**
- * Transcription ids included in a summary, used by the client to detect
- * when new transcriptions arrived after the summary was generated.
+ * Sorted transcription ids a summary was built from, including empty ones.
  *
- * @param {ParticipantSource[]} participants
+ * @param {Array<{ transcriptionDocId: string }>} pointers
  * @returns {string[]}
  */
-export const summaryTranscriptionIds = (participants) =>
-  participants
-    .flatMap((participant) =>
-      participant.items.map(({ transcription }) => String(transcription.id)),
-    )
-    .sort()
+export const pointerTranscriptionIds = (pointers) =>
+  [...new Set(pointers.map((pointer) => String(pointer.transcriptionDocId)))].sort()

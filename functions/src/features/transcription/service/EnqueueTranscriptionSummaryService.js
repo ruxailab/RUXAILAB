@@ -8,14 +8,11 @@ import { resolveSummaryLocale } from './transcriptSummaryPrompt.js'
 
 export const TRANSCRIPTION_SUMMARY_JOB_TYPE = 'transcriptionSummary'
 
-// A pending job that has not moved for this long is treated as abandoned,
-// so it cannot block new requests forever. It covers three worker attempts
-// of up to 540 seconds each plus retry backoff.
+// Longer than three 540s worker attempts plus retry backoff.
 const STALE_PENDING_JOB_MS = 30 * 60 * 1000
 
 /**
- * Authorises a summary request and queues it, reusing a job that is already
- * pending for the same study and scope.
+ * Queues a transcription summary, reusing a pending job for the same scope.
  */
 export class EnqueueTranscriptionSummaryService {
   /**

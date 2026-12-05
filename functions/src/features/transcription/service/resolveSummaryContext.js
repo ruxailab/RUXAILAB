@@ -6,8 +6,7 @@ import {
 } from '../../../shared/auth/index.js'
 
 /**
- * Load and authorise the study behind a summary request. Used both when the
- * job is queued and again when it runs, so access removed in between is honoured.
+ * Load and authorise the study behind a summary request.
  *
  * @param {object} deps
  * @param {{ get: Function }} deps.answerRepository

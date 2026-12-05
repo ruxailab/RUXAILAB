@@ -1,9 +1,5 @@
 /**
- * AI summary of think-aloud transcriptions, for a whole study or one participant.
- *
- * Stored at:
- * - answers/{answersDocId}/analytics/transcriptionSummary (study)
- * - answers/{answersDocId}/analytics/transcriptionSummary__{userDocId} (participant)
+ * AI summary of transcriptions for a whole study or one participant.
  */
 export class TranscriptionSummary {
   /**
