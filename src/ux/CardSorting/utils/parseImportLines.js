@@ -80,7 +80,10 @@ export function normalizeImportFileText(text, filename = '') {
   const raw = String(text || '')
   if (!filename.toLowerCase().endsWith('.csv')) return raw
 
-  const values = raw.split(/\r?\n/).map(extractFirstCsvCell)
+  const values = raw
+    .replace(/^\uFEFF/, '')
+    .split(/\r?\n/)
+    .map(extractFirstCsvCell)
   const firstNonEmptyIndex = values.findIndex((value) => value)
   if (
     firstNonEmptyIndex >= 0 &&

@@ -183,6 +183,42 @@ describe('CardSortingImportDialog', () => {
     ])
   })
 
+  describe.each(['card', 'category'])('BOM-prefixed CSV %s imports', (type) => {
+    it.each([
+      [
+        'an unquoted header',
+        'title\r\nCheckout\r\nSearch',
+        ['Checkout', 'Search'],
+      ],
+      [
+        'a quoted header',
+        '"title"\r\nCheckout\r\nSearch',
+        ['Checkout', 'Search'],
+      ],
+      [
+        'a quoted header with multiple columns',
+        '"title",description\r\nCheckout,Payment\r\nSearch,Navigation',
+        ['Checkout', 'Search'],
+      ],
+      [
+        'a quoted first title without a header',
+        '"Account, ""settings""",Preferences\r\nSearch,Navigation',
+        ['Account, "settings"', 'Search'],
+      ],
+    ])('handles %s', async (_description, text, titles) => {
+      const wrapper = mountDialog({ type })
+      wrapper.vm.activeTab = 'file'
+      await wrapper.findComponent(CardSortingImportFilePanel).vm.applyFile({
+        name: 'items.csv',
+        text: async () => `\uFEFF${text}`,
+      })
+      await wrapper.vm.$nextTick()
+      await wrapper.findAll('button').at(-1).trigger('click')
+
+      expect(wrapper.emitted('import').at(-1)).toEqual([titles])
+    })
+  })
+
   it.each([
     [
       'TXT',
