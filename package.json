@@ -73,7 +73,7 @@
     "wavesurfer.js": "^7.12.12"
   },
   "devDependencies": {
-    "@babel/core": "^7.29.13",
+    "@babel/core": "^7.29.17",
     "@babel/eslint-parser": "^7.29.9",
     "@babel/plugin-proposal-optional-chaining": "^7.21.0",
     "@firebase/rules-unit-testing": "^5.0.2",
@@ -92,18 +92,18 @@
     "babel-plugin-transform-require-context": "^0.2.0",
     "eslint": "^9.39.5",
     "eslint-config-prettier": "^10.1.9",
-    "eslint-plugin-vue": "^10.12.0",
+    "eslint-plugin-vue": "^10.13.0",
     "eslint-plugin-vuetify": "^2.7.3",
     "fake-indexeddb": "^6.2.7",
-    "globals": "^17.14.0",
+    "globals": "^17.15.0",
     "husky": "^9.1.7",
-    "jsonc-eslint-parser": "^3.3.1",
-    "lint-staged": "^17.6.2",
-    "prettier": "^3.10.1",
+    "jsonc-eslint-parser": "^3.3.2",
+    "lint-staged": "^17.6.3",
+    "prettier": "^3.10.2",
     "sass": "~1.32.6",
     "sass-loader": "~8.0.0",
     "unplugin-vue-components": "^32.1.0",
-    "vue-eslint-parser": "^10.4.2",
+    "vue-eslint-parser": "^10.5.1",
     "yaml-eslint-parser": "^2.1.0"
   },
   "overrides": {
