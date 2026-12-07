@@ -35,6 +35,12 @@ describe('passwordPolicy', () => {
     ).toContain('passwordContainsEmail')
   })
 
+  it('rejects a password word embedded within the email local part', () => {
+    expect(
+      getPasswordIssues('test-word', 'prefix-testword55@example.com'),
+    ).toContain('passwordContainsEmail')
+  })
+
   it('does not compare words from the email domain', () => {
     expect(getPasswordIssues('MailService9!', 'person@mail.com')).not.toContain(
       'passwordContainsEmail',

@@ -44,15 +44,20 @@ const containsEmailPart = (password, email) => {
   if (!localPart) return false
 
   const passwordLower = password.toLowerCase()
+  const normalizedLocalPart = localPart.replace(/[^a-z0-9]/g, '')
   const parts = localPart.match(/[a-z0-9]+/g) || []
   const candidates = parts.filter((part) => part.length >= EMAIL_PART_MIN_LENGTH)
-  const joinedLocalPart = localPart.replace(/[^a-z0-9]/g, '')
+  const passwordWords = passwordLower.match(/[a-z]{3,}/g) || []
+  const joinedLocalPart = normalizedLocalPart
 
   if (joinedLocalPart.length >= EMAIL_LOCAL_PART_PATTERN_MIN_LENGTH) {
     candidates.push(joinedLocalPart)
   }
 
-  return candidates.some((part) => passwordLower.includes(part))
+  return (
+    passwordWords.some((word) => normalizedLocalPart.includes(word)) ||
+    candidates.some((part) => passwordLower.includes(part))
+  )
 }
 
 const hasPredictableDigitPattern = (password) =>
