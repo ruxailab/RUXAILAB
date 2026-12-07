@@ -16,7 +16,11 @@ const ALLOWED_IMPORT_EXTENSIONS = ['.csv', '.txt']
 export function parseImportLines(text, existingTitles = []) {
   const seen = new Set(
     existingTitles
-      .map((title) => String(title || '').trim().toLowerCase())
+      .map((title) =>
+        String(title || '')
+          .trim()
+          .toLowerCase(),
+      )
       .filter(Boolean),
   )
 
@@ -72,12 +76,14 @@ export function extractFirstCsvCell(line) {
   return (commaIndex === -1 ? input : input.slice(0, commaIndex)).trim()
 }
 
-export function normalizeImportFileText(text) {
+export function normalizeImportFileText(text, filename = '') {
   const raw = String(text || '')
-  const looksLikeCsv = raw.split(/\r?\n/).some((line) => line.includes(','))
-  if (!looksLikeCsv) return raw
+  if (!filename.toLowerCase().endsWith('.csv')) return raw
 
-  const values = raw.split(/\r?\n/).map(extractFirstCsvCell)
+  const values = raw
+    .replace(/^\uFEFF/, '')
+    .split(/\r?\n/)
+    .map(extractFirstCsvCell)
   const firstNonEmptyIndex = values.findIndex((value) => value)
   if (
     firstNonEmptyIndex >= 0 &&
