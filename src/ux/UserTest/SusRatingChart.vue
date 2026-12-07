@@ -61,6 +61,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import { getSUSRating } from './utils/susCalculator'
 
 const props = defineProps({
   scores: {
@@ -70,22 +71,21 @@ const props = defineProps({
 })
 
 const distributionData = computed(() => {
-  const total = props.scores.length
   const ranges = [
-    { label: 'Poor', range: '0-51', min: 0, max: 51, color: '#f44336' },
-    { label: 'OK', range: '52-67', min: 52, max: 67, color: '#ff9800' },
-    { label: 'Good', range: '68-83', min: 68, max: 83, color: '#2196f3' },
-    { label: 'Excellent', range: '84-100', min: 84, max: 100, color: '#4caf50' }
+    { label: 'Poor', range: '<51', color: '#f44336' },
+    { label: 'OK', range: '51-67.5', color: '#ff9800' },
+    { label: 'Good', range: '68-80', color: '#2196f3' },
+    { label: 'Excellent', range: '≥80.3', color: '#4caf50' }
   ]
 
   const maxCount = Math.max(
     ...ranges.map(range =>
-      props.scores.filter(score => score >= range.min && Math.floor(score) <= range.max).length
+      props.scores.filter(score => getSUSRating(score) === range.label).length
     )
   )
 
   return ranges.map(range => {
-    const count = props.scores.filter(score => score >= range.min && Math.floor(score) <= range.max).length
+    const count = props.scores.filter(score => getSUSRating(score) === range.label).length
     return {
       ...range,
       count,
