@@ -34,13 +34,13 @@
                     item.title || 'Untitled Variable'
                   }}</span>
                   <v-chip
-                    v-if="item.type === 'sus'"
+                    v-if="isFormType(item)"
                     size="small"
                     color="primary"
                     variant="tonal"
                     class="ml-2"
                   >
-                    {{ $t('CreateTask.selectItems.sus') }}
+                    {{ typeLabel(item.type) }}
                   </v-chip>
                 </v-expansion-panel-title>
                 <v-expansion-panel-text class="pa-4">
@@ -66,12 +66,27 @@
                       @update:model-value="markDirty"
                     />
                     <v-alert
-                      v-if="item.type === 'sus'"
+                      v-if="typeMessage(item.type)"
                       type="info"
                       variant="tonal"
                       density="compact"
                       class="mb-2"
-                      :text="$t('UserTestTable.messages.susVariable')"
+                      :text="typeMessage(item.type)"
+                    />
+                    <v-text-field
+                      v-if="item.type === 'post-form'"
+                      v-model="item.postForm"
+                      :label="$t('CreateTask.selectItems.googleFormsLink')"
+                      :placeholder="
+                        $t('CreateTask.configuration.postFormPlaceholder')
+                      "
+                      prepend-inner-icon="mdi-form-select"
+                      variant="outlined"
+                      density="comfortable"
+                      color="primary"
+                      class="mt-2"
+                      :rules="urlRules"
+                      @update:model-value="markDirty"
                     />
                     <div v-if="item.selectionField">
                       <div
@@ -126,7 +141,7 @@
                       </div>
                     </div>
                     <v-row align="center" class="mt-2">
-                      <v-col v-if="item.type !== 'sus'" cols="12" sm="5">
+                      <v-col v-if="!isFormType(item)" cols="12" sm="5">
                         <v-checkbox
                           v-model="item.selectionField"
                           :label="$t('UserTestTable.checkboxes.selectionField')"
@@ -134,7 +149,7 @@
                           @update:model-value="selectField(i), markDirty()"
                         />
                       </v-col>
-                      <v-col v-if="item.type !== 'sus'" cols="12" sm="5">
+                      <v-col v-if="!isFormType(item)" cols="12" sm="5">
                         <v-checkbox
                           v-model="item.textField"
                           :label="$t('UserTestTable.checkboxes.textField')"
@@ -142,7 +157,7 @@
                           @update:model-value="selectText(i), markDirty()"
                         />
                       </v-col>
-                      <v-spacer v-if="item.type === 'sus'" />
+                      <v-spacer v-if="isFormType(item)" />
                       <v-col cols="12" sm="auto" class="text-right">
                         <v-btn icon color="error" @click="deleteItem(i)">
                           <v-icon>mdi-trash-can-outline</v-icon>
@@ -221,6 +236,17 @@
               density="comfortable"
               color="primary"
             />
+            <v-text-field
+              v-if="type === 'post-test' && newItemType === 'post-form'"
+              v-model="newItemLink"
+              :label="$t('CreateTask.selectItems.googleFormsLink')"
+              :placeholder="$t('CreateTask.configuration.postFormPlaceholder')"
+              prepend-inner-icon="mdi-form-select"
+              variant="outlined"
+              density="comfortable"
+              color="primary"
+              :rules="urlRules"
+            />
           </v-form>
         </v-card-text>
         <v-card-actions>
@@ -270,6 +296,7 @@ const { t } = useI18n()
 
 const newItem = ref('')
 const newItemType = ref('question')
+const newItemLink = ref('')
 const items = ref([])
 const show = ref(false)
 const valid = ref(false)
@@ -280,10 +307,37 @@ const isDirty = ref(false)
 const test = computed(() => store.getters.test)
 
 // Post-test variables can be a question or one of the forms tasks use.
+// The values match the task types, so the same answers and analytics apply.
 const variableTypes = computed(() => [
   { label: t('UserTestTable.variableTypes.question'), value: 'question' },
   { label: t('CreateTask.selectItems.sus'), value: 'sus' },
+  { label: t('CreateTask.selectItems.nasaTlx'), value: 'nasa-tlx' },
+  { label: t('CreateTask.selectItems.tam1'), value: 'tam-1' },
+  { label: t('CreateTask.selectItems.tam2'), value: 'tam-2' },
+  { label: t('CreateTask.selectItems.tam3'), value: 'tam-3' },
+  { label: t('CreateTask.selectItems.googleFormsLink'), value: 'post-form' },
 ])
+
+const typeMessages = computed(() => ({
+  sus: t('UserTestTable.messages.susVariable'),
+  'nasa-tlx': t('UserTestTable.messages.nasaTlxVariable'),
+  'tam-1': t('UserTestTable.messages.tamVariable'),
+  'tam-2': t('UserTestTable.messages.tamVariable'),
+  'tam-3': t('UserTestTable.messages.tamVariable'),
+  'post-form': t('UserTestTable.messages.postFormVariable'),
+}))
+
+// Same rules the task form link uses.
+const urlRules = computed(() => [
+  (v) => !!v || t('CreateTask.validation.fieldRequired'),
+  (v) => /^https?:\/\/.+/.test(v) || t('CreateTask.validation.validUrl'),
+])
+
+// Variables saved before types existed have no type and act as questions.
+const isFormType = (item) => !!item?.type && item.type !== 'question'
+const typeLabel = (type) =>
+  variableTypes.value.find((option) => option.value === type)?.label ?? ''
+const typeMessage = (type) => typeMessages.value[type] ?? ''
 
 const markDirty = () => {
   isDirty.value = true
@@ -295,6 +349,7 @@ const showModal = () => {
   show.value = true
   newItem.value = ''
   newItemType.value = 'question'
+  newItemLink.value = ''
   form.value?.resetValidation()
 }
 
@@ -347,15 +402,19 @@ const saveNewItem = async () => {
 
   try {
     isSaving.value = true
-    const isSus = props.type === 'post-test' && newItemType.value === 'sus'
+    const variableType =
+      props.type === 'post-test' ? newItemType.value : 'question'
     items.value.push({
       answer: '',
       title: newItem.value.trim(),
       description: '',
       selectionFields: [],
       selectionField: false,
-      textField: !isSus,
-      ...(props.type === 'post-test' && { type: newItemType.value }),
+      textField: variableType === 'question',
+      ...(props.type === 'post-test' && { type: variableType }),
+      ...(variableType === 'post-form' && {
+        postForm: newItemLink.value.trim(),
+      }),
     })
     newItem.value = ''
     show.value = false

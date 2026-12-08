@@ -21,7 +21,7 @@ const structuredSartFields = [
   'informationQuality',
   'familiarity',
 ]
-const structuredTamSizes = {
+export const structuredTamSizes = {
   'tam-1': {
     perceivedUsefulness: 10,
     perceivedEaseOfUse: 10,

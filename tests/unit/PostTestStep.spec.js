@@ -42,11 +42,34 @@ const mountStep = (locale, props = {}) =>
         'v-radio': true,
         'v-row': { template: '<div><slot /></div>' },
         'v-col': { template: '<div><slot /></div>' },
-        'v-btn': { template: '<button><slot /></button>' },
+        'v-btn': {
+          props: ['href'],
+          template: '<button :data-href="href"><slot /></button>',
+        },
         SusForm: {
           name: 'SusForm',
           props: ['modelValue', 'taskIndex'],
           template: '<div class="sus-form" />',
+        },
+        nasaTlxForm: {
+          name: 'nasaTlxForm',
+          props: ['nasaTlx'],
+          template: '<div class="nasa-form" />',
+        },
+        TamForm1: {
+          name: 'TamForm1',
+          props: ['modelValue', 'taskIndex'],
+          template: '<div class="tam-form" />',
+        },
+        TamForm2: {
+          name: 'TamForm2',
+          props: ['modelValue', 'taskIndex'],
+          template: '<div class="tam-form" />',
+        },
+        TamForm3: {
+          name: 'TamForm3',
+          props: ['modelValue', 'taskIndex'],
+          template: '<div class="tam-form" />',
         },
       },
     },
@@ -176,6 +199,102 @@ describe('PostTestStep', () => {
 
       expect(wrapper.find('.sus-form').exists()).toBe(false)
       expect(wrapper.find('input').exists()).toBe(true)
+    })
+  })
+
+  describe('NASA-TLX, TAM and form variables', () => {
+    const buttonByText = (wrapper, label) =>
+      wrapper.findAll('button').find((b) => b.text() === label)
+    const lastAnswers = (wrapper) =>
+      wrapper.emitted('update:postTestAnswer').at(-1)[0]
+
+    it('shows the NASA-TLX form, starts empty and does not block Next', async () => {
+      const wrapper = mountStep('en', {
+        postTest: [{ title: 'Workload', type: 'nasa-tlx' }, { title: 'End' }],
+      })
+
+      expect(wrapper.find('.nasa-form').exists()).toBe(true)
+      expect(lastAnswers(wrapper)[0].nasaTlxAnswers).toEqual({})
+      expect(
+        buttonByText(wrapper, 'Next').attributes('disabled'),
+      ).toBeUndefined()
+
+      wrapper
+        .findComponent({ name: 'nasaTlxForm' })
+        .vm.$emit('update:nasaTlx', { mentalDemand: 40, effort: 70 })
+      await wrapper.vm.$nextTick()
+
+      expect(lastAnswers(wrapper)[0]).toMatchObject({
+        answer: '',
+        nasaTlxAnswers: { mentalDemand: 40, effort: 70 },
+      })
+    })
+
+    it('shows the matching TAM form and blocks Next until it is complete', async () => {
+      const wrapper = mountStep('en', {
+        postTest: [{ title: 'Acceptance', type: 'tam-1' }, { title: 'End' }],
+      })
+
+      expect(wrapper.findComponent({ name: 'TamForm1' }).exists()).toBe(true)
+      expect(lastAnswers(wrapper)[0].tamAnswers).toEqual({
+        perceivedUsefulness: Array(10).fill(null),
+        perceivedEaseOfUse: Array(10).fill(null),
+      })
+      expect(buttonByText(wrapper, 'Next').attributes('disabled')).toBeDefined()
+
+      const half = { perceivedUsefulness: Array(10).fill(3) }
+      wrapper
+        .findComponent({ name: 'TamForm1' })
+        .vm.$emit('update:modelValue', half)
+      await wrapper.vm.$nextTick()
+      expect(lastAnswers(wrapper)[0].tamAnswers.perceivedEaseOfUse).toEqual(
+        Array(10).fill(null),
+      )
+      expect(buttonByText(wrapper, 'Next').attributes('disabled')).toBeDefined()
+
+      wrapper
+        .findComponent({ name: 'TamForm1' })
+        .vm.$emit('update:modelValue', {
+          ...half,
+          perceivedEaseOfUse: Array(10).fill(5),
+        })
+      await wrapper.vm.$nextTick()
+      expect(
+        buttonByText(wrapper, 'Next').attributes('disabled'),
+      ).toBeUndefined()
+    })
+
+    it('uses the TAM-3 form for a tam-3 variable', () => {
+      const wrapper = mountStep('en', {
+        postTest: [{ title: 'Acceptance', type: 'tam-3' }],
+        postTestAnswer: [{ answer: '' }],
+      })
+
+      expect(wrapper.findComponent({ name: 'TamForm3' }).exists()).toBe(true)
+      expect(Object.keys(lastAnswers(wrapper)[0].tamAnswers)).toHaveLength(17)
+    })
+
+    it('links a form variable to its form in a new tab', () => {
+      const wrapper = mountStep('en', {
+        postTest: [
+          {
+            title: 'Feedback',
+            type: 'post-form',
+            postForm: 'https://forms.gle/abc',
+          },
+        ],
+        postTestAnswer: [{ answer: '' }],
+      })
+
+      expect(wrapper.text()).toContain(
+        'Open the form, fill it in, then come back here to continue.',
+      )
+      expect(buttonByText(wrapper, 'Open form').attributes('data-href')).toBe(
+        'https://forms.gle/abc',
+      )
+      expect(
+        buttonByText(wrapper, 'Done').attributes('disabled'),
+      ).toBeUndefined()
     })
   })
 })

@@ -96,10 +96,43 @@
                 :task-index="step"
                 @update:model-value="updateSusAnswers(step, $event)"
               />
-              <p v-if="isSusIncomplete" class="text-error text-center mt-4">
-                {{ $t('UserTestView.TaskStep.validationError') }}
-              </p>
             </div>
+            <div v-else-if="currentItem.type === 'nasa-tlx'" class="mx-auto">
+              <nasaTlxForm
+                :nasa-tlx="localAnswers[step].nasaTlxAnswers"
+                @update:nasa-tlx="updateNasaTlxAnswers(step, $event)"
+              />
+            </div>
+            <div v-else-if="tamForm" class="mx-auto">
+              <component
+                :is="tamForm"
+                :model-value="localAnswers[step].tamAnswers"
+                :task-index="step"
+                @update:model-value="updateTamAnswers(step, $event)"
+              />
+            </div>
+            <div
+              v-else-if="currentItem.type === 'post-form'"
+              class="text-center"
+            >
+              <p class="text-body-1 text-medium-emphasis mb-4">
+                {{ $t('UserTestView.PostTestStep.formHint') }}
+              </p>
+              <v-btn
+                :href="currentItem.postForm"
+                target="_blank"
+                rel="noopener noreferrer"
+                rounded="pill"
+                color="primary"
+                variant="flat"
+                prepend-icon="mdi-open-in-new"
+              >
+                {{ $t('UserTestView.PostTestStep.openForm') }}
+              </v-btn>
+            </div>
+            <p v-if="isFormIncomplete" class="text-error text-center mt-4">
+              {{ $t('UserTestView.TaskStep.validationError') }}
+            </p>
           </div>
 
           <v-row justify="space-between" class="mt-2">
@@ -120,7 +153,7 @@
                 rounded="pill"
                 color="primary"
                 variant="flat"
-                :disabled="isSusIncomplete"
+                :disabled="isFormIncomplete"
                 @click="next"
               >
                 {{ $t('UserTestView.PostTestStep.next') }}
@@ -130,7 +163,7 @@
                 rounded="pill"
                 color="primary"
                 variant="flat"
-                :disabled="isSusIncomplete"
+                :disabled="isFormIncomplete"
                 @click="$emit('done')"
               >
                 {{ $t('UserTestView.PostTestStep.done') }}
@@ -146,6 +179,11 @@
 <script setup>
 import ShowInfo from '@/shared/components/ShowInfo.vue'
 import SusForm from '@/ux/UserTest/SusForm.vue'
+import nasaTlxForm from '@/ux/UserTest/components/nasaTlxForm.vue'
+import TamForm1 from '@/ux/UserTest/components/TamForm1.vue'
+import TamForm2 from '@/ux/UserTest/components/TamForm2.vue'
+import TamForm3 from '@/ux/UserTest/components/TamForm3.vue'
+import { structuredTamSizes } from '@/ux/UserTest/utils/structuredActivity'
 import { ref, computed, watch } from 'vue'
 
 const props = defineProps({
@@ -182,6 +220,32 @@ const normalizeSusAnswers = (values) =>
     typeof values?.[index] === 'number' ? values[index] : null,
   )
 
+const TAM_FORMS = { 'tam-1': TamForm1, 'tam-2': TamForm2, 'tam-3': TamForm3 }
+
+const isObject = (value) =>
+  !!value && typeof value === 'object' && !Array.isArray(value)
+
+// One slot per TAM statement, sized like the task TAM forms; null until answered.
+const normalizeTamAnswers = (type, values) => {
+  const source = isObject(values) ? values : {}
+  return Object.fromEntries(
+    Object.entries(structuredTamSizes[type]).map(([construct, size]) => [
+      construct,
+      Array.from({ length: size }, (_, index) =>
+        typeof source[construct]?.[index] === 'number'
+          ? source[construct][index]
+          : null,
+      ),
+    ]),
+  )
+}
+
+// True when a form variable has no answer object of its own yet.
+const isMissingFormAnswers = (question, answer) =>
+  (question?.type === 'sus' && !Array.isArray(answer?.susAnswers)) ||
+  (question?.type === 'nasa-tlx' && !isObject(answer?.nasaTlxAnswers)) ||
+  (!!TAM_FORMS[question?.type] && !isObject(answer?.tamAnswers))
+
 const normalizeAnswers = (questions, answers) => {
   if (!Array.isArray(questions)) return []
 
@@ -193,6 +257,17 @@ const normalizeAnswers = (questions, answers) => {
     }
     if (question?.type === 'sus') {
       normalized.susAnswers = normalizeSusAnswers(normalized.susAnswers)
+    }
+    if (question?.type === 'nasa-tlx') {
+      normalized.nasaTlxAnswers = isObject(normalized.nasaTlxAnswers)
+        ? normalized.nasaTlxAnswers
+        : {}
+    }
+    if (TAM_FORMS[question?.type]) {
+      normalized.tamAnswers = normalizeTamAnswers(
+        question.type,
+        normalized.tamAnswers,
+      )
     }
     return normalized
   })
@@ -209,14 +284,23 @@ const progressPercentage = computed(() => {
   if (!hasQuestions.value) return 100
   return ((step.value + 1) / props.postTest.length) * 100
 })
-// Like a SUS task, all 10 statements must be answered before moving on.
-const isSusIncomplete = computed(
-  () =>
-    currentItem.value?.type === 'sus' &&
-    !(localAnswers.value[step.value]?.susAnswers ?? []).every(
-      (value) => typeof value === 'number',
-    ),
-)
+const tamForm = computed(() => TAM_FORMS[currentItem.value?.type] ?? null)
+
+// SUS and TAM need every statement answered before moving on. NASA-TLX
+// sliders always hold a value, and a form link can't be checked from here.
+const isFormIncomplete = computed(() => {
+  const answer = localAnswers.value[step.value]
+  const isNumber = (value) => typeof value === 'number'
+  if (currentItem.value?.type === 'sus') {
+    return !(answer?.susAnswers ?? []).every(isNumber)
+  }
+  if (tamForm.value) {
+    return !Object.values(answer?.tamAnswers ?? {}).every((values) =>
+      values.every(isNumber),
+    )
+  }
+  return false
+})
 
 const next = () => {
   if (!hasQuestions.value) return
@@ -228,7 +312,7 @@ const prev = () => {
 }
 
 const handleEnter = () => {
-  if (isSusIncomplete.value) return
+  if (isFormIncomplete.value) return
   if (!hasQuestions.value || isLastStep.value) {
     emit('done')
     return
@@ -254,6 +338,22 @@ const updateSusAnswers = (index, values) => {
   emit('update:postTestAnswer', localAnswers.value)
 }
 
+const updateNasaTlxAnswers = (index, values) => {
+  if (!localAnswers.value[index]) return
+  localAnswers.value[index].nasaTlxAnswers = { ...values }
+  emit('update:postTestAnswer', localAnswers.value)
+}
+
+const updateTamAnswers = (index, values) => {
+  const question = props.postTest?.[index]
+  if (!localAnswers.value[index] || !TAM_FORMS[question?.type]) return
+  localAnswers.value[index].tamAnswers = normalizeTamAnswers(
+    question.type,
+    values,
+  )
+  emit('update:postTestAnswer', localAnswers.value)
+}
+
 watch(
   [() => props.postTest, () => props.postTestAnswer],
   ([questions, answers]) => {
@@ -264,10 +364,8 @@ watch(
       (!Array.isArray(answers) ||
         answers.length !== questions.length ||
         answers.some((answer) => !answer || typeof answer !== 'object') ||
-        questions.some(
-          (question, index) =>
-            question?.type === 'sus' &&
-            !Array.isArray(answers[index]?.susAnswers),
+        questions.some((question, index) =>
+          isMissingFormAnswers(question, answers[index]),
         ))
     ) {
       emit('update:postTestAnswer', localAnswers.value)
