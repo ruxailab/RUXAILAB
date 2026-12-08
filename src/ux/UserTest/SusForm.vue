@@ -7,23 +7,34 @@
           mdi-clipboard-list-outline
         </v-icon>
         <h3 class="text-h6 font-weight-bold text-primary mb-2">
-          System Usability Scale (SUS)
+          {{ $t('UserTestView.SusForm.title') }}
         </h3>
-        <p class="text-body-2 text-grey-darken-3 mb-2">
-          Please evaluate the system you just used by answering the following
-          <strong>10 questions</strong>. Rate each statement on a scale from
-          <strong>Strongly Disagree</strong> to <strong>Strongly Agree</strong>.
-        </p>
+        <i18n-t
+          keypath="UserTestView.SusForm.intro"
+          tag="p"
+          class="text-body-2 text-grey-darken-3 mb-2"
+        >
+          <template #questions>
+            <strong>{{ $t('UserTestView.SusForm.questionCount') }}</strong>
+          </template>
+          <template #low>
+            <strong>{{ $t(susLabels[0]) }}</strong>
+          </template>
+          <template #high>
+            <strong>{{ $t(susLabels[4]) }}</strong>
+          </template>
+        </i18n-t>
         <p class="text-body-2 text-grey-darken-3">
-          Your honest feedback helps us understand the usability of the system.
-          All questions are required.
+          {{ $t('UserTestView.SusForm.feedback') }}
         </p>
       </v-card-text>
     </v-card>
 
     <!-- Progress indicator -->
     <div class="d-flex align-center mb-4">
-      <span class="text-subtitle-1">Progress: {{ completedCount }}/10</span>
+      <span class="text-subtitle-1">{{
+        $t('UserTestView.SusForm.progress', { count: completedCount })
+      }}</span>
       <v-progress-linear
         class="ml-4"
         :model-value="(completedCount / 10) * 100"
@@ -42,7 +53,7 @@
       }"
     >
       <v-card-text>
-        <span :class="{ 'text-error': !answers[i] }">{{ question }} *</span>
+        <span :class="{ 'text-error': !answers[i] }">{{ $t(question) }} *</span>
         <v-divider class="my-2" />
 
         <!-- Aquí sí funciona correctamente -->
@@ -56,7 +67,7 @@
           >
             <template #label>
               <div class="text-center mt-1">
-                {{ susLabels[n - 1] }}
+                {{ $t(susLabels[n - 1]) }}
               </div>
             </template>
           </v-radio>
@@ -101,25 +112,17 @@ const answers = computed({
 })
 
 const susLabels = [
-  'Strongly Disagree',
-  'Disagree',
-  'Neutral',
-  'Agree',
-  'Strongly Agree',
-]
+  'stronglyDisagree',
+  'disagree',
+  'neutral',
+  'agree',
+  'stronglyAgree',
+].map((label) => `UserTestView.SusForm.labels.${label}`)
 
-const susQuestions = [
-  'I think that I would like to use this system frequently.',
-  'I found the system unnecessarily complex.',
-  'I thought the system was easy to use.',
-  'I think that I would need the support of a technical person to be able to use this system.',
-  'I found the various functions in this system were well integrated.',
-  'I thought there was too much inconsistency in this system.',
-  'I would imagine that most people would learn to use this system very quickly.',
-  'I found the system very cumbersome to use.',
-  'I felt very confident using the system.',
-  'I needed to learn a lot of things before I could get going with this system.',
-]
+const susQuestions = Array.from(
+  { length: 10 },
+  (_, i) => `UserTestView.SusForm.questions.q${i + 1}`,
+)
 
 const updateAnswer = (index, value) => {
   const nextAnswers = [...answers.value]

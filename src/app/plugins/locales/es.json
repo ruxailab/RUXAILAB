@@ -2211,6 +2211,32 @@
       "next": "Siguiente",
       "done": "Hecho"
     },
+    "SusForm": {
+      "title": "Escala de Usabilidad del Sistema (SUS)",
+      "intro": "Evalúa el sistema que acabas de usar respondiendo las siguientes {questions}. Califica cada afirmación en una escala de {low} a {high}.",
+      "questionCount": "10 preguntas",
+      "feedback": "Tu opinión sincera nos ayuda a entender la usabilidad del sistema. Todas las preguntas son obligatorias.",
+      "progress": "Progreso: {count}/10",
+      "labels": {
+        "stronglyDisagree": "Muy en Desacuerdo",
+        "disagree": "En Desacuerdo",
+        "neutral": "Neutral",
+        "agree": "De Acuerdo",
+        "stronglyAgree": "Muy de Acuerdo"
+      },
+      "questions": {
+        "q1": "Creo que me gustaría usar este sistema con frecuencia.",
+        "q2": "Encontré el sistema innecesariamente complejo.",
+        "q3": "Pensé que el sistema era fácil de usar.",
+        "q4": "Creo que necesitaría el apoyo de una persona técnica para poder usar este sistema.",
+        "q5": "Encontré que las diversas funciones de este sistema estaban bien integradas.",
+        "q6": "Pensé que había demasiada inconsistencia en este sistema.",
+        "q7": "Imagino que la mayoría de las personas aprenderían a usar este sistema muy rápidamente.",
+        "q8": "Encontré el sistema muy complicado de usar.",
+        "q9": "Me sentí muy seguro al usar el sistema.",
+        "q10": "Necesité aprender muchas cosas antes de poder empezar a usar este sistema."
+      }
+    },
     "buttons": {
       "done": "Hecho"
     },
