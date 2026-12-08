@@ -51,6 +51,15 @@
                   >
                     mdi-alert-circle
                   </v-icon>
+                  <v-chip
+                    v-if="item.type === 'sus'"
+                    size="small"
+                    color="primary"
+                    variant="tonal"
+                    class="ml-2"
+                  >
+                    {{ $t('CreateTask.selectItems.sus') }}
+                  </v-chip>
                 </div>
               </v-expansion-panel-title>
               <v-expansion-panel-text class="pa-md-4">
@@ -76,6 +85,14 @@
                     class="mb-4"
                     :disabled="isTemplate"
                     @update:model-value="markDirty"
+                  />
+                  <v-alert
+                    v-if="item.type === 'sus'"
+                    type="info"
+                    variant="tonal"
+                    density="compact"
+                    class="mb-2"
+                    :text="$t('UserTestTable.messages.susVariable')"
                   />
                   <div v-if="item.selectionField">
                     <div
@@ -130,7 +147,7 @@
                     </div>
                   </div>
                   <v-row align="center" class="mt-2">
-                    <v-col cols="12" sm="5">
+                    <v-col v-if="item.type !== 'sus'" cols="12" sm="5">
                       <v-checkbox
                         v-model="item.selectionField"
                         :label="$t('UserTestTable.checkboxes.selectionField')"
@@ -139,7 +156,7 @@
                         @update:model-value="(selectField(i), markDirty())"
                       />
                     </v-col>
-                    <v-col cols="12" sm="5">
+                    <v-col v-if="item.type !== 'sus'" cols="12" sm="5">
                       <v-checkbox
                         v-model="item.textField"
                         :label="$t('UserTestTable.checkboxes.textField')"
@@ -148,6 +165,7 @@
                         @update:model-value="(selectText(i), markDirty())"
                       />
                     </v-col>
+                    <v-spacer v-if="item.type === 'sus'" />
                     <v-col cols="12" sm="auto" class="text-right">
                       <v-btn
                         icon
@@ -221,6 +239,18 @@
             color="primary"
             :disabled="isTemplate"
             @update:model-value="markDirty"
+          />
+          <v-select
+            v-if="type === 'post-test'"
+            v-model="newItemType"
+            :items="variableTypes"
+            item-title="label"
+            item-value="value"
+            :label="$t('UserTestTable.inputs.variableType')"
+            variant="outlined"
+            density="comfortable"
+            color="primary"
+            :disabled="isTemplate"
           />
         </v-form>
       </v-card-text>
@@ -317,6 +347,7 @@ const store = useStore()
 const { t } = useI18n()
 
 const newItem = ref('')
+const newItemType = ref('question')
 const items = ref([])
 const show = ref(false)
 const valid = ref(false)
@@ -332,6 +363,12 @@ const pendingDeleteOptionIndices = ref({
 })
 
 const test = computed(() => store.getters.test)
+
+// Post-test variables can be a question or one of the forms tasks use.
+const variableTypes = computed(() => [
+  { label: t('UserTestTable.variableTypes.question'), value: 'question' },
+  { label: t('CreateTask.selectItems.sus'), value: 'sus' },
+])
 
 const allItemsValid = computed(() => {
   return items.value.every((item) => item.title && item.title.trim())
@@ -357,6 +394,7 @@ const showModal = () => {
   if (props.isTemplate) return
   show.value = true
   newItem.value = ''
+  newItemType.value = 'question'
   form.value?.resetValidation()
 }
 
@@ -436,13 +474,15 @@ const saveNewItem = async () => {
 
   try {
     isSaving.value = true
+    const isSus = props.type === 'post-test' && newItemType.value === 'sus'
     items.value.push({
       answer: '',
       title: newItem.value.trim(),
       description: '',
       selectionFields: [],
       selectionField: false,
-      textField: true,
+      textField: !isSus,
+      ...(props.type === 'post-test' && { type: newItemType.value }),
     })
     newItem.value = ''
     show.value = false

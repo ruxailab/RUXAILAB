@@ -43,6 +43,11 @@ const mountStep = (locale, props = {}) =>
         'v-row': { template: '<div><slot /></div>' },
         'v-col': { template: '<div><slot /></div>' },
         'v-btn': { template: '<button><slot /></button>' },
+        SusForm: {
+          name: 'SusForm',
+          props: ['modelValue', 'taskIndex'],
+          template: '<div class="sus-form" />',
+        },
       },
     },
   })
@@ -110,5 +115,67 @@ describe('PostTestStep', () => {
     expect(questions[0].answer).toBeUndefined()
     const emitted = wrapper.emitted('update:postTestAnswer').at(-1)[0]
     expect(emitted[0].answer).toBe('Very easy')
+  })
+
+  describe('SUS variable', () => {
+    const susPostTest = [
+      { title: 'About the app', type: 'sus' },
+      { title: 'Anything else?', textField: true },
+    ]
+    const buttonByText = (wrapper, label) =>
+      wrapper.findAll('button').find((b) => b.text() === label)
+
+    it('shows the SUS form and adds 10 empty SUS answers', () => {
+      const wrapper = mountStep('en', { postTest: susPostTest })
+
+      expect(wrapper.find('.sus-form').exists()).toBe(true)
+      expect(wrapper.find('input').exists()).toBe(false)
+      const emitted = wrapper.emitted('update:postTestAnswer').at(-1)[0]
+      expect(emitted[0].susAnswers).toEqual(Array(10).fill(null))
+      expect(emitted[1].susAnswers).toBeUndefined()
+    })
+
+    it('blocks Next until all 10 statements are answered', async () => {
+      const wrapper = mountStep('en', { postTest: susPostTest })
+
+      expect(buttonByText(wrapper, 'Next').attributes('disabled')).toBeDefined()
+      expect(wrapper.text()).toContain(
+        'Please answer all questions before continuing.',
+      )
+
+      wrapper
+        .findComponent({ name: 'SusForm' })
+        .vm.$emit('update:modelValue', [4, 2, 4, 2, 4, 2, 4, 2, 4, 2])
+      await wrapper.vm.$nextTick()
+
+      expect(
+        buttonByText(wrapper, 'Next').attributes('disabled'),
+      ).toBeUndefined()
+      const emitted = wrapper.emitted('update:postTestAnswer').at(-1)[0]
+      expect(emitted[0].susAnswers).toEqual([4, 2, 4, 2, 4, 2, 4, 2, 4, 2])
+      expect(emitted[0].answer).toBe('')
+    })
+
+    it('keeps SUS answers that were already saved', () => {
+      const saved = [5, 1, 5, 1, 5, 1, 5, 1, 5, 1]
+      const wrapper = mountStep('en', {
+        postTest: susPostTest,
+        postTestAnswer: [{ answer: '', susAnswers: saved }, { answer: '' }],
+      })
+
+      expect(
+        wrapper.findComponent({ name: 'SusForm' }).props('modelValue'),
+      ).toEqual(saved)
+      expect(
+        buttonByText(wrapper, 'Next').attributes('disabled'),
+      ).toBeUndefined()
+    })
+
+    it('treats a variable without a type as a normal question', () => {
+      const wrapper = mountStep('en')
+
+      expect(wrapper.find('.sus-form').exists()).toBe(false)
+      expect(wrapper.find('input').exists()).toBe(true)
+    })
   })
 })

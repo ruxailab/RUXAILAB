@@ -1796,6 +1796,7 @@
       "testConfiguration": "Configuración del estudio"
     },
     "messages": {
+      "susVariable": "Los participantes responderán las 10 afirmaciones de la Escala de Usabilidad del Sistema.",
       "noTasks": "No tienes ninguna tarea, crea una para continuar.",
       "noVariables": "No se han añadido variables aún. Haz clic abajo para crear una nueva variable.",
       "noOptions": "No se han añadido opciones.",
@@ -1804,6 +1805,7 @@
       "studyHasAnswers": "Este estudio ya tiene respuestas, por lo que las tareas ya no se pueden reordenar"
     },
     "inputs": {
+      "variableType": "Tipo de variable",
       "consent": "Consentimiento",
       "variableName": "Título de la Variable",
       "description": "Descripción (Opcional)",
@@ -1816,6 +1818,9 @@
       "textField": "Campo de texto",
       "textAnswer": "Respuesta de texto",
       "selectionAnswer": "Respuesta de selección"
+    },
+    "variableTypes": {
+      "question": "Pregunta"
     },
     "buttons": {
       "createNewVariable": "Crear una nueva variable",
