@@ -11,7 +11,7 @@
         variant="elevated"
         size="small"
         class="coming-soon-chip"
-        :class="{ 'pulse-animation': webinarStatus.text === 'Live' }"
+        :class="{ 'pulse-animation': webinarStatus.status === 'live' }"
       >
         <v-icon
           v-if="webinarStatus.icon"
@@ -144,6 +144,7 @@ const webinarStatus = computed(() => {
   if (!webinar.value.dateObj) {
     return {
       show: true,
+      status: 'comingSoon',
       text: t('Dashboard.comingSoon'),
       color: 'primary',
       icon: 'mdi-clock-outline',
@@ -160,6 +161,7 @@ const webinarStatus = computed(() => {
   if (diffHours < -1) {
     return {
       show: true,
+      status: 'ended',
       text: t('Dashboard.webinar.ended'),
       color: 'grey',
       icon: 'mdi-check-circle',
@@ -170,6 +172,7 @@ const webinarStatus = computed(() => {
   if (diffHours <= 0 && diffHours >= -1) {
     return {
       show: true,
+      status: 'live',
       text: t('Dashboard.webinar.live'),
       color: 'error',
       icon: 'mdi-access-point',
@@ -180,6 +183,7 @@ const webinarStatus = computed(() => {
   if (diffHours > 0 && diffHours < 24) {
     return {
       show: true,
+      status: 'today',
       text: t('Dashboard.webinar.today'),
       color: 'warning',
       icon: 'mdi-calendar-today',
@@ -190,6 +194,7 @@ const webinarStatus = computed(() => {
   if (diffDays >= 1 && diffDays < 7) {
     return {
       show: true,
+      status: 'comingSoon',
       text: t('Dashboard.comingSoon'),
       color: 'primary',
       icon: 'mdi-clock-outline',
@@ -197,53 +202,54 @@ const webinarStatus = computed(() => {
   }
 
   // Don't show chip if more than a week away
-  return { show: false, text: '', color: 'primary', icon: '' }
+  return {
+    show: false,
+    status: 'comingSoon',
+    text: '',
+    color: 'primary',
+    icon: '',
+  }
 })
 
 const buttonConfig = computed(() => {
-  const status = webinarStatus.value.text
+  const status = webinarStatus.value.status
   const link =
     webinar.value.link ||
     webinar.value.url ||
     'https://discord.com/channels/1209902463239593984/1451552153251348592'
 
-  if (status === 'Live') {
-    return {
+  const configs = {
+    live: {
       text: t('Dashboard.webinar.joinNow'),
       icon: 'mdi-video',
       color: 'error',
       disabled: false,
       action: () => window.open(link, '_blank'),
-    }
-  }
-
-  if (status === 'Ended') {
-    return {
+    },
+    ended: {
       text: t('Dashboard.webinar.webinarEnded'),
       icon: 'mdi-check-circle',
       color: 'grey',
       disabled: true,
       action: () => {},
-    }
-  }
-
-  if (status === 'Today') {
-    return {
+    },
+    today: {
       text: t('Dashboard.webinar.startingToday'),
       icon: 'mdi-calendar-clock',
       color: 'warning',
       disabled: true,
       action: () => {},
-    }
+    },
+    comingSoon: {
+      text: t('Dashboard.comingSoon'),
+      icon: 'mdi-calendar-clock',
+      color: 'primary',
+      disabled: true,
+      action: () => {},
+    },
   }
 
-  return {
-    text: t('Dashboard.comingSoon'),
-    icon: 'mdi-calendar-clock',
-    color: 'primary',
-    disabled: true,
-    action: () => {},
-  }
+  return configs[status] || configs.comingSoon
 })
 </script>
 
