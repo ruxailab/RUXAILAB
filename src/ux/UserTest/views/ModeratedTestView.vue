@@ -431,6 +431,9 @@
               :pre-test="test.testStructure.preTest"
               :pre-test-answer="localTestAnswer.preTestAnswer"
               :pre-test-completed="localTestAnswer.preTestCompleted"
+              @update:pre-test-answer="
+                (val) => (localTestAnswer.preTestAnswer = val)
+              "
               @selection-changed="handleStructuredSelectionChanged"
               @done="completeStep(taskIndex, 'preTest')"
             />
