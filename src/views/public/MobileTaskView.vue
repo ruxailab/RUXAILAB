@@ -3,135 +3,136 @@
     <SessionBackdropMark />
     <v-container class="session-backdrop-content mobile-task__panel" fluid>
       <v-card rounded="xl" class="pa-2">
-          <v-card-text class="pa-4 pa-sm-6">
-            <template v-if="uiState === 'loading'">
-              <div class="d-flex flex-column align-center py-8">
-                <v-progress-circular
-                  indeterminate
-                  color="primary"
-                  size="56"
-                  width="5"
-                />
-              </div>
-            </template>
-
-            <template v-else-if="uiState === 'waiting'">
-              <h1 class="text-h4 font-weight-bold mb-3">
-                {{ t('MobileTask.waitingTitle') }}
-              </h1>
-              <p class="text-h6 mb-0">
-                {{ t('MobileTask.waitingBody') }}
-              </p>
-            </template>
-
-            <template v-else-if="uiState === 'waitingForAnswer'">
-              <p class="text-subtitle-1 text-medium-emphasis mb-1">
-                {{ t('MobileTask.taskLabel', { number: taskView.taskNumber }) }}
-              </p>
-              <h1 class="text-h4 font-weight-bold mb-4">
-                {{ taskView.title }}
-              </h1>
-              <h2 class="text-h5 font-weight-bold mb-3">
-                {{ t('MobileTask.waitingForAnswerTitle') }}
-              </h2>
-              <p class="text-h6 mb-0">
-                {{ t('MobileTask.waitingForAnswerBody') }}
-              </p>
-            </template>
-
-            <template v-else-if="uiState === 'active' || uiState === 'sending'">
-              <p class="text-subtitle-1 text-medium-emphasis mb-1">
-                {{ t('MobileTask.taskLabel', { number: taskView.taskNumber }) }}
-              </p>
-              <h1 class="text-h4 font-weight-bold mb-4">
-                {{ taskView.title }}
-              </h1>
-              <div
-                v-safe-html="taskView.description"
-                class="mobile-task__description text-h6 mb-6"
+        <v-card-text class="pa-4 pa-sm-6">
+          <template v-if="uiState === 'loading'">
+            <div class="d-flex flex-column align-center py-8">
+              <v-progress-circular
+                indeterminate
+                color="primary"
+                size="56"
+                width="5"
               />
-              <v-btn
-                v-if="!isReturnToTaskOnly"
-                color="error"
-                variant="outlined"
-                block
-                class="mb-3"
-                min-height="48"
-                :disabled="uiState === 'sending'"
-                @click="sendOutcome('not_completed')"
-              >
-                {{ t('MobileTask.notCompleted') }}
-              </v-btn>
-              <v-btn
-                color="primary"
-                variant="flat"
-                block
-                min-height="48"
-                :disabled="uiState === 'sending' || signaling"
-                :loading="uiState === 'sending' || signaling"
-                @click="handlePrimaryAction"
-              >
-                {{ primaryButtonLabel }}
-              </v-btn>
-            </template>
+            </div>
+          </template>
 
-            <template v-else-if="uiState === 'accepted'">
-              <h1 class="text-h4 font-weight-bold mb-3">
-                {{ t('MobileTask.acceptedTitle') }}
-              </h1>
-              <p
-                v-if="displayedOutcome?.outcome === 'completed'"
-                class="text-h6 mb-2"
-              >
-                {{ t('MobileTask.completedSaved') }}
-              </p>
-              <p
-                v-else-if="displayedOutcome?.outcome === 'not_completed'"
-                class="text-h6 mb-2"
-              >
-                {{ t('MobileTask.notCompletedSaved') }}
-              </p>
-              <p class="text-h6 mb-0">
-                {{ t('MobileTask.acceptedBody') }}
-              </p>
-            </template>
+          <template v-else-if="uiState === 'waiting'">
+            <h1 class="text-h4 font-weight-bold mb-3">
+              {{ t('MobileTask.waitingTitle') }}
+            </h1>
+            <p class="text-h6 mb-0">
+              {{ t('MobileTask.waitingBody') }}
+            </p>
+          </template>
 
-            <template v-else-if="uiState === 'completed'">
-              <h1 class="text-h4 font-weight-bold mb-3">
-                {{ t('MobileTask.completedTitle') }}
-              </h1>
-              <p class="text-h6 mb-0">
-                {{ t('MobileTask.completedBody') }}
-              </p>
-            </template>
+          <template v-else-if="uiState === 'waitingForAnswer'">
+            <p class="text-subtitle-1 text-medium-emphasis mb-1">
+              {{ t('MobileTask.taskLabel', { number: taskView.taskNumber }) }}
+            </p>
+            <h1 class="text-h4 font-weight-bold mb-4">
+              {{ taskView.title }}
+            </h1>
+            <h2 class="text-h5 font-weight-bold mb-3">
+              {{ t('MobileTask.waitingForAnswerTitle') }}
+            </h2>
+            <p class="text-h6 mb-0">
+              {{ t('MobileTask.waitingForAnswerBody') }}
+            </p>
+          </template>
 
-            <template v-else-if="uiState === 'disconnected'">
-              <h1 class="text-h4 font-weight-bold mb-3">
-                {{ t('MobileTask.disconnectedTitle') }}
-              </h1>
-              <p class="text-h6 mb-4">
-                {{ t('MobileTask.disconnectedBody') }}
-              </p>
-              <v-btn
-                color="primary"
-                variant="flat"
-                block
-                min-height="48"
-                @click="retry"
-              >
-                {{ t('MobileTask.retry') }}
-              </v-btn>
-            </template>
+          <template v-else-if="uiState === 'active' || uiState === 'sending'">
+            <p class="text-subtitle-1 text-medium-emphasis mb-1">
+              {{ t('MobileTask.taskLabel', { number: taskView.taskNumber }) }}
+            </p>
+            <h1 class="text-h4 font-weight-bold mb-4">
+              {{ taskView.title }}
+            </h1>
+            <div
+              v-safe-html="taskView.description"
+              class="mobile-task__description text-h6 mb-6"
+            />
+            <v-btn
+              v-if="!isReturnToTaskOnly"
+              color="error"
+              variant="outlined"
+              block
+              class="mobile-task__action mb-3"
+              min-height="48"
+              :disabled="uiState === 'sending'"
+              @click="sendOutcome('not_completed')"
+            >
+              {{ t('MobileTask.notCompleted') }}
+            </v-btn>
+            <v-btn
+              color="primary"
+              variant="flat"
+              block
+              class="mobile-task__action"
+              min-height="48"
+              :disabled="uiState === 'sending' || signaling"
+              :loading="uiState === 'sending' || signaling"
+              @click="handlePrimaryAction"
+            >
+              {{ primaryButtonLabel }}
+            </v-btn>
+          </template>
 
-            <template v-else>
-              <h1 class="text-h4 font-weight-bold mb-3">
-                {{ t('MobileTask.endedTitle') }}
-              </h1>
-              <p class="text-h6 mb-0">
-                {{ t('MobileTask.endedBody') }}
-              </p>
-            </template>
-          </v-card-text>
+          <template v-else-if="uiState === 'accepted'">
+            <h1 class="text-h4 font-weight-bold mb-3">
+              {{ t('MobileTask.acceptedTitle') }}
+            </h1>
+            <p
+              v-if="displayedOutcome?.outcome === 'completed'"
+              class="text-h6 mb-2"
+            >
+              {{ t('MobileTask.completedSaved') }}
+            </p>
+            <p
+              v-else-if="displayedOutcome?.outcome === 'not_completed'"
+              class="text-h6 mb-2"
+            >
+              {{ t('MobileTask.notCompletedSaved') }}
+            </p>
+            <p class="text-h6 mb-0">
+              {{ t('MobileTask.acceptedBody') }}
+            </p>
+          </template>
+
+          <template v-else-if="uiState === 'completed'">
+            <h1 class="text-h4 font-weight-bold mb-3">
+              {{ t('MobileTask.completedTitle') }}
+            </h1>
+            <p class="text-h6 mb-0">
+              {{ t('MobileTask.completedBody') }}
+            </p>
+          </template>
+
+          <template v-else-if="uiState === 'disconnected'">
+            <h1 class="text-h4 font-weight-bold mb-3">
+              {{ t('MobileTask.disconnectedTitle') }}
+            </h1>
+            <p class="text-h6 mb-4">
+              {{ t('MobileTask.disconnectedBody') }}
+            </p>
+            <v-btn
+              color="primary"
+              variant="flat"
+              block
+              min-height="48"
+              @click="retry"
+            >
+              {{ t('MobileTask.retry') }}
+            </v-btn>
+          </template>
+
+          <template v-else>
+            <h1 class="text-h4 font-weight-bold mb-3">
+              {{ t('MobileTask.endedTitle') }}
+            </h1>
+            <p class="text-h6 mb-0">
+              {{ t('MobileTask.endedBody') }}
+            </p>
+          </template>
+        </v-card-text>
       </v-card>
     </v-container>
   </div>
@@ -548,7 +549,12 @@ onBeforeUnmount(() => {
   padding: 24px 16px;
   box-sizing: border-box;
   background-color: #00213f;
-  background-image: linear-gradient(160deg, #00213f 0%, #1a2f4f 45%, #303f9f 100%);
+  background-image: linear-gradient(
+    160deg,
+    #00213f 0%,
+    #1a2f4f 45%,
+    #303f9f 100%
+  );
 }
 
 .mobile-task__panel {
@@ -569,5 +575,18 @@ onBeforeUnmount(() => {
 
 .mobile-task__description :deep(p:last-child) {
   margin-bottom: 0;
+}
+
+.mobile-task__action {
+  height: auto;
+  padding: 8px 12px;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+}
+
+.mobile-task__action :deep(.v-btn__content) {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
 }
 </style>
