@@ -161,9 +161,19 @@ const showLastPreviewQuestion = () => {
 
 defineExpose({ movePreviewQuestion, showLastPreviewQuestion })
 
-const localAnswers = ref(
-  Array.isArray(props.postTestAnswer) ? [...props.postTestAnswer] : [],
-)
+const normalizeAnswers = (questions, answers) => {
+  if (!Array.isArray(questions)) return []
+
+  return questions.map((_, index) => {
+    const answer = answers?.[index]
+    return {
+      ...(answer && typeof answer === 'object' ? answer : {}),
+      answer: answer && typeof answer === 'object' ? (answer.answer ?? '') : '',
+    }
+  })
+}
+
+const localAnswers = ref(normalizeAnswers(props.postTest, props.postTestAnswer))
 
 const hasQuestions = computed(() => (props.postTest?.length ?? 0) > 0)
 const currentItem = computed(() => props.postTest?.[step.value] ?? null)
@@ -205,10 +215,17 @@ const updateAnswer = (index, value) => {
 }
 
 watch(
-  () => props.postTestAnswer,
-  (newAnswers) => {
-    if (Array.isArray(newAnswers)) {
-      localAnswers.value = [...newAnswers]
+  [() => props.postTest, () => props.postTestAnswer],
+  ([questions, answers]) => {
+    localAnswers.value = normalizeAnswers(questions, answers)
+    if (
+      Array.isArray(questions) &&
+      questions.length > 0 &&
+      (!Array.isArray(answers) ||
+        answers.length !== questions.length ||
+        answers.some((answer) => !answer || typeof answer !== 'object'))
+    ) {
+      emit('update:postTestAnswer', localAnswers.value)
     }
   },
   { deep: true, immediate: true },

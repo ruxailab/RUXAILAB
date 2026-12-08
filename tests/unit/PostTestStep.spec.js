@@ -84,4 +84,31 @@ describe('PostTestStep', () => {
     expect(text).toContain('2 total')
     expect(text).toContain('Next')
   })
+
+  it('adds an empty answer for a question added after the answers were saved', async () => {
+    const wrapper = mountStep('en', { postTestAnswer: [{ answer: 'Easy' }] })
+
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Next')
+      .trigger('click')
+
+    expect(wrapper.text()).toContain('Would you use it again?')
+    const emitted = wrapper.emitted('update:postTestAnswer').at(-1)[0]
+    expect(emitted.map((item) => item.answer)).toEqual(['Easy', ''])
+  })
+
+  it('does not write answers into the question objects', () => {
+    const questions = [{ title: 'How easy was it?', textField: true }]
+    const wrapper = mountStep('en', {
+      postTest: questions,
+      postTestAnswer: questions,
+    })
+
+    wrapper.vm.updateAnswer(0, 'Very easy')
+
+    expect(questions[0].answer).toBeUndefined()
+    const emitted = wrapper.emitted('update:postTestAnswer').at(-1)[0]
+    expect(emitted[0].answer).toBe('Very easy')
+  })
 })
