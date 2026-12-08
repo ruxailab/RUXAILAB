@@ -342,6 +342,10 @@ describe('HeuristicsTable async form validation', () => {
     const dialog = wrapper.find('.v-dialog-stub')
     const input = dialog.find('input[aria-label="Title Question"]')
 
+    expect(dialog.text()).not.toContain(
+      en.HeuristicsTable.errors.failedToLoadEditForm,
+    )
+
     await input.setValue('   ')
     await findButtonByText(dialog, 'Ok').trigger('click')
     await flushPromises()

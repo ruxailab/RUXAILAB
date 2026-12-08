@@ -592,7 +592,11 @@
               rows="3"
               auto-grow
             />
-            <v-alert v-else-if="dialogEdit" type="error" class="mt-4">
+            <v-alert
+              v-if="dialogEdit && !itemEdit && !isDialogClosing"
+              type="error"
+              class="mt-4"
+            >
               {{ $t('HeuristicsTable.errors.failedToLoadEditForm') }}
             </v-alert>
           </v-form>
