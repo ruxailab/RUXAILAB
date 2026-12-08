@@ -715,11 +715,14 @@ const headers = ref([
   },
 ])
 
+const hasRequiredText = (v) =>
+  typeof v === 'string' ? v.trim().length > 0 : Boolean(v)
+
 const nameRequired = ref([
-  (v) => !!v || t('HeuristicsTable.validation.nameRequired'),
+  (v) => hasRequiredText(v) || t('HeuristicsTable.validation.nameRequired'),
 ])
 const questionRequired = ref([
-  (v) => !!v || t('HeuristicsTable.validation.questionRequired'),
+  (v) => hasRequiredText(v) || t('HeuristicsTable.validation.questionRequired'),
 ])
 
 const test = computed(() => store.getters.test)
@@ -1000,36 +1003,43 @@ const deleteItem = (item) => {
   dialogDelete.value = true
 }
 
-const addHeuris = () => {
+/** Validates a Vuetify 3 async form ref and returns whether all rules passed. */
+const isFormValid = async (formRef) => {
+  if (!formRef) return false
+  const result = await formRef.validate()
+  return Boolean(result?.valid)
+}
+
+const addHeuris = async () => {
   if (props.isTemplate) return
-  if (formHeurisRef.value.validate()) {
-    dialogHeuris.value = false
-    const questionTitle = heuristicForm.value.questionTitle.trim()
-    const questions = questionTitle
-      ? [
-          {
-            id: 0,
-            title: questionTitle,
-            comparison: [],
-            descriptions: [],
-          },
-        ]
-      : []
-    const newHeuristics = [
-      ...heuristics.value,
-      {
-        id: heuristicForm.value.id,
-        title: heuristicForm.value.title,
-        description: heuristicForm.value.description,
-        total: questions.length,
-        questions,
-      },
-    ]
-    store.dispatch('setHeuristics', newHeuristics)
-    itemSelect.value = newHeuristics.length - 1
-    formHeurisRef.value.resetValidation()
-    emit('change')
-  }
+  if (!(await isFormValid(formHeurisRef.value))) return
+
+  const questionTitle = (heuristicForm.value.questionTitle || '').trim()
+  const questions = questionTitle
+    ? [
+        {
+          id: 0,
+          title: questionTitle,
+          comparison: [],
+          descriptions: [],
+        },
+      ]
+    : []
+  const newHeuristics = [
+    ...heuristics.value,
+    {
+      id: heuristicForm.value.id,
+      title: (heuristicForm.value.title || '').trim(),
+      description: heuristicForm.value.description || '',
+      total: questions.length,
+      questions,
+    },
+  ]
+  dialogHeuris.value = false
+  store.dispatch('setHeuristics', newHeuristics)
+  itemSelect.value = newHeuristics.length - 1
+  formHeurisRef.value.resetValidation()
+  emit('change')
 }
 
 const closeDialog = (dialogName) => {
@@ -1064,30 +1074,31 @@ const closeDialog = (dialogName) => {
   }
 }
 
-const addQuestion = () => {
+const addQuestion = async () => {
   if (props.isTemplate) return
   if (!newQuestion.value || questionHeuristicIndex.value === null) {
     showError('HeuristicsTable.errors.invalidHeuristic')
     return
   }
-  if (formQuestionRef.value.validate()) {
-    try {
-      const newHeuristics = [...heuristics.value]
-      newHeuristics[questionHeuristicIndex.value].questions.push({
-        ...newQuestion.value,
-      })
-      newHeuristics[questionHeuristicIndex.value].total =
-        newHeuristics[questionHeuristicIndex.value].questions.length
-      store.dispatch('setHeuristics', newHeuristics)
-      closeDialog('dialogQuestion')
-      emit('change')
-    } catch {
-      showError('HeuristicsTable.errors.failedToLoadQuestionForm')
-    }
+  if (!(await isFormValid(formQuestionRef.value))) return
+
+  try {
+    const newHeuristics = [...heuristics.value]
+    newHeuristics[questionHeuristicIndex.value].questions.push({
+      ...newQuestion.value,
+      title: (newQuestion.value.title || '').trim(),
+    })
+    newHeuristics[questionHeuristicIndex.value].total =
+      newHeuristics[questionHeuristicIndex.value].questions.length
+    store.dispatch('setHeuristics', newHeuristics)
+    closeDialog('dialogQuestion')
+    emit('change')
+  } catch {
+    showError('HeuristicsTable.errors.failedToLoadQuestionForm')
   }
 }
 
-const validateEdit = () => {
+const validateEdit = async () => {
   if (props.isTemplate) return
   if (isProcessing.value) {
     return
@@ -1103,10 +1114,16 @@ const validateEdit = () => {
   }
   isProcessing.value = true
 
-  if (formEditRef.value.validate()) {
+  try {
+    if (!(await isFormValid(formEditRef.value))) {
+      isProcessing.value = false
+      return
+    }
+
     const newHeuristics = [...heuristics.value]
+    const trimmedTitle = (itemEdit.value.titleEdit || '').trim()
     if (itemEdit.value.title === t('HeuristicsTable.titles.editHeuristic')) {
-      newHeuristics[itemSelect.value].title = itemEdit.value.titleEdit
+      newHeuristics[itemSelect.value].title = trimmedTitle
       newHeuristics[itemSelect.value].description =
         itemEdit.value.descriptionEdit || ''
     } else {
@@ -1115,7 +1132,7 @@ const validateEdit = () => {
       )
       if (questionIndex !== -1) {
         newHeuristics[itemSelect.value].questions[questionIndex].title =
-          itemEdit.value.titleEdit
+          trimmedTitle
       } else {
         showError('HeuristicsTable.errors.invalidQuestion')
       }
@@ -1127,7 +1144,7 @@ const validateEdit = () => {
       dialogEdit.value = false
       isProcessing.value = false
     })
-  } else {
+  } catch {
     isProcessing.value = false
   }
 }
