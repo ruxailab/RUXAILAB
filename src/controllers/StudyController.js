@@ -26,6 +26,53 @@ const studySnapshots = new Map()
 const studyData = (study) =>
   typeof study?.toFirestore === 'function' ? study.toFirestore() : study
 
+const getAnswerKey = (testType) => {
+  const answerKeys = {
+    USER: 'taskAnswers',
+    CARD_SORTING: 'cardSortingAnswers',
+    FOCUS_GROUP: 'sessions',
+  }
+  return answerKeys[String(testType || '').toUpperCase()] || 'heuristicAnswers'
+}
+
+const toTimestamp = (value) => {
+  if (typeof value?.toDate === 'function') {
+    return value.toDate().getTime()
+  }
+  if (value instanceof Date) return value.getTime()
+  if (typeof value === 'number') {
+    return value > 0 && value < 1e12 ? value * 1000 : value
+  }
+  if (typeof value?.seconds === 'number') {
+    return value.seconds * 1000 + Math.floor((value.nanoseconds || 0) / 1e6)
+  }
+  if (typeof value === 'string' && value) {
+    const timestamp = new Date(value).getTime()
+    return Number.isNaN(timestamp) ? null : timestamp
+  }
+  return null
+}
+
+const getStudyResponseSummary = (answerData, testType) => {
+  const responseRecords = answerData?.[getAnswerKey(testType)]
+  if (!responseRecords || typeof responseRecords !== 'object') {
+    return { responseCount: 0, latestResponseTimestamp: null }
+  }
+
+  const timestamps = Object.values(responseRecords)
+    .map((record) =>
+      toTimestamp(record?.lastUpdate ?? record?.endedAt ?? record?.startedAt),
+    )
+    .filter(Number.isFinite)
+
+  return {
+    responseCount: Object.keys(responseRecords).length,
+    latestResponseTimestamp: timestamps.length
+      ? timestamps.reduce((latest, timestamp) => Math.max(latest, timestamp))
+      : null,
+  }
+}
+
 const rememberStudy = (study) => {
   if (study?.id) {
     const snapshot = cloneStudyData(studyData(study))
@@ -198,24 +245,40 @@ export default class StudyController extends Controller {
         return answerQuery.docs[0]?.data() ?? null
       })(),
     ])
-    const normalizedType = String(testType || '').toUpperCase()
-    const answerKeys = {
-      USER: 'taskAnswers',
-      CARD_SORTING: 'cardSortingAnswers',
-      FOCUS_GROUP: 'sessions',
-    }
-    const answerKey = answerKeys[normalizedType] || 'heuristicAnswers'
-    const responseRecords = answerData?.[answerKey]
-    const responseCount =
-      responseRecords && typeof responseRecords === 'object'
-        ? Object.keys(responseRecords).length
-        : 0
+    const { responseCount } = getStudyResponseSummary(answerData, testType)
 
     return {
       participants,
       answerDocumentExists: Boolean(answerData),
       responseCount,
     }
+  }
+
+  async getStudyResponseSummaries(studies) {
+    return Promise.all(
+      studies.map(async (study) => {
+        let answerData = null
+        if (study.answersDocId) {
+          const answerSnapshot = await super.readOne(
+            'answers',
+            study.answersDocId,
+          )
+          answerData = answerSnapshot.exists() ? answerSnapshot.data() : null
+        } else {
+          const answerQuery = await super.query('answers', {
+            field: 'studyId',
+            value: study.id,
+            condition: '==',
+          })
+          answerData = answerQuery.docs[0]?.data() ?? null
+        }
+
+        return {
+          studyId: study.id,
+          ...getStudyResponseSummary(answerData, study.testType),
+        }
+      }),
+    )
   }
 
   async getAcceptedParticipant({ studyId, userId }) {

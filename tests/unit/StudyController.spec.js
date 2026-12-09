@@ -753,6 +753,65 @@ describe('StudyController', () => {
         condition: '==',
       })
     })
+
+    it('summarizes response counts and latest timestamps for studies', async () => {
+      spies.readOne.mockImplementation(async () => ({
+        exists: () => true,
+        data: () => ({
+          taskAnswers: {
+            participant1: { lastUpdate: new Date(2000) },
+            participant2: { lastUpdate: new Date(1000) },
+          },
+        }),
+      }))
+      const querySpy = jest.spyOn(
+        Object.getPrototypeOf(Object.getPrototypeOf(studyController)),
+        'query',
+      )
+      extraSpies.push(querySpy)
+      querySpy.mockResolvedValue({
+        docs: [
+          {
+            data: () => ({
+              heuristicAnswers: {
+                evaluator1: { lastUpdate: new Date(3000) },
+              },
+            }),
+          },
+        ],
+      })
+
+      const summaries = await studyController.getStudyResponseSummaries([
+        {
+          id: 'user-study',
+          answersDocId: 'answers-1',
+          testType: 'USER',
+        },
+        {
+          id: 'heuristic-study',
+          testType: 'HEURISTIC',
+        },
+      ])
+
+      expect(summaries).toEqual([
+        {
+          studyId: 'user-study',
+          responseCount: 2,
+          latestResponseTimestamp: 2000,
+        },
+        {
+          studyId: 'heuristic-study',
+          responseCount: 1,
+          latestResponseTimestamp: 3000,
+        },
+      ])
+      expect(spies.readOne).toHaveBeenCalledWith('answers', 'answers-1')
+      expect(querySpy).toHaveBeenCalledWith('answers', {
+        field: 'studyId',
+        value: 'heuristic-study',
+        condition: '==',
+      })
+    })
   })
 
   describe('subscribeToStudy', () => {

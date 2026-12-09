@@ -38,6 +38,77 @@
       </section>
 
       <section
+        class="recent-responses"
+        :aria-label="$t('superAdminDashboard.recentResponseStudies')"
+      >
+        <div class="recent-responses-heading">
+          <div>
+            <h2>
+              {{ $t('superAdminDashboard.recentResponseStudies') }}
+            </h2>
+            <p>
+              {{ $t('superAdminDashboard.recentResponseStudiesDescription') }}
+            </p>
+          </div>
+          <v-icon icon="mdi-message-check-outline" size="22" />
+        </div>
+
+        <div
+          v-if="refreshing && !recentResponseStudies.length"
+          class="recent-responses-empty"
+        >
+          {{ $t('superAdminDashboard.loadingRecentResponses') }}
+        </div>
+        <div
+          v-else-if="recentResponseStudies.length"
+          class="recent-responses-list"
+        >
+          <div
+            v-for="study in recentResponseStudies"
+            :key="study.id"
+            class="recent-response-row"
+            :data-study-id="study.id"
+          >
+            <span class="recent-response-icon">
+              <v-icon
+                :icon="
+                  getMethodDefinition(study.testType, study.subType)?.icon ||
+                  'mdi-flask-outline'
+                "
+                size="18"
+              />
+            </span>
+            <div class="recent-response-study">
+              <strong>
+                {{ study.testTitle || $t('superAdminDashboard.untitledStudy') }}
+              </strong>
+              <span>{{ getStudyMethodLabel(study) }}</span>
+            </div>
+            <span class="recent-response-count">
+              {{
+                $t('superAdminDashboard.responseCount', {
+                  count: study.responseCount,
+                })
+              }}
+            </span>
+            <span class="recent-response-date">
+              {{ formatDateTime(study.latestResponseDate) }}
+            </span>
+            <v-btn
+              icon="mdi-arrow-top-right"
+              size="small"
+              variant="text"
+              :aria-label="$t('superAdminDashboard.openStudy')"
+              @click="openManager(study)"
+            />
+          </div>
+        </div>
+        <div v-else class="recent-responses-empty">
+          {{ $t('superAdminDashboard.noRecentResponses') }}
+        </div>
+      </section>
+
+      <section
         class="analytics-grid"
         :aria-label="$t('superAdminDashboard.statistics')"
       >
@@ -636,6 +707,7 @@ const defaultUser = { uid: '', email: '', accessLevel: 1 }
 const selectedStudy = ref(null)
 const studyDetails = ref(null)
 const studyDetailsCache = ref({})
+const recentResponseStudies = ref([])
 const studyDetailsLoading = ref(false)
 const studyDetailsError = ref('')
 let studyDetailsRequestId = 0
@@ -1133,6 +1205,32 @@ async function loadDashboard() {
     if (studyError?.errorCode === 'studyError') {
       throw new Error(studyError.message?.message || studyError.message)
     }
+    const responseSummaries = await store.dispatch(
+      'getStudyResponseSummaries',
+      tests.value,
+    )
+    const summaryByStudyId = new Map(
+      responseSummaries.map((summary) => [summary.studyId, summary]),
+    )
+    recentResponseStudies.value = tests.value
+      .map((study) => {
+        const summary = summaryByStudyId.get(study.id)
+        const latestResponseDate =
+          parseDate(summary?.latestResponseTimestamp) ||
+          getStudyActivityDate(study)
+        return {
+          ...study,
+          responseCount: summary?.responseCount || 0,
+          latestResponseDate,
+          latestResponseTimestamp: latestResponseDate?.getTime() ?? 0,
+        }
+      })
+      .filter((study) => study.responseCount > 0)
+      .sort(
+        (left, right) =>
+          right.latestResponseTimestamp - left.latestResponseTimestamp,
+      )
+      .slice(0, 5)
   } catch (error) {
     loadError.value = error?.message || t('superAdminDashboard.loadError')
   } finally {
@@ -1399,6 +1497,102 @@ onMounted(loadDashboard)
   color: #9299aa;
   font-size: 0.76rem;
   line-height: 1.5;
+}
+
+.recent-responses {
+  margin-bottom: 22px;
+  padding: 20px;
+  border: 1px solid #e8ebf3;
+  border-radius: 16px;
+  background: #fbfcff;
+}
+
+.recent-responses-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  color: #7064b6;
+}
+
+.recent-responses-heading h2 {
+  margin: 0;
+  color: #292d40;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.recent-responses-heading p {
+  margin: 5px 0 0;
+  color: #9299aa;
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
+.recent-responses-list {
+  display: flex;
+  flex-direction: column;
+  margin-top: 12px;
+}
+
+.recent-response-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 0;
+  border-top: 1px solid #eef0f5;
+}
+
+.recent-response-icon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  place-items: center;
+  border-radius: 11px;
+  background: #f0edff;
+  color: #6251bd;
+}
+
+.recent-response-study {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.recent-response-study strong,
+.recent-response-study span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent-response-study strong {
+  color: #35394c;
+  font-size: 0.84rem;
+}
+
+.recent-response-study span,
+.recent-response-date {
+  color: #9299aa;
+  font-size: 0.74rem;
+}
+
+.recent-response-count {
+  flex: 0 0 auto;
+  color: #50576a;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.recent-responses-empty {
+  padding: 20px 0 4px;
+  color: #9299aa;
+  font-size: 0.82rem;
+  text-align: center;
 }
 
 .distribution-list,

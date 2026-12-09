@@ -21,7 +21,7 @@ import { useStore } from 'vuex'
 
 const mockRouter = { push: jest.fn() }
 
-const mountView = (users) => {
+const mountView = (users, tests) => {
   useRouter.mockReturnValue(mockRouter)
   doc.mockImplementation((db, collection, id) => `${collection}/${id}`)
   useStore.mockReturnValue({
@@ -32,14 +32,16 @@ const mountView = (users) => {
         { id: 'missing' },
         { id: 'medium', storageUsageMB: 100 },
       ],
-      tests: [
+      tests: tests || [
         { id: 'heuristic', testType: 'HEURISTIC' },
         { id: 'cards', testType: 'CARD_SORTING' },
         { id: 'unknown', testType: 'UNKNOWN' },
       ],
     },
     commit: jest.fn(),
-    dispatch: jest.fn().mockResolvedValue(),
+    dispatch: jest.fn((action) =>
+      Promise.resolve(action === 'getStudyResponseSummaries' ? [] : undefined),
+    ),
   })
 
   return shallowMount(SuperAdminView, {
@@ -219,11 +221,54 @@ describe('SuperAdminView tables', () => {
     wrapper.unmount()
   })
 
-  it('keeps the studies table without a duplicate recent studies section', () => {
-    const wrapper = mountView()
+  it('shows up to five studies with responses, ordered by response activity', async () => {
+    const studies = [
+      { id: 'heuristic', testType: 'HEURISTIC' },
+      { id: 'cards', testType: 'CARD_SORTING' },
+      { id: 'unknown', testType: 'UNKNOWN' },
+      { id: 'fourth', testType: 'USER' },
+      { id: 'fifth', testType: 'FOCUS_GROUP' },
+      { id: 'sixth', testType: 'HEURISTIC' },
+      { id: 'no-responses', testType: 'HEURISTIC' },
+    ]
+    const wrapper = mountView(undefined, studies)
+    const store = useStore.mock.results[useStore.mock.results.length - 1].value
+    store.dispatch.mockImplementation((action) => {
+      if (action !== 'getStudyResponseSummaries') return Promise.resolve()
+      return Promise.resolve([
+        { studyId: 'heuristic', responseCount: 2, latestResponseTimestamp: 100 },
+        { studyId: 'cards', responseCount: 4, latestResponseTimestamp: 500 },
+        { studyId: 'unknown', responseCount: 1, latestResponseTimestamp: 300 },
+        { studyId: 'fourth', responseCount: 1, latestResponseTimestamp: 200 },
+        { studyId: 'fifth', responseCount: 1, latestResponseTimestamp: 150 },
+        { studyId: 'sixth', responseCount: 1, latestResponseTimestamp: 50 },
+        { studyId: 'no-responses', responseCount: 0, latestResponseTimestamp: 900 },
+      ])
+    })
+    await wrapper.vm.$nextTick()
+    await flushPromises()
 
-    expect(wrapper.text()).not.toContain('superAdminDashboard.recentStudies')
-    expect(wrapper.findAllComponents({ name: 'VDataTable' })[1].props('items')).toHaveLength(3)
+    expect(store.dispatch).toHaveBeenCalledWith(
+      'getStudyResponseSummaries',
+      studies,
+    )
+    expect(wrapper.findAllComponents({ name: 'VDataTable' })[1].props('items')).toHaveLength(7)
+    expect(
+      wrapper.findAll('.recent-response-row').map((row) => row.attributes('data-study-id')),
+    ).toEqual(['cards', 'unknown', 'fourth', 'fifth', 'heuristic'])
+    wrapper.unmount()
+  })
+
+  it('places recent responses below the overview metrics outside the tabs', () => {
+    const wrapper = mountView()
+    const metrics = wrapper.find('.metrics-grid').element
+    const recentResponses = wrapper.find('.recent-responses').element
+
+    expect(metrics.nextElementSibling).toBe(recentResponses)
+    expect(recentResponses.nextElementSibling).toBe(
+      wrapper.find('.analytics-grid').element,
+    )
+    expect(recentResponses.closest('.management-section')).toBeNull()
     wrapper.unmount()
   })
 
