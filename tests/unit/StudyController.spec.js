@@ -798,13 +798,13 @@ describe('StudyController', () => {
           studyId: 'user-study',
           responseCount: 2,
           latestResponseTimestamp: 2000,
-          recentResponseTimestamps: [2000, 1000],
+          responseTimestamps: [2000, 1000],
         },
         {
           studyId: 'heuristic-study',
           responseCount: 1,
           latestResponseTimestamp: 3000,
-          recentResponseTimestamps: [3000],
+          responseTimestamps: [3000],
         },
       ])
       expect(spies.readOne).toHaveBeenCalledWith('answers', 'answers-1')
@@ -815,7 +815,7 @@ describe('StudyController', () => {
       })
     })
 
-    it('keeps the five latest response dates and represents missing dates', async () => {
+    it('returns all response dates in descending order and represents missing dates', async () => {
       spies.readOne
         .mockResolvedValueOnce({
           exists: () => true,
@@ -851,13 +851,13 @@ describe('StudyController', () => {
           studyId: 'cards',
           responseCount: 7,
           latestResponseTimestamp: 6000,
-          recentResponseTimestamps: [6000, 5000, 4000, 3000, 2000],
+          responseTimestamps: [6000, 5000, 4000, 3000, 2000, 1000, null],
         },
         {
           studyId: 'group',
           responseCount: 2,
           latestResponseTimestamp: 2000,
-          recentResponseTimestamps: [2000, null],
+          responseTimestamps: [2000, null],
         },
       ])
     })

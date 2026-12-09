@@ -259,6 +259,38 @@ describe('SuperAdminView tables', () => {
     wrapper.unmount()
   })
 
+  it('reveals five more studies at a time until none remain', async () => {
+    const studies = Array.from({ length: 12 }, (_, index) => ({
+      id: `study-${index}`,
+      testType: 'USER',
+    }))
+    const wrapper = mountView(undefined, studies)
+    const store = useStore.mock.results[useStore.mock.results.length - 1].value
+    store.dispatch.mockImplementation((action) => {
+      if (action !== 'getStudyResponseSummaries') return Promise.resolve()
+      return Promise.resolve(studies.map((study, index) => ({
+        studyId: study.id,
+        responseCount: 1,
+        latestResponseTimestamp: 1700000000000 - index * 1000,
+        responseTimestamps: [1700000000000 - index * 1000],
+      })))
+    })
+    await flushPromises()
+
+    expect(wrapper.findAll('.recent-response-item')).toHaveLength(5)
+    const firstDetails = wrapper.find('[data-study-id="study-0"] details')
+    await firstDetails.find('summary').trigger('click')
+    await wrapper.find('.recent-responses-more').trigger('click')
+    expect(wrapper.findAll('.recent-response-item')).toHaveLength(10)
+    expect(firstDetails.attributes('open')).toBeDefined()
+    await wrapper.find('.recent-responses-more').trigger('click')
+    expect(
+      wrapper.findAll('.recent-response-item').map((item) => item.attributes('data-study-id')),
+    ).toEqual(studies.map((study) => study.id))
+    expect(wrapper.find('.recent-responses-more').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it('places recent responses below the overview metrics outside the tabs', () => {
     const wrapper = mountView()
     const metrics = wrapper.find('.metrics-grid').element
@@ -280,20 +312,29 @@ describe('SuperAdminView tables', () => {
       return Promise.resolve([
         {
           studyId: 'heuristic',
-          responseCount: 2,
+          responseCount: 7,
           latestResponseTimestamp: 1700000000000,
-          recentResponseTimestamps: [1700000000000, null],
+          responseTimestamps: [
+            1700000000000,
+            1699000000000,
+            1698000000000,
+            1697000000000,
+            1696000000000,
+            1695000000000,
+            null,
+          ],
         },
         {
           studyId: 'cards',
           responseCount: 1,
           latestResponseTimestamp: 1690000000000,
-          recentResponseTimestamps: [1690000000000],
+          responseTimestamps: [1690000000000],
         },
       ])
     })
     await flushPromises()
 
+    expect(wrapper.find('.recent-responses-more').exists()).toBe(false)
     const first = wrapper.find('[data-study-id="heuristic"] details')
     const second = wrapper.find('[data-study-id="cards"] details')
     expect(first.attributes('open')).toBeUndefined()
@@ -301,7 +342,7 @@ describe('SuperAdminView tables', () => {
     expect(first.attributes('open')).toBeDefined()
     expect(second.attributes('open')).toBeUndefined()
     const dates = first.findAll('li')
-    expect(dates).toHaveLength(2)
+    expect(dates).toHaveLength(7)
     expect(dates[0].text()).toBe(
       new Date(1700000000000).toLocaleString('en-US', {
         year: 'numeric',
@@ -311,7 +352,7 @@ describe('SuperAdminView tables', () => {
         minute: '2-digit',
       }),
     )
-    expect(dates[1].text()).toBe('superAdminDashboard.responseDateUnavailable')
+    expect(dates[6].text()).toBe('superAdminDashboard.responseDateUnavailable')
     await first.find('summary').trigger('click')
     expect(first.attributes('open')).toBeUndefined()
     wrapper.unmount()

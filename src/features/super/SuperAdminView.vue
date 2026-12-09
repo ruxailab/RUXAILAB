@@ -64,7 +64,7 @@
           class="recent-responses-list"
         >
           <div
-            v-for="study in recentResponseStudies"
+            v-for="study in visibleRecentResponseStudies"
             :key="study.id"
             class="recent-response-item"
             :data-study-id="study.id"
@@ -111,7 +111,7 @@
               </summary>
               <ol class="recent-response-dates">
                 <li
-                  v-for="(timestamp, index) in study.recentResponseTimestamps"
+                  v-for="(timestamp, index) in study.responseTimestamps"
                   :key="index"
                 >
                   {{
@@ -123,6 +123,25 @@
               </ol>
             </details>
           </div>
+          <v-btn
+            v-if="
+              visibleRecentResponseStudies.length < recentResponseStudies.length
+            "
+            class="recent-responses-more"
+            variant="text"
+            color="primary"
+            @click="recentResponseLimit += 5"
+          >
+            {{
+              $t('superAdminDashboard.showMoreStudies', {
+                count: Math.min(
+                  5,
+                  recentResponseStudies.length -
+                    visibleRecentResponseStudies.length,
+                ),
+              })
+            }}
+          </v-btn>
         </div>
         <div v-else class="recent-responses-empty">
           {{ $t('superAdminDashboard.noRecentResponses') }}
@@ -729,6 +748,10 @@ const selectedStudy = ref(null)
 const studyDetails = ref(null)
 const studyDetailsCache = ref({})
 const recentResponseStudies = ref([])
+const recentResponseLimit = ref(5)
+const visibleRecentResponseStudies = computed(() =>
+  recentResponseStudies.value.slice(0, recentResponseLimit.value),
+)
 const studyDetailsLoading = ref(false)
 const studyDetailsError = ref('')
 let studyDetailsRequestId = 0
@@ -1242,7 +1265,7 @@ async function loadDashboard() {
         return {
           ...study,
           responseCount: summary?.responseCount || 0,
-          recentResponseTimestamps: summary?.recentResponseTimestamps || [],
+          responseTimestamps: summary?.responseTimestamps || [],
           latestResponseDate,
           latestResponseTimestamp: latestResponseDate?.getTime() ?? 0,
         }
@@ -1252,7 +1275,6 @@ async function loadDashboard() {
         (left, right) =>
           right.latestResponseTimestamp - left.latestResponseTimestamp,
       )
-      .slice(0, 5)
   } catch (error) {
     loadError.value = error?.message || t('superAdminDashboard.loadError')
   } finally {
@@ -1555,6 +1577,11 @@ onMounted(loadDashboard)
   display: flex;
   flex-direction: column;
   margin-top: 12px;
+}
+
+.recent-responses-more {
+  align-self: center;
+  margin-top: 8px;
 }
 
 .recent-response-row {

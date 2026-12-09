@@ -59,7 +59,7 @@ const getStudyResponseSummary = (answerData, testType) => {
     return {
       responseCount: 0,
       latestResponseTimestamp: null,
-      recentResponseTimestamps: [],
+      responseTimestamps: [],
     }
   }
 
@@ -75,7 +75,7 @@ const getStudyResponseSummary = (answerData, testType) => {
   return {
     responseCount: Object.keys(responseRecords).length,
     latestResponseTimestamp: timestamps[0] ?? null,
-    recentResponseTimestamps: timestamps.slice(0, 5),
+    responseTimestamps: timestamps,
   }
 }
 
