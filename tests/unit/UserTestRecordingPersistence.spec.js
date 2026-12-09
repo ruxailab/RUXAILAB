@@ -612,6 +612,7 @@ function mountSharingTaskStep({
   startAudioRecording = jest.fn().mockResolvedValue(undefined),
   startRecording = jest.fn().mockResolvedValue(true),
   extraProps = {},
+  recorderStubs = {},
 } = {}) {
   wrapper = shallowMount(TaskStep, {
     props: { task, taskIndex: 0, ...extraProps },
@@ -637,11 +638,137 @@ function mountSharingTaskStep({
             return { startRecording, abortCapture: jest.fn() }
           },
         },
+        ...recorderStubs,
       },
     },
   })
   return wrapper.vm.$.setupState
 }
+
+it.each(['hasScreenRecord', 'hasCamRecord', 'hasAudioRecord', 'hasEye'])(
+  'requires task setup when a mobile attempt resumes with %s',
+  async (recordingField) => {
+    const task = mountSharingTaskStep({
+      task: { taskType: 'no-answer', [recordingField]: true },
+      extraProps: { resumeAtStageThree: true },
+    })
+    expect(task.stage).toBe(1)
+
+    await wrapper.setProps({ resumeAtStageThree: false })
+    await wrapper.setProps({ resumeAtStageThree: true })
+    expect(task.stage).toBe(1)
+
+    task.goToStartTaskStage()
+    await wrapper.setProps({ resumeAtStageThree: false })
+    await wrapper.setProps({ resumeAtStageThree: true })
+    expect(task.stage).toBe(2)
+  },
+)
+
+it('restarts each configured recorder before resuming the existing mobile attempt', async () => {
+  const prepareScreen = jest.fn().mockResolvedValue(true)
+  const prepareAudio = jest.fn().mockResolvedValue(true)
+  const prepareCam = jest.fn().mockResolvedValue(true)
+  const startScreen = jest.fn().mockReturnValue(true)
+  const startAudio = jest.fn().mockReturnValue(true)
+  const startCam = jest.fn().mockReturnValue(true)
+  const activateMobileTask = jest.fn().mockResolvedValue(null)
+  const task = mountSharingTaskStep({
+    task: {
+      taskType: 'no-answer',
+      hasScreenRecord: true,
+      hasAudioRecord: true,
+      hasCamRecord: true,
+    },
+    recorderStubs: {
+      ScreenRecorder: {
+        template: '<div />',
+        setup: () => ({ prepareScreen, startNow: startScreen }),
+      },
+      AudioRecorder: {
+        template: '<div />',
+        setup: () => ({ prepareAudio, startNow: startAudio }),
+      },
+      VideoRecorder: {
+        template: '<div />',
+        setup: () => ({ prepareCam, startNow: startCam }),
+      },
+    },
+    extraProps: {
+      resumeAtStageThree: true,
+      mobileInstructionsEnabled: true,
+      mobileInstructionsEligible: true,
+      activateMobileTask,
+    },
+  })
+
+  expect(task.stage).toBe(1)
+  task.goToStartTaskStage()
+  await task.startTask()
+  expect(task.stage).toBe(2)
+  expect(task.showScreenSharePrompt).toBe(true)
+  expect(prepareScreen).not.toHaveBeenCalled()
+
+  await task.confirmScreenShare()
+  for (const action of [
+    prepareScreen,
+    prepareAudio,
+    prepareCam,
+    startScreen,
+    startAudio,
+    startCam,
+  ]) {
+    expect(action).toHaveBeenCalledTimes(1)
+  }
+  expect(startCam.mock.invocationCallOrder[0]).toBeLessThan(
+    activateMobileTask.mock.invocationCallOrder[0],
+  )
+  expect(task.stage).toBe(3)
+  expect(activateMobileTask).toHaveBeenCalledTimes(1)
+  expect(wrapper.emitted('startTask')).toHaveLength(1)
+})
+
+it('does not resume a recorded task when screen sharing is denied', async () => {
+  const captureScreen = jest.fn().mockResolvedValue(false)
+  const activateMobileTask = jest.fn()
+  const task = mountSharingTaskStep({
+    task: { taskType: 'no-answer', hasScreenRecord: true },
+    captureScreen,
+    extraProps: {
+      resumeAtStageThree: true,
+      mobileInstructionsEnabled: true,
+      mobileInstructionsEligible: true,
+      activateMobileTask,
+    },
+  })
+
+  task.goToStartTaskStage()
+  await task.startTask()
+  await task.confirmScreenShare()
+  expect(captureScreen).toHaveBeenCalledTimes(1)
+  expect(task.stage).toBe(2)
+  expect(activateMobileTask).not.toHaveBeenCalled()
+  expect(wrapper.emitted('startTask')).toBeUndefined()
+})
+
+it('retains the existing mobile resume behavior for tasks without recording', async () => {
+  const task = mountSharingTaskStep({
+    task: { taskType: 'no-answer' },
+    extraProps: { resumeAtStageThree: true },
+  })
+  expect(task.stage).toBe(3)
+
+  await wrapper.setProps({ resumeAtStageThree: false })
+  task.stage = 2
+  await wrapper.setProps({ resumeAtStageThree: true })
+  expect(task.stage).toBe(3)
+
+  await wrapper.setProps({
+    taskIndex: 1,
+    task: { taskType: 'no-answer', hasAudioRecord: true },
+  })
+  expect(task.stage).toBe(1)
+})
 
 it.each(['sus', 'nasa-tlx', 'sart', 'tam-1', 'tam-2', 'tam-3'])(
   'previews the %s questionnaire without setup, validation or task-completion events',

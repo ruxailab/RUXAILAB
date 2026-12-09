@@ -995,7 +995,12 @@ function nextPreviewStep() {
   goToStartTaskStage()
 }
 
-const stage = ref(props.resumeAtStageThree ? 3 : introStage())
+// A restored mobile attempt does not restore the browser's media streams.
+const canResumeActiveStage = computed(
+  () => props.resumeAtStageThree && (props.preview || !hasAnyRecording.value),
+)
+
+const stage = ref(canResumeActiveStage.value ? 3 : introStage())
 
 watch(previewSteps, (steps) => {
   if (previewStepIndex.value > steps.length - 1) {
@@ -1006,14 +1011,11 @@ watch(previewSteps, (steps) => {
   }
 })
 
-watch(
-  () => props.resumeAtStageThree,
-  (resume) => {
-    if (resume && stage.value < 3 && !postFlowStarted) {
-      stage.value = 3
-    }
-  },
-)
+watch(canResumeActiveStage, (resume) => {
+  if (resume && stage.value < 3 && !postFlowStarted) {
+    stage.value = 3
+  }
+})
 
 const hasOpenedTool = ref(false)
 const isSubmittingOutcome = ref(false)
@@ -1548,7 +1550,7 @@ watch(
     }
     abortAllMedia()
     resetToTaskIntro()
-    if (props.resumeAtStageThree) stage.value = 3
+    if (canResumeActiveStage.value) stage.value = 3
     taskStartTime = null
     elapsedTimeDisplay.value = '0:00'
     showPostForm.value = { userCompleted: undefined }
