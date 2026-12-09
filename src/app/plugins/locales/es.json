@@ -866,6 +866,11 @@
     "showMoreStudies": "Mostrar {count} más",
     "showRecentResponseDates": "Ver las fechas de todas las respuestas",
     "responseDateUnavailable": "Fecha no disponible",
+    "lastResponse": "Última respuesta",
+    "viewResponseDates": "Ver fechas de respuestas",
+    "filterLastResponse": "Última respuesta",
+    "allResponseDates": "Cualquier fecha",
+    "lastDays": "Últimos {days} días",
     "recentStudies": "Estudios recientes",
     "recentStudiesDescription": "Ordenados por última modificación o creación, no por accesos.",
     "viewAllStudies": "Ver todos los estudios",
@@ -3808,6 +3813,7 @@
   },
   "studyMetadata": {
     "groupLabel": "Detalles del estudio",
+    "unknownType": "Tipo sin clasificar",
     "types": {
       "user": "Prueba con usuarios",
       "heuristic": "Evaluación heurística",
