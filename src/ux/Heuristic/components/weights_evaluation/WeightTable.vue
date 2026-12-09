@@ -148,9 +148,7 @@
                       />
                     </template>
                     <span>
-                      H{{ tabs + 1 }} has {{ importt[rad] }} than H{{
-                        f + (tabs + 1)
-                      }}
+                      H{{ tabs + 1 }} has {{ rad }} than H{{ f + (tabs + 1) }}
                     </span>
                   </v-tooltip>
                 </v-radio-group>
@@ -189,17 +187,6 @@ const importance = ref({
   'Very Strongly Less Important': 8,
   'Extremely Less Important': 9,
 })
-const importt = ref([
-  'Equal Importance',
-  'Moderately Importance',
-  'Strongly Importance',
-  'Very Strongly Importance',
-  'Extremely Importance',
-  'Moderately Less Important',
-  'Strongly Less Important',
-  'Very Strongly Less Important',
-  'Extremely Less Important',
-])
 
 const heuristics = computed(() => store.getters.heuristics || [])
 
