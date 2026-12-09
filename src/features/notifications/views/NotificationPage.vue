@@ -260,28 +260,6 @@ const filteredNotifications = computed(() => {
   return list
 })
 
-// Paginated notifications
-const paginatedNotifications = computed(() => {
-  let list = []
-  let page = 1
-
-  if (activeTab.value === 'unread') {
-    page = unreadPage.value
-    list = filteredNotifications.value
-  } else if (activeTab.value === 'inbox') {
-    page = inboxPage.value
-    list = notifications.value
-  } else {
-    page = allPage.value
-    list = filteredNotifications.value
-  }
-
-  const start = (page - 1) * pageSize.value
-  const end = start + pageSize.value
-
-  return list.slice(start, end)
-})
-
 // Current page
 const currentPage = computed({
   get() {
@@ -307,18 +285,18 @@ const currentPage = computed({
   },
 })
 
-// Number of pages
-const currentPages = computed(() => {
-  if (activeTab.value === 'unread') {
-    return Math.ceil(filteredNotifications.value.length / pageSize.value)
-  }
+// Paginated notifications: every tab, Inbox included, applies the search
+const paginatedNotifications = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value
+  const end = start + pageSize.value
 
-  if (activeTab.value === 'inbox') {
-    return Math.ceil(notifications.value.length / pageSize.value)
-  }
-
-  return Math.ceil(filteredNotifications.value.length / pageSize.value)
+  return filteredNotifications.value.slice(start, end)
 })
+
+// Number of pages
+const currentPages = computed(() =>
+  Math.ceil(filteredNotifications.value.length / pageSize.value),
+)
 
 // Empty states
 const emptyStateTitle = computed(() => {
@@ -526,7 +504,8 @@ const markAllAsRead = async () => {
   markingAllAsRead.value = false
 }
 
-// Keyboard navigation
+// Keyboard navigation: activeIndex is a position on the page shown, like the
+// highlight in the template
 const handleKeyDown = (e) => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
     return
@@ -537,7 +516,7 @@ const handleKeyDown = (e) => {
     case 'ArrowDown':
       e.preventDefault()
 
-      if (activeIndex.value < filteredNotifications.value.length - 1) {
+      if (activeIndex.value < paginatedNotifications.value.length - 1) {
         activeIndex.value++
       }
 
@@ -558,9 +537,11 @@ const handleKeyDown = (e) => {
 
       if (
         activeIndex.value >= 0 &&
-        filteredNotifications.value[activeIndex.value]
+        paginatedNotifications.value[activeIndex.value]
       ) {
-        handleNotificationClick(filteredNotifications.value[activeIndex.value])
+        void handleNotificationClick(
+          paginatedNotifications.value[activeIndex.value],
+        )
       }
       break
 
