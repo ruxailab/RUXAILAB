@@ -863,6 +863,8 @@
     "loadingRecentResponses": "Loading recent responses...",
     "noRecentResponses": "No study responses have been recorded yet.",
     "responseCount": "{count} responses",
+    "showRecentResponseDates": "Show dates of the last 5 responses",
+    "responseDateUnavailable": "Date unavailable",
     "recentStudies": "Recent studies",
     "recentStudiesDescription": "Sorted by last update or creation, not by access events.",
     "viewAllStudies": "View all studies",

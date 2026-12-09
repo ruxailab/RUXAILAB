@@ -56,20 +56,26 @@ const toTimestamp = (value) => {
 const getStudyResponseSummary = (answerData, testType) => {
   const responseRecords = answerData?.[getAnswerKey(testType)]
   if (!responseRecords || typeof responseRecords !== 'object') {
-    return { responseCount: 0, latestResponseTimestamp: null }
+    return {
+      responseCount: 0,
+      latestResponseTimestamp: null,
+      recentResponseTimestamps: [],
+    }
   }
 
   const timestamps = Object.values(responseRecords)
-    .map((record) =>
-      toTimestamp(record?.lastUpdate ?? record?.endedAt ?? record?.startedAt),
-    )
-    .filter(Number.isFinite)
+    .map((record) => {
+      const timestamp = toTimestamp(
+        record?.lastUpdate ?? record?.endedAt ?? record?.startedAt,
+      )
+      return Number.isFinite(timestamp) && timestamp > 0 ? timestamp : null
+    })
+    .sort((left, right) => (right ?? 0) - (left ?? 0))
 
   return {
     responseCount: Object.keys(responseRecords).length,
-    latestResponseTimestamp: timestamps.length
-      ? timestamps.reduce((latest, timestamp) => Math.max(latest, timestamp))
-      : null,
+    latestResponseTimestamp: timestamps[0] ?? null,
+    recentResponseTimestamps: timestamps.slice(0, 5),
   }
 }
 

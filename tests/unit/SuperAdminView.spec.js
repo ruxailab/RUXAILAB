@@ -254,7 +254,7 @@ describe('SuperAdminView tables', () => {
     )
     expect(wrapper.findAllComponents({ name: 'VDataTable' })[1].props('items')).toHaveLength(7)
     expect(
-      wrapper.findAll('.recent-response-row').map((row) => row.attributes('data-study-id')),
+      wrapper.findAll('.recent-response-item').map((row) => row.attributes('data-study-id')),
     ).toEqual(['cards', 'unknown', 'fourth', 'fifth', 'heuristic'])
     wrapper.unmount()
   })
@@ -269,6 +269,51 @@ describe('SuperAdminView tables', () => {
       wrapper.find('.analytics-grid').element,
     )
     expect(recentResponses.closest('.management-section')).toBeNull()
+    wrapper.unmount()
+  })
+
+  it('expands response dates independently for each study', async () => {
+    const wrapper = mountView()
+    const store = useStore.mock.results[useStore.mock.results.length - 1].value
+    store.dispatch.mockImplementation((action) => {
+      if (action !== 'getStudyResponseSummaries') return Promise.resolve()
+      return Promise.resolve([
+        {
+          studyId: 'heuristic',
+          responseCount: 2,
+          latestResponseTimestamp: 1700000000000,
+          recentResponseTimestamps: [1700000000000, null],
+        },
+        {
+          studyId: 'cards',
+          responseCount: 1,
+          latestResponseTimestamp: 1690000000000,
+          recentResponseTimestamps: [1690000000000],
+        },
+      ])
+    })
+    await flushPromises()
+
+    const first = wrapper.find('[data-study-id="heuristic"] details')
+    const second = wrapper.find('[data-study-id="cards"] details')
+    expect(first.attributes('open')).toBeUndefined()
+    await first.find('summary').trigger('click')
+    expect(first.attributes('open')).toBeDefined()
+    expect(second.attributes('open')).toBeUndefined()
+    const dates = first.findAll('li')
+    expect(dates).toHaveLength(2)
+    expect(dates[0].text()).toBe(
+      new Date(1700000000000).toLocaleString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+    )
+    expect(dates[1].text()).toBe('superAdminDashboard.responseDateUnavailable')
+    await first.find('summary').trigger('click')
+    expect(first.attributes('open')).toBeUndefined()
     wrapper.unmount()
   })
 

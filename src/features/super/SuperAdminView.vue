@@ -66,41 +66,62 @@
           <div
             v-for="study in recentResponseStudies"
             :key="study.id"
-            class="recent-response-row"
+            class="recent-response-item"
             :data-study-id="study.id"
           >
-            <span class="recent-response-icon">
-              <v-icon
-                :icon="
-                  getMethodDefinition(study.testType, study.subType)?.icon ||
-                  'mdi-flask-outline'
-                "
-                size="18"
+            <div class="recent-response-row">
+              <span class="recent-response-icon">
+                <v-icon
+                  :icon="
+                    getMethodDefinition(study.testType, study.subType)?.icon ||
+                    'mdi-flask-outline'
+                  "
+                  size="18"
+                />
+              </span>
+              <div class="recent-response-study">
+                <strong>
+                  {{
+                    study.testTitle || $t('superAdminDashboard.untitledStudy')
+                  }}
+                </strong>
+                <span>{{ getStudyMethodLabel(study) }}</span>
+              </div>
+              <span class="recent-response-count">
+                {{
+                  $t('superAdminDashboard.responseCount', {
+                    count: study.responseCount,
+                  })
+                }}
+              </span>
+              <span class="recent-response-date">
+                {{ formatDateTime(study.latestResponseDate) }}
+              </span>
+              <v-btn
+                icon="mdi-arrow-top-right"
+                size="small"
+                variant="text"
+                :aria-label="$t('superAdminDashboard.openStudy')"
+                @click="openManager(study)"
               />
-            </span>
-            <div class="recent-response-study">
-              <strong>
-                {{ study.testTitle || $t('superAdminDashboard.untitledStudy') }}
-              </strong>
-              <span>{{ getStudyMethodLabel(study) }}</span>
             </div>
-            <span class="recent-response-count">
-              {{
-                $t('superAdminDashboard.responseCount', {
-                  count: study.responseCount,
-                })
-              }}
-            </span>
-            <span class="recent-response-date">
-              {{ formatDateTime(study.latestResponseDate) }}
-            </span>
-            <v-btn
-              icon="mdi-arrow-top-right"
-              size="small"
-              variant="text"
-              :aria-label="$t('superAdminDashboard.openStudy')"
-              @click="openManager(study)"
-            />
+            <details class="recent-response-details">
+              <summary>
+                {{ $t('superAdminDashboard.showRecentResponseDates') }}
+              </summary>
+              <ol class="recent-response-dates">
+                <li
+                  v-for="(timestamp, index) in study.recentResponseTimestamps"
+                  :key="index"
+                >
+                  {{
+                    timestamp === null
+                      ? $t('superAdminDashboard.responseDateUnavailable')
+                      : formatDateTime(new Date(timestamp))
+                  }}
+                </li>
+              </ol>
+            </details>
           </div>
         </div>
         <div v-else class="recent-responses-empty">
@@ -1221,6 +1242,7 @@ async function loadDashboard() {
         return {
           ...study,
           responseCount: summary?.responseCount || 0,
+          recentResponseTimestamps: summary?.recentResponseTimestamps || [],
           latestResponseDate,
           latestResponseTimestamp: latestResponseDate?.getTime() ?? 0,
         }
@@ -1541,7 +1563,27 @@ onMounted(loadDashboard)
   gap: 12px;
   min-width: 0;
   padding: 10px 0;
+}
+
+.recent-response-item {
   border-top: 1px solid #eef0f5;
+}
+
+.recent-response-details {
+  padding: 0 0 10px 48px;
+  color: #6251bd;
+  font-size: 0.78rem;
+}
+
+.recent-response-details summary {
+  cursor: pointer;
+}
+
+.recent-response-dates {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  color: #50576a;
+  line-height: 1.8;
 }
 
 .recent-response-icon {
