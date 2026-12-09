@@ -539,7 +539,9 @@ const handleKeyDown = (e) => {
         activeIndex.value >= 0 &&
         paginatedNotifications.value[activeIndex.value]
       ) {
-        handleNotificationClick(paginatedNotifications.value[activeIndex.value])
+        void handleNotificationClick(
+          paginatedNotifications.value[activeIndex.value],
+        )
       }
       break
 
