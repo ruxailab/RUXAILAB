@@ -1,4 +1,4 @@
-import axios from 'axios'
+import { FirebaseFunctionsController } from '@/app/plugins/firebase/FirebaseFunctionsService'
 
 export default class EmailController {
   /**
@@ -14,9 +14,10 @@ export default class EmailController {
    */
   async send(payload) {
     try {
-      await axios.post(process.env.VUE_APP_CLOUD_FUNCTIONS_URL + '/sendEmail', {
-        data: payload,
-      })
+      await FirebaseFunctionsController.callHttpsCallableFunction(
+        'sendEmail',
+        payload,
+      )
       return { success: true, message: 'Email sent successfully.' }
     } catch (error) {
       return { success: false, message: error.message }

@@ -21,7 +21,7 @@ import { useStore } from 'vuex'
 
 const mockRouter = { push: jest.fn() }
 
-const mountView = (users) => {
+const mountView = (users, tests) => {
   useRouter.mockReturnValue(mockRouter)
   doc.mockImplementation((db, collection, id) => `${collection}/${id}`)
   useStore.mockReturnValue({
@@ -32,14 +32,16 @@ const mountView = (users) => {
         { id: 'missing' },
         { id: 'medium', storageUsageMB: 100 },
       ],
-      tests: [
+      tests: tests || [
         { id: 'heuristic', testType: 'HEURISTIC' },
         { id: 'cards', testType: 'CARD_SORTING' },
         { id: 'unknown', testType: 'UNKNOWN' },
       ],
     },
     commit: jest.fn(),
-    dispatch: jest.fn().mockResolvedValue(),
+    dispatch: jest.fn((action) =>
+      Promise.resolve(action === 'getStudyResponseSummaries' ? [] : undefined),
+    ),
   })
 
   return shallowMount(SuperAdminView, {
@@ -219,11 +221,140 @@ describe('SuperAdminView tables', () => {
     wrapper.unmount()
   })
 
-  it('keeps the studies table without a duplicate recent studies section', () => {
-    const wrapper = mountView()
+  it('shows up to five studies with responses, ordered by response activity', async () => {
+    const studies = [
+      { id: 'heuristic', testType: 'HEURISTIC' },
+      { id: 'cards', testType: 'CARD_SORTING' },
+      { id: 'unknown', testType: 'UNKNOWN' },
+      { id: 'fourth', testType: 'USER' },
+      { id: 'fifth', testType: 'FOCUS_GROUP' },
+      { id: 'sixth', testType: 'HEURISTIC' },
+      { id: 'no-responses', testType: 'HEURISTIC' },
+    ]
+    const wrapper = mountView(undefined, studies)
+    const store = useStore.mock.results[useStore.mock.results.length - 1].value
+    store.dispatch.mockImplementation((action) => {
+      if (action !== 'getStudyResponseSummaries') return Promise.resolve()
+      return Promise.resolve([
+        { studyId: 'heuristic', responseCount: 2, latestResponseTimestamp: 100 },
+        { studyId: 'cards', responseCount: 4, latestResponseTimestamp: 500 },
+        { studyId: 'unknown', responseCount: 1, latestResponseTimestamp: 300 },
+        { studyId: 'fourth', responseCount: 1, latestResponseTimestamp: 200 },
+        { studyId: 'fifth', responseCount: 1, latestResponseTimestamp: 150 },
+        { studyId: 'sixth', responseCount: 1, latestResponseTimestamp: 50 },
+        { studyId: 'no-responses', responseCount: 0, latestResponseTimestamp: 900 },
+      ])
+    })
+    await wrapper.vm.$nextTick()
+    await flushPromises()
 
-    expect(wrapper.text()).not.toContain('superAdminDashboard.recentStudies')
-    expect(wrapper.findAllComponents({ name: 'VDataTable' })[1].props('items')).toHaveLength(3)
+    expect(store.dispatch).toHaveBeenCalledWith(
+      'getStudyResponseSummaries',
+      studies,
+    )
+    expect(wrapper.findAllComponents({ name: 'VDataTable' })[1].props('items')).toHaveLength(7)
+    expect(
+      wrapper.findAll('.recent-response-item').map((row) => row.attributes('data-study-id')),
+    ).toEqual(['cards', 'unknown', 'fourth', 'fifth', 'heuristic'])
+    wrapper.unmount()
+  })
+
+  it('reveals five more studies at a time until none remain', async () => {
+    const studies = Array.from({ length: 12 }, (_, index) => ({
+      id: `study-${index}`,
+      testType: 'USER',
+    }))
+    const wrapper = mountView(undefined, studies)
+    const store = useStore.mock.results[useStore.mock.results.length - 1].value
+    store.dispatch.mockImplementation((action) => {
+      if (action !== 'getStudyResponseSummaries') return Promise.resolve()
+      return Promise.resolve(studies.map((study, index) => ({
+        studyId: study.id,
+        responseCount: 1,
+        latestResponseTimestamp: 1700000000000 - index * 1000,
+        responseTimestamps: [1700000000000 - index * 1000],
+      })))
+    })
+    await flushPromises()
+
+    expect(wrapper.findAll('.recent-response-item')).toHaveLength(5)
+    const firstDetails = wrapper.find('[data-study-id="study-0"] details')
+    await firstDetails.find('summary').trigger('click')
+    await wrapper.find('.recent-responses-more').trigger('click')
+    expect(wrapper.findAll('.recent-response-item')).toHaveLength(10)
+    expect(firstDetails.attributes('open')).toBeDefined()
+    await wrapper.find('.recent-responses-more').trigger('click')
+    expect(
+      wrapper.findAll('.recent-response-item').map((item) => item.attributes('data-study-id')),
+    ).toEqual(studies.map((study) => study.id))
+    expect(wrapper.find('.recent-responses-more').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('places recent responses below the overview metrics outside the tabs', () => {
+    const wrapper = mountView()
+    const metrics = wrapper.find('.metrics-grid').element
+    const recentResponses = wrapper.find('.recent-responses').element
+
+    expect(metrics.nextElementSibling).toBe(recentResponses)
+    expect(recentResponses.nextElementSibling).toBe(
+      wrapper.find('.analytics-grid').element,
+    )
+    expect(recentResponses.closest('.management-section')).toBeNull()
+    wrapper.unmount()
+  })
+
+  it('expands response dates independently for each study', async () => {
+    const wrapper = mountView()
+    const store = useStore.mock.results[useStore.mock.results.length - 1].value
+    store.dispatch.mockImplementation((action) => {
+      if (action !== 'getStudyResponseSummaries') return Promise.resolve()
+      return Promise.resolve([
+        {
+          studyId: 'heuristic',
+          responseCount: 7,
+          latestResponseTimestamp: 1700000000000,
+          responseTimestamps: [
+            1700000000000,
+            1699000000000,
+            1698000000000,
+            1697000000000,
+            1696000000000,
+            1695000000000,
+            null,
+          ],
+        },
+        {
+          studyId: 'cards',
+          responseCount: 1,
+          latestResponseTimestamp: 1690000000000,
+          responseTimestamps: [1690000000000],
+        },
+      ])
+    })
+    await flushPromises()
+
+    expect(wrapper.find('.recent-responses-more').exists()).toBe(false)
+    const first = wrapper.find('[data-study-id="heuristic"] details')
+    const second = wrapper.find('[data-study-id="cards"] details')
+    expect(first.attributes('open')).toBeUndefined()
+    await first.find('summary').trigger('click')
+    expect(first.attributes('open')).toBeDefined()
+    expect(second.attributes('open')).toBeUndefined()
+    const dates = first.findAll('li')
+    expect(dates).toHaveLength(7)
+    expect(dates[0].text()).toBe(
+      new Date(1700000000000).toLocaleString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+    )
+    expect(dates[6].text()).toBe('superAdminDashboard.responseDateUnavailable')
+    await first.find('summary').trigger('click')
+    expect(first.attributes('open')).toBeUndefined()
     wrapper.unmount()
   })
 
