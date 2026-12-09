@@ -1,5 +1,8 @@
 import { nextTick, reactive } from 'vue'
-import { shallowMount } from '@vue/test-utils'
+import { enableAutoUnmount, shallowMount } from '@vue/test-utils'
+
+// The page listens for keys on the window, so remove it after every test.
+enableAutoUnmount(afterEach)
 
 const mockStore = reactive({
   getters: {
@@ -42,6 +45,20 @@ const PaginationStub = {
   template: '<nav class="pager" />',
 }
 
+const TabsStub = {
+  name: 'VTabs',
+  props: ['modelValue'],
+  emits: ['update:modelValue'],
+  template: '<div class="tabs" />',
+}
+
+const SearchStub = {
+  name: 'VTextField',
+  props: ['modelValue'],
+  emits: ['update:modelValue'],
+  template: '<input class="search" />',
+}
+
 const Wrap = { template: '<div><slot /></div>' }
 
 const mountPage = () =>
@@ -51,12 +68,12 @@ const mountPage = () =>
         'v-row': Wrap,
         'v-col': Wrap,
         'v-card': Wrap,
-        'v-tabs': true,
+        'v-tabs': TabsStub,
         'v-tab': true,
         'v-badge': true,
         'v-icon': true,
         'v-select': true,
-        'v-text-field': true,
+        'v-text-field': SearchStub,
         'v-btn': true,
         'v-skeleton-loader': true,
         'v-alert': { template: '<div class="empty-state" />' },
@@ -103,4 +120,73 @@ it('goes back to the last page when the unread list gets shorter', async () => {
   )
   expect(wrapper.find('.empty-state').exists()).toBe(false)
   jest.useRealTimers()
+})
+
+const mountLoadedPage = async () => {
+  jest.useFakeTimers()
+  const wrapper = mountPage()
+  jest.runAllTimers()
+  jest.useRealTimers()
+  await nextTick()
+  return wrapper
+}
+
+const shownIds = (wrapper, { active = false } = {}) =>
+  wrapper
+    .findAllComponents({ name: 'NotificationItem' })
+    .filter((item) => !active || item.classes('active'))
+    .map((item) => item.props('notification').id)
+
+const pressKey = async (key) => {
+  globalThis.dispatchEvent(new KeyboardEvent('keydown', { key }))
+  await nextTick()
+}
+
+it.each(['all', 'unread', 'inbox'])(
+  'applies the search to the %s tab',
+  async (tab) => {
+    const wrapper = await mountLoadedPage()
+
+    wrapper.findComponent(TabsStub).vm.$emit('update:modelValue', tab)
+    wrapper
+      .findComponent(SearchStub)
+      .vm.$emit('update:modelValue', 'Notification 9')
+    await nextTick()
+
+    expect(shownIds(wrapper)).toEqual(['n9'])
+    expect(wrapper.findComponent(PaginationStub).exists()).toBe(false)
+  },
+)
+
+const mountOnPage2 = async () => {
+  const wrapper = await mountLoadedPage()
+  wrapper.findComponent(PaginationStub).vm.$emit('update:modelValue', 2)
+  await nextTick()
+  expect(shownIds(wrapper)).toEqual(['n9'])
+  return wrapper
+}
+
+it('opens the notification highlighted with the keyboard on page 2', async () => {
+  const wrapper = await mountOnPage2()
+
+  await pressKey('j')
+  expect(shownIds(wrapper, { active: true })).toEqual(['n9'])
+
+  await pressKey('Enter')
+
+  expect(mockStore.dispatch).toHaveBeenCalledTimes(1)
+  expect(mockStore.dispatch).toHaveBeenCalledWith('markNotificationAsRead', {
+    notificationId: 'n9',
+    userId: 'u1',
+  })
+})
+
+it('keeps the keyboard highlight on the notifications shown', async () => {
+  const wrapper = await mountOnPage2()
+
+  // Page 2 shows one notification, so the second "j" has nowhere to go.
+  await pressKey('j')
+  await pressKey('j')
+
+  expect(shownIds(wrapper, { active: true })).toEqual(['n9'])
 })
