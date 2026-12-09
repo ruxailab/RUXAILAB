@@ -774,6 +774,58 @@ const props = defineProps({
   submitMobileOutcome: { type: Function, default: null },
   reportBrowserSignalCapture: { type: Function, default: null },
 })
+
+// Prepare the capture session while the participant is reading the task
+// instructions. This keeps the token request out of the click-to-open path in
+// the common case, so the task tab can be opened directly at its final URL.
+const captureAuth = ref(null)
+let captureAuthPromise = null
+let captureAuthRequestKey = ''
+
+function captureRequestKey() {
+  return [
+    props.preview,
+    props.task?.hasMouseTracking,
+    props.testId,
+    props.answersDocId,
+    props.taskIndex,
+    props.task?.id,
+  ].join(':')
+}
+
+watch(
+  captureRequestKey,
+  (requestKey) => {
+    captureAuth.value = null
+    captureAuthPromise = null
+    captureAuthRequestKey = requestKey
+
+    if (
+      props.preview ||
+      !props.task?.hasMouseTracking ||
+      !props.testId ||
+      !props.answersDocId ||
+      !Number.isInteger(props.taskIndex) ||
+      !browserSignalCaptureBaseUrl()
+    ) {
+      return
+    }
+
+    captureAuthPromise = mintBrowserSignalToken({
+      studyId: props.testId,
+      answerId: props.answersDocId,
+      taskIndex: props.taskIndex,
+      taskId: props.task?.id,
+    })
+      .then((auth) => {
+        if (captureAuthRequestKey === requestKey) captureAuth.value = auth
+        return auth
+      })
+      .catch(() => null)
+  },
+  { immediate: true },
+)
+
 const emit = defineEmits([
   'done',
   'couldNotFinish',
@@ -1129,16 +1181,11 @@ async function mintCaptureAuthIfNeeded() {
   ) {
     return null
   }
-  try {
-    return await mintBrowserSignalToken({
-      studyId: props.testId,
-      answerId: props.answersDocId,
-      taskIndex: props.taskIndex,
-      taskId: props.task?.id,
-    })
-  } catch {
-    return null
+  if (captureAuth.value) return captureAuth.value
+  if (captureAuthRequestKey === captureRequestKey() && captureAuthPromise) {
+    return captureAuthPromise
   }
+  return null
 }
 
 function reportCaptureSkipped() {
