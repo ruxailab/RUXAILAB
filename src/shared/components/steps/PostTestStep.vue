@@ -90,6 +90,16 @@
                 />
               </v-radio-group>
             </div>
+            <div v-if="currentItem.type === 'sus'" class="mx-auto">
+              <SusForm
+                :model-value="localAnswers[step].susAnswers"
+                :task-index="step"
+                @update:model-value="updateSusAnswers(step, $event)"
+              />
+              <p v-if="isSusIncomplete" class="text-error text-center mt-4">
+                {{ $t('UserTestView.TaskStep.validationError') }}
+              </p>
+            </div>
           </div>
 
           <v-row justify="space-between" class="mt-2">
@@ -110,6 +120,7 @@
                 rounded="pill"
                 color="primary"
                 variant="flat"
+                :disabled="isSusIncomplete"
                 @click="next"
               >
                 {{ $t('UserTestView.PostTestStep.next') }}
@@ -119,6 +130,7 @@
                 rounded="pill"
                 color="primary"
                 variant="flat"
+                :disabled="isSusIncomplete"
                 @click="$emit('done')"
               >
                 {{ $t('UserTestView.PostTestStep.done') }}
@@ -133,6 +145,7 @@
 
 <script setup>
 import ShowInfo from '@/shared/components/ShowInfo.vue'
+import SusForm from '@/ux/UserTest/SusForm.vue'
 import { ref, computed, watch } from 'vue'
 
 const props = defineProps({
@@ -161,15 +174,27 @@ const showLastPreviewQuestion = () => {
 
 defineExpose({ movePreviewQuestion, showLastPreviewQuestion })
 
+const SUS_QUESTION_COUNT = 10
+
+// One slot per SUS statement; null until answered (Firestore can't store undefined).
+const normalizeSusAnswers = (values) =>
+  Array.from({ length: SUS_QUESTION_COUNT }, (_, index) =>
+    typeof values?.[index] === 'number' ? values[index] : null,
+  )
+
 const normalizeAnswers = (questions, answers) => {
   if (!Array.isArray(questions)) return []
 
-  return questions.map((_, index) => {
+  return questions.map((question, index) => {
     const answer = answers?.[index]
-    return {
+    const normalized = {
       ...(answer && typeof answer === 'object' ? answer : {}),
       answer: answer && typeof answer === 'object' ? (answer.answer ?? '') : '',
     }
+    if (question?.type === 'sus') {
+      normalized.susAnswers = normalizeSusAnswers(normalized.susAnswers)
+    }
+    return normalized
   })
 }
 
@@ -184,6 +209,14 @@ const progressPercentage = computed(() => {
   if (!hasQuestions.value) return 100
   return ((step.value + 1) / props.postTest.length) * 100
 })
+// Like a SUS task, all 10 statements must be answered before moving on.
+const isSusIncomplete = computed(
+  () =>
+    currentItem.value?.type === 'sus' &&
+    !(localAnswers.value[step.value]?.susAnswers ?? []).every(
+      (value) => typeof value === 'number',
+    ),
+)
 
 const next = () => {
   if (!hasQuestions.value) return
@@ -195,6 +228,7 @@ const prev = () => {
 }
 
 const handleEnter = () => {
+  if (isSusIncomplete.value) return
   if (!hasQuestions.value || isLastStep.value) {
     emit('done')
     return
@@ -214,6 +248,12 @@ const updateAnswer = (index, value) => {
   }
 }
 
+const updateSusAnswers = (index, values) => {
+  if (!localAnswers.value[index]) return
+  localAnswers.value[index].susAnswers = normalizeSusAnswers(values)
+  emit('update:postTestAnswer', localAnswers.value)
+}
+
 watch(
   [() => props.postTest, () => props.postTestAnswer],
   ([questions, answers]) => {
@@ -223,7 +263,12 @@ watch(
       questions.length > 0 &&
       (!Array.isArray(answers) ||
         answers.length !== questions.length ||
-        answers.some((answer) => !answer || typeof answer !== 'object'))
+        answers.some((answer) => !answer || typeof answer !== 'object') ||
+        questions.some(
+          (question, index) =>
+            question?.type === 'sus' &&
+            !Array.isArray(answers[index]?.susAnswers),
+        ))
     ) {
       emit('update:postTestAnswer', localAnswers.value)
     }
