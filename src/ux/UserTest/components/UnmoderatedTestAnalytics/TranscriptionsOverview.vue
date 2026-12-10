@@ -286,132 +286,103 @@
             </v-data-table>
           </div>
         </v-card>
-
-        <v-row dense class="mb-4">
-          <v-col cols="12" md="6">
-            <v-card
-              elevation="2"
-              style="border-radius: 12px"
-              class="h-100 pa-6"
-            >
-              <div class="mb-4 d-flex justify-space-between align-center">
-                <h4 class="font-weight-bold mb-2">UX Signals</h4>
-                <v-chip
-                  color="primary"
-                  size="small"
-                  variant="outlined"
-                  class="chip-responsive mb-2"
-                >
-                  <v-icon
-                    icon="mdi-clock-outline"
-                    size="small"
-                    class="d-none d-sm-inline me-1"
-                  />
-                  Coming Soon
-                </v-chip>
-              </div>
-              <div class="coming-soon-overlay">
-                <v-expansion-panels
-                  v-model="openSignalPanels"
-                  multiple
-                  variant="accordion"
-                  elevation="0"
-                >
-                  <v-expansion-panel
-                    v-for="(signal, index) in uxSignals"
-                    :key="signal.label"
-                    :value="index"
-                  >
-                    <v-expansion-panel-title>
-                      <div
-                        class="d-flex align-center justify-space-between w-100 pr-2"
-                      >
-                        <div class="d-flex align-center ga-2">
-                          <v-icon :color="signal.color" size="18">{{
-                            signal.icon
-                          }}</v-icon>
-                          <span class="font-weight-medium">{{
-                            signal.label
-                          }}</span>
-                        </div>
-                        <v-chip
-                          size="small"
-                          :color="signal.color"
-                          variant="tonal"
-                        >
-                          {{ signal.count }}
-                        </v-chip>
-                      </div>
-                    </v-expansion-panel-title>
-
-                    <v-expansion-panel-text>
-                      <div
-                        v-for="item in signal.items"
-                        :key="`${signal.label}-${item.time}-${item.quote}`"
-                        class="signal-item py-2"
-                      >
-                        <div class="d-flex align-center ga-2 mb-1">
-                          <v-chip size="x-small" color="grey" variant="tonal">
-                            {{ item.time }}
-                          </v-chip>
-                          <span class="text-caption text-medium-emphasis">{{
-                            item.task
-                          }}</span>
-                        </div>
-                        <div class="text-body-2 text-grey-darken-2">
-                          "{{ item.quote }}"
-                        </div>
-                      </div>
-                    </v-expansion-panel-text>
-                  </v-expansion-panel>
-                </v-expansion-panels>
-              </div>
-            </v-card>
-          </v-col>
-
-          <v-col cols="12" md="6">
-            <v-card
-              elevation="2"
-              style="border-radius: 12px"
-              class="h-100 pa-6"
-            >
-              <div class="mb-4 d-flex justify-space-between align-center">
-                <h4 class="font-weight-bold mb-2">AI Session Summary</h4>
-                <v-chip
-                  color="primary"
-                  size="small"
-                  variant="outlined"
-                  class="chip-responsive mb-2"
-                >
-                  <v-icon
-                    icon="mdi-clock-outline"
-                    size="small"
-                    class="d-none d-sm-inline me-1"
-                  />
-                  Coming Soon
-                </v-chip>
-              </div>
-              <div class="coming-soon-overlay">
-                <p class="text-body-2 mb-3">
-                  The participant completed all tasks with generally
-                  neutral-positive sentiment. Most hesitation appeared around
-                  navigation and checkout-related wording. Positive feedback
-                  concentrated on search and filtering interactions.
-                </p>
-                <v-alert
-                  type="info"
-                  variant="tonal"
-                  density="comfortable"
-                  class="text-body-2"
-                >
-                  AI-generated analysis: review with video and transcript
-                  evidence before final conclusions.
-                </v-alert>
-              </div>
-            </v-card>
-          </v-col>
-        </v-row>
       </div>
+
+      <v-row dense class="mb-4">
+        <v-col cols="12" md="6">
+          <v-card
+            elevation="2"
+            style="border-radius: 12px"
+            class="h-100 pa-6"
+          >
+            <div class="mb-4 d-flex justify-space-between align-center">
+              <h4 class="font-weight-bold mb-2">UX Signals</h4>
+              <v-chip
+                color="primary"
+                size="small"
+                variant="outlined"
+                class="chip-responsive mb-2"
+              >
+                <v-icon
+                  icon="mdi-clock-outline"
+                  size="small"
+                  class="d-none d-sm-inline me-1"
+                />
+                Coming Soon
+              </v-chip>
+            </div>
+            <div class="coming-soon-overlay">
+              <v-expansion-panels
+                v-model="openSignalPanels"
+                multiple
+                variant="accordion"
+                elevation="0"
+              >
+                <v-expansion-panel
+                  v-for="(signal, index) in uxSignals"
+                  :key="signal.label"
+                  :value="index"
+                >
+                  <v-expansion-panel-title>
+                    <div
+                      class="d-flex align-center justify-space-between w-100 pr-2"
+                    >
+                      <div class="d-flex align-center ga-2">
+                        <v-icon :color="signal.color" size="18">{{
+                          signal.icon
+                        }}</v-icon>
+                        <span class="font-weight-medium">{{
+                          signal.label
+                        }}</span>
+                      </div>
+                      <v-chip
+                        size="small"
+                        :color="signal.color"
+                        variant="tonal"
+                      >
+                        {{ signal.count }}
+                      </v-chip>
+                    </div>
+                  </v-expansion-panel-title>
+
+                  <v-expansion-panel-text>
+                    <div
+                      v-for="item in signal.items"
+                      :key="`${signal.label}-${item.time}-${item.quote}`"
+                      class="signal-item py-2"
+                    >
+                      <div class="d-flex align-center ga-2 mb-1">
+                        <v-chip size="x-small" color="grey" variant="tonal">
+                          {{ item.time }}
+                        </v-chip>
+                        <span class="text-caption text-medium-emphasis">{{
+                          item.task
+                        }}</span>
+                      </div>
+                      <div class="text-body-2 text-grey-darken-2">
+                        "{{ item.quote }}"
+                      </div>
+                    </div>
+                  </v-expansion-panel-text>
+                </v-expansion-panel>
+              </v-expansion-panels>
+            </div>
+          </v-card>
+        </v-col>
+
+        <v-col cols="12" md="6">
+          <AiTranscriptionSummaryCard
+            :answers-doc-id="answersDocId"
+            :study-id="studyId"
+            :user-doc-id="summaryUserDocId"
+            :jobs="analysisJobs"
+            :transcription-ids="summaryTranscriptionIds"
+            :participant-names="participantNames"
+            :task-names="taskNamesById"
+            :task-filtered="selectedTaskFilter !== ALL_TASKS"
+          />
+        </v-col>
+      </v-row>
     </template>
   </div>
 </template>
@@ -429,6 +400,7 @@ import {
 } from '@/app/services/jobs/pendingAnalysis'
 import { runPendingTranscriptions } from '@/app/services/transcription/runPendingTranscriptions'
 import AnalysisQueueLoading from '@/ux/UserTest/components/manager/AnalysisQueueLoading.vue'
+import AiTranscriptionSummaryCard from './AiTranscriptionSummaryCard.vue'
 import { USER_STUDY_SUBTYPES } from '@/shared/constants/methodDefinitions'
 import {
   useReloadWhenQueueSettles,
@@ -719,6 +691,43 @@ const userTranscriptionPointers = computed(() => {
   }
 
   return pointers
+})
+
+const studyId = computed(() => store.getters.test?.id || null)
+
+const summaryUserDocId = computed(() =>
+  selectedUserFilter.value === ALL_USERS
+    ? null
+    : String(selectedUserFilter.value),
+)
+
+const summaryTranscriptionIds = computed(() => {
+  const ids = userTranscriptionPointers.value
+    .filter(
+      (pointer) =>
+        !summaryUserDocId.value || pointer.userDocId === summaryUserDocId.value,
+    )
+    .map((pointer) => pointer.transcriptionDocId)
+  return [...new Set(ids)].sort((a, b) => a.localeCompare(b))
+})
+
+const participantNames = computed(() =>
+  Object.fromEntries(
+    userFilterOptions.value
+      .filter((option) => option.value !== ALL_USERS)
+      .map((option) => [option.value, option.title]),
+  ),
+)
+
+const taskNamesById = computed(() => {
+  const tasks = Array.isArray(props.taskDefinitions)
+    ? props.taskDefinitions
+    : []
+  return Object.fromEntries(
+    tasks
+      .map((task, index) => [String(index), task?.taskName])
+      .filter(([, name]) => Boolean(name)),
+  )
 })
 
 const userScopedAnalytics = computed(() => {
