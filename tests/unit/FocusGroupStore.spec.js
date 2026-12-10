@@ -75,20 +75,13 @@ describe('FocusGroup store', () => {
       expect(mockSaveSessionAnswer).toHaveBeenCalledWith('answers-1', session)
     })
 
-    it('does nothing without an answersDocId', async () => {
-      await FocusGroupStore.actions.endFocusGroupSession(
-        {},
-        { answersDocId: null, session: { sessionId: 'session-1' } },
-      )
-
-      expect(mockSaveSessionAnswer).not.toHaveBeenCalled()
-    })
-
-    it('does nothing without a session id', async () => {
-      await FocusGroupStore.actions.endFocusGroupSession(
-        {},
-        { answersDocId: 'answers-1', session: {} },
-      )
+    it.each([
+      { answersDocId: null, session: { sessionId: 'session-1' } },
+      { answersDocId: 'answers-1', session: {} },
+    ])('rejects incomplete results destinations instead of reporting success: %o', async (payload) => {
+      await expect(
+        FocusGroupStore.actions.endFocusGroupSession({}, payload),
+      ).rejects.toThrow('Focus group session is missing a results destination')
 
       expect(mockSaveSessionAnswer).not.toHaveBeenCalled()
     })
