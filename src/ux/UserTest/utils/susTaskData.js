@@ -4,8 +4,16 @@ import {
   getTaskDefinitionsOfType,
 } from './taskDefinitions'
 
-export const isCompleteSUSAnswer = (susAnswers) =>
-  Array.isArray(susAnswers) && susAnswers.length === 10
+export function isCompleteSUSAnswer(susAnswers) {
+  if (!Array.isArray(susAnswers) || susAnswers.length !== 10) return false
+
+  // The array iterator visits holes as undefined; Array#every skips them.
+  for (const answer of susAnswers) {
+    if (!Number.isInteger(answer) || answer < 1 || answer > 5) return false
+  }
+
+  return true
+}
 
 export function getSUSTaskDefinitions(userTasks) {
   return getTaskDefinitionsOfType(userTasks, 'sus')

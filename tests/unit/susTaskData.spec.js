@@ -94,3 +94,32 @@ describe('SUS results per task', () => {
     expect(resolveSUSTaskIndex([], 2)).toBeNull()
   })
 })
+
+describe('SUS response completeness', () => {
+  const complete = Array(10).fill(3)
+  const sparse = complete.slice()
+  delete sparse[4]
+
+  it.each([
+    ['unanswered slots', [null, null, null, null, null, null, null, null, null, 4]],
+    ['sparse slots', sparse],
+    ['an out-of-range answer', [...complete.slice(0, 9), 6]],
+    ['a fractional answer', [...complete.slice(0, 9), 3.5]],
+  ])(
+    'excludes a questionnaire with %s from current and legacy studies',
+    (_label, invalid) => {
+      const definitions = getSUSTaskDefinitions([{ taskType: 'sus' }])
+      const answers = {
+        partial: { tasks: { 0: { susAnswers: invalid } } },
+        complete: { tasks: { 0: { susAnswers: complete } } },
+      }
+
+      expect(
+        getSUSResponses(answers, definitions, 0).map((row) => row.susScore),
+      ).toEqual([50])
+      expect(getSUSResponses(answers, [], null).map((row) => row.susScore)).toEqual([
+        50,
+      ])
+    },
+  )
+})
