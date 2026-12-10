@@ -190,6 +190,8 @@ export function calculateUsageScore(usageData, dimensionName) {
 }
 
 /**
+ * Get acceptance level label for a TAM score
+ */
 export function getTAMAcceptanceLevel(score) {
   if (score >= 80) return 'Very High';
   if (score >= 60) return 'High';
