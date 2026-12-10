@@ -219,6 +219,9 @@ describe('CardSortingImportDialog', () => {
     })
   })
 
+  const multilineDescription =
+    'title,description\r\nNavigation,"Top navigation\r\nmobile menu"\r\nSearch,Find content'
+
   it.each([
     [
       'TXT',
@@ -227,10 +230,53 @@ describe('CardSortingImportDialog', () => {
       ['Account, settings', 'Account, billing'],
     ],
     ['CSV', 'cards.csv', 'title\nCheckout\nSearch', ['Checkout', 'Search']],
+    [
+      'CSV cards with a multiline description',
+      'cards.csv',
+      multilineDescription,
+      ['Navigation', 'Search'],
+    ],
+    [
+      'CSV categories with a multiline description',
+      'categories.csv',
+      multilineDescription,
+      ['Navigation', 'Search'],
+      'category',
+    ],
+    [
+      'CSV with a multiline title and escaped quotes',
+      'cards.csv',
+      '\uFEFFtitle,description\n"Say ""hello""\nagain",Greeting\nSearch,Find content',
+      ['Say "hello" again', 'Search'],
+    ],
+    [
+      'CSV with an unclosed quoted description',
+      'cards.csv',
+      'title,description\nNavigation,"Unclosed description\nSearch,Find content',
+      ['Navigation', 'Search'],
+    ],
+    [
+      'CSV with an unclosed description before a quoted description',
+      'cards.csv',
+      'title,description\r\nNavigation,"Unclosed\r\nSearch,"Find content"\r\nDetails,Other',
+      ['Navigation', 'Search', 'Details'],
+    ],
+    [
+      'CSV with an unclosed description before a quoted multiline title',
+      'cards.csv',
+      'title,description\nNavigation,"Unclosed\n"Search\nresults",Find content',
+      ['Navigation', 'Search results'],
+    ],
+    [
+      'CSV with an unclosed description before a quoted leading comma',
+      'cards.csv',
+      'title,description\nNavigation,"Unclosed\nSearch,",Find content"\nDetails,Other',
+      ['Navigation', 'Search', 'Details'],
+    ],
   ])(
     'uses the %s parser for file-picker uploads',
-    async (_format, name, text, titles) => {
-      const wrapper = mountDialog()
+    async (_format, name, text, titles, type = 'card') => {
+      const wrapper = mountDialog({ type })
       wrapper.vm.activeTab = 'file'
       const input = wrapper.find('input[type="file"]')
       const file = new File([text], name, { type: 'text/plain' })
