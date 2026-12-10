@@ -440,14 +440,32 @@
                 <v-btn
                   class="fg-pill fg-pill-danger ms-2"
                   prepend-icon="mdi-stop"
+                  :loading="finalizing"
                   @click="onEnd"
                 >
                   {{ t('focusGroup.session.endSession') }}
                 </v-btn>
               </template>
 
+              <v-btn
+                v-else-if="canRetryFinalization"
+                class="fg-pill"
+                color="white"
+                variant="flat"
+                :loading="finalizing"
+                @click="onEnd"
+              >
+                {{ t('focusGroup.session.retryFinalization') }}
+              </v-btn>
+
               <span v-else class="text-white text-body-2">
-                {{ t('focusGroup.session.sessionEnded') }}
+                {{
+                  t(
+                    finalizing
+                      ? 'focusGroup.session.finalizingSession'
+                      : 'focusGroup.session.sessionEnded',
+                  )
+                }}
               </span>
             </template>
 
@@ -714,6 +732,7 @@ import { Track } from 'livekit-client'
 import { ACCESS_LEVEL, normalizeAccessLevel } from '@/shared/utils/accessLevel'
 import { useLiveKitRoom } from '@/shared/components/videoCall/composables/useLiveKitRoom'
 import { useFocusGroupSession } from '@/ux/FocusGroup/composables/useFocusGroupSession'
+import { useFocusGroupFinalization } from '@/ux/FocusGroup/composables/useFocusGroupFinalization'
 import { useSpeakingTime } from '@/ux/FocusGroup/composables/useSpeakingTime'
 import { computeParticipation } from '@/ux/FocusGroup/utils/participation'
 import {
@@ -1643,38 +1662,42 @@ const onNext = () => {
   if (currentTopicIndex.value < topicCount.value - 1)
     goToTopic(currentTopicIndex.value + 1)
 }
-const onEnd = async () => {
-  try {
-    // Flush the observer's latest local edit before taking the final snapshot;
-    // RTDB's value listener can otherwise lag behind the write by a tick.
-    const userId = user.value?.id
-    if (userId && isObserver.value) {
-      observerNotes.value = observerNotes.value.map((note) => ({
-        ...note,
-        observerName: sessionNickname.value,
-      }))
-      await saveNotes({ userId, notes: observerNotes.value })
-    }
-    await endSession()
-    // Read the notes node from RTDB itself instead of relying on this
-    // facilitator's subscription callback having delivered every observer's
-    // last write before the session is finalized.
-    const persistedNotes = await getObserverNotes().catch(() => ({}))
-    const finalNotes = mergeFinalObserverNotes(notes.value, persistedNotes, {
-      userId,
-      isObserver: isObserver.value,
-      observerNotes: observerNotes.value,
-    })
-    const record = {
-      ...toSessionRecord(),
-      notes: finalNotes,
-      endedAt: Date.now(),
-    }
-    await store.dispatch('endFocusGroupSession', {
-      answersDocId: test.value?.answersDocId,
-      session: record,
-    })
-    if (sessionId) {
+const { finalizing, canRetryFinalization, finalizeSession } =
+  useFocusGroupFinalization({
+    closeRoom: async () => {
+      if (!test.value?.answersDocId || !toSessionRecord().sessionId) {
+        throw new Error('Focus group session is missing a results destination')
+      }
+      // Flush the observer's latest local edit before taking the final snapshot.
+      const userId = user.value?.id
+      if (userId && isObserver.value) {
+        observerNotes.value = observerNotes.value.map((note) => ({
+          ...note,
+          observerName: sessionNickname.value,
+        }))
+        await saveNotes({ userId, notes: observerNotes.value })
+      }
+      if (!isEnded.value) await endSession()
+    },
+    captureRecord: async () => {
+      // Read from RTDB; the facilitator's listener may still be catching up.
+      const persistedNotes = await getObserverNotes().catch(() => ({}))
+      return {
+        answersDocId: test.value?.answersDocId,
+        session: {
+          ...toSessionRecord(),
+          notes: mergeFinalObserverNotes(notes.value, persistedNotes, {
+            userId: user.value?.id,
+            isObserver: isObserver.value,
+            observerNotes: observerNotes.value,
+          }),
+          endedAt: Date.now(),
+        },
+      }
+    },
+    saveRecord: (record) => store.dispatch('endFocusGroupSession', record),
+    finishScheduledSession: async () => {
+      if (!sessionId) return
       const lifecycleResult =
         await new SessionController().markFocusGroupSessionEnded({
           studyId,
@@ -1686,7 +1709,12 @@ const onEnd = async () => {
         sessionId,
         eventType: 'SESSION_ENDED',
       })
-    }
+    },
+  })
+
+const onEnd = async () => {
+  try {
+    if (!(await finalizeSession())) return
     store.commit('SET_TOAST', {
       message: t('focusGroup.session.sessionSaved'),
       type: 'success',
