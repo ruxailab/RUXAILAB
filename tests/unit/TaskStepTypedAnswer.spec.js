@@ -90,8 +90,14 @@ describe('TaskStep typed answers', () => {
 
       expect(title(wrapper)).toBe('UserTestView.TaskStep.answerAndCommentTitle')
       expect(
-        wrapper.find('[data-testid="task-short-answer-question"]').text(),
+        wrapper.find('[data-testid="task-post-question"]').text(),
       ).toBe('How many days do you have to return an item?')
+      expect(
+        wrapper
+          .find('[data-testid="task-post-question"]')
+          .element.compareDocumentPosition(answerField(wrapper).element) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
       expect(answerField(wrapper).element.tagName).toBe('INPUT')
       expect(commentField(wrapper).exists()).toBe(true)
     })
@@ -115,7 +121,9 @@ describe('TaskStep typed answers', () => {
   })
 
   describe('Paragraph Answer', () => {
-    const paragraph = task('text-area')
+    const paragraph = task('text-area', {
+      postQuestion: 'What did you think of the experience?',
+    })
 
     it('shows the textarea on the comment page, not on the task screen', async () => {
       const wrapper = mountTaskStep({ task: paragraph })
@@ -128,8 +136,8 @@ describe('TaskStep typed answers', () => {
       expect(answerField(wrapper).element.tagName).toBe('TEXTAREA')
       expect(commentField(wrapper).exists()).toBe(true)
       expect(
-        wrapper.find('[data-testid="task-short-answer-question"]').exists(),
-      ).toBe(false)
+        wrapper.find('[data-testid="task-post-question"]').text(),
+      ).toBe('What did you think of the experience?')
     })
 
     it('saves what the participant types as the task answer', async () => {

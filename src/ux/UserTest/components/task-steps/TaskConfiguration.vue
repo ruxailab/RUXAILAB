@@ -91,7 +91,10 @@
       </v-col>
 
       <!-- Conditional Fields -->
-      <v-col v-if="localTask.taskType === 'post-test'" cols="12">
+      <v-col
+        v-if="['post-test', 'text-area'].includes(localTask.taskType)"
+        cols="12"
+      >
         <p class="text-subtitle-2 font-weight-medium mb-2">
           {{ $t('switches.postTest') }}
           <!-- <span class="text-error">*</span> -->
