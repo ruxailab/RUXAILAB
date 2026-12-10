@@ -741,20 +741,28 @@ const pythonFunction = async () => {
   } catch {}
 }
 
+const formatCsvCell = (value) => {
+  const text = String(value ?? '')
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
+}
+
 const DownloadEvaluatorCsv = () => {
-  loading.value = true
-  const headers = evaluatorStatistics.value.header
-    .map((header) => header.text)
+  const table = traditionalMetrics.value
+    ? traditionalEvaluatorStatistics.value
+    : evaluatorStatistics.value
+  const columns = table.header
+  if (!columns?.length) return
+
+  const headers = columns
+    .map((column) => formatCsvCell(column.title ?? column.text))
     .join(',')
-  const rows = evaluatorStatistics.value.items
-    .map((item) =>
-      evaluatorStatistics.value.header
-        .map((header) => item[header.value] || '')
-        .join(','),
-    )
-    .join('\n')
-  const csvContent = `data:text/csv;charset=utf-8,${headers}\n${rows}`
-  const encodedUri = encodeURI(csvContent)
+  const rows = table.items.map((item) =>
+    columns.map((column) => formatCsvCell(item[column.value])).join(','),
+  )
+  const csv = [headers, ...rows].join('\n')
+  const encodedUri = `data:text/csv;charset=utf-8,${encodeURIComponent(csv)}`
+
+  loading.value = true
   const link = document.createElement('a')
   link.setAttribute('href', encodedUri)
   link.setAttribute('download', 'evaluatorStatistics.csv')
