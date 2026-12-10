@@ -38,117 +38,6 @@
       </section>
 
       <section
-        class="recent-responses"
-        :aria-label="$t('superAdminDashboard.recentResponseStudies')"
-      >
-        <div class="recent-responses-heading">
-          <div>
-            <h2>
-              {{ $t('superAdminDashboard.recentResponseStudies') }}
-            </h2>
-            <p>
-              {{ $t('superAdminDashboard.recentResponseStudiesDescription') }}
-            </p>
-          </div>
-          <v-icon icon="mdi-message-check-outline" size="22" />
-        </div>
-
-        <div
-          v-if="refreshing && !recentResponseStudies.length"
-          class="recent-responses-empty"
-        >
-          {{ $t('superAdminDashboard.loadingRecentResponses') }}
-        </div>
-        <div
-          v-else-if="recentResponseStudies.length"
-          class="recent-responses-list"
-        >
-          <div
-            v-for="study in visibleRecentResponseStudies"
-            :key="study.id"
-            class="recent-response-item"
-            :data-study-id="study.id"
-          >
-            <div class="recent-response-row">
-              <span class="recent-response-icon">
-                <v-icon
-                  :icon="
-                    getMethodDefinition(study.testType, study.subType)?.icon ||
-                    'mdi-flask-outline'
-                  "
-                  size="18"
-                />
-              </span>
-              <div class="recent-response-study">
-                <strong>
-                  {{
-                    study.testTitle || $t('superAdminDashboard.untitledStudy')
-                  }}
-                </strong>
-                <span>{{ getStudyMethodLabel(study) }}</span>
-              </div>
-              <span class="recent-response-count">
-                {{
-                  $t('superAdminDashboard.responseCount', {
-                    count: study.responseCount,
-                  })
-                }}
-              </span>
-              <span class="recent-response-date">
-                {{ formatDateTime(study.latestResponseDate) }}
-              </span>
-              <v-btn
-                icon="mdi-arrow-top-right"
-                size="small"
-                variant="text"
-                :aria-label="$t('superAdminDashboard.openStudy')"
-                @click="openManager(study)"
-              />
-            </div>
-            <details class="recent-response-details">
-              <summary>
-                {{ $t('superAdminDashboard.showRecentResponseDates') }}
-              </summary>
-              <ol class="recent-response-dates">
-                <li
-                  v-for="(timestamp, index) in study.responseTimestamps"
-                  :key="index"
-                >
-                  {{
-                    timestamp === null
-                      ? $t('superAdminDashboard.responseDateUnavailable')
-                      : formatDateTime(new Date(timestamp))
-                  }}
-                </li>
-              </ol>
-            </details>
-          </div>
-          <v-btn
-            v-if="
-              visibleRecentResponseStudies.length < recentResponseStudies.length
-            "
-            class="recent-responses-more"
-            variant="text"
-            color="primary"
-            @click="recentResponseLimit += 5"
-          >
-            {{
-              $t('superAdminDashboard.showMoreStudies', {
-                count: Math.min(
-                  5,
-                  recentResponseStudies.length -
-                    visibleRecentResponseStudies.length,
-                ),
-              })
-            }}
-          </v-btn>
-        </div>
-        <div v-else class="recent-responses-empty">
-          {{ $t('superAdminDashboard.noRecentResponses') }}
-        </div>
-      </section>
-
-      <section
         class="analytics-grid"
         :aria-label="$t('superAdminDashboard.statistics')"
       >
@@ -231,6 +120,125 @@
             {{ $t('superAdminDashboard.studyTypeBasis') }}
           </div>
         </v-card>
+      </section>
+
+      <section
+        class="recent-responses"
+        :aria-label="$t('superAdminDashboard.recentResponseStudies')"
+      >
+        <div class="recent-responses-heading">
+          <div>
+            <h2>
+              {{ $t('superAdminDashboard.recentResponseStudies') }}
+            </h2>
+            <p>
+              {{ $t('superAdminDashboard.recentResponseStudiesDescription') }}
+            </p>
+          </div>
+          <v-icon icon="mdi-message-check-outline" size="22" />
+        </div>
+
+        <div
+          v-if="refreshing && !recentResponseStudies.length"
+          class="recent-responses-empty"
+        >
+          {{ $t('superAdminDashboard.loadingRecentResponses') }}
+        </div>
+        <div
+          v-else-if="recentResponseStudies.length"
+          class="recent-responses-list"
+        >
+          <div
+            v-for="study in visibleRecentResponseStudies"
+            :key="study.id"
+            class="recent-response-item"
+            :data-study-id="study.id"
+          >
+            <div class="recent-response-row">
+              <div class="recent-response-study">
+                <div class="recent-response-title">
+                  <strong>
+                    {{
+                      study.testTitle || $t('superAdminDashboard.untitledStudy')
+                    }}
+                  </strong>
+                  <StudyTypeBadges
+                    :test="study"
+                    compact
+                    show-type-and-subtype
+                  />
+                </div>
+                <div class="recent-response-metadata">
+                  <span class="recent-response-owner">
+                    <span class="recent-response-label">
+                      {{ $t('pages.listTests.createdBy') }}:
+                    </span>
+                    {{
+                      study.testAdmin?.email ||
+                      $t('superAdminDashboard.noOwner')
+                    }}
+                  </span>
+                  <details class="recent-response-details">
+                    <summary>
+                      {{ $t('superAdminDashboard.showRecentResponseDates') }}
+                    </summary>
+                    <ol class="recent-response-dates">
+                      <li
+                        v-for="(timestamp, index) in study.responseTimestamps"
+                        :key="index"
+                      >
+                        {{
+                          timestamp === null
+                            ? $t('superAdminDashboard.responseDateUnavailable')
+                            : formatDateTime(new Date(timestamp))
+                        }}
+                      </li>
+                    </ol>
+                  </details>
+                </div>
+              </div>
+              <span class="recent-response-count">
+                {{
+                  $t('superAdminDashboard.responseCount', {
+                    count: study.responseCount,
+                  })
+                }}
+              </span>
+              <span class="recent-response-date">
+                {{ formatDateTime(study.latestResponseDate) }}
+              </span>
+              <v-btn
+                icon="mdi-arrow-top-right"
+                size="small"
+                variant="text"
+                :aria-label="$t('superAdminDashboard.openStudy')"
+                @click="openManager(study)"
+              />
+            </div>
+          </div>
+          <v-btn
+            v-if="
+              visibleRecentResponseStudies.length < recentResponseStudies.length
+            "
+            class="recent-responses-more"
+            variant="text"
+            color="primary"
+            @click="recentResponseLimit += 5"
+          >
+            {{
+              $t('superAdminDashboard.showMoreStudies', {
+                count: Math.min(
+                  5,
+                  recentResponseStudies.length -
+                    visibleRecentResponseStudies.length,
+                ),
+              })
+            }}
+          </v-btn>
+        </div>
+        <div v-else class="recent-responses-empty">
+          {{ $t('superAdminDashboard.noRecentResponses') }}
+        </div>
       </section>
 
       <section class="management-section">
@@ -402,6 +410,16 @@
                   density="comfortable"
                   hide-details
                 />
+                <v-select
+                  v-model="studyResponseFilter"
+                  class="study-filter-field"
+                  :items="studyResponseFilterItems"
+                  :label="$t('superAdminDashboard.filterLastResponse')"
+                  :disabled="refreshing || !responseSummaries"
+                  variant="outlined"
+                  density="comfortable"
+                  hide-details
+                />
                 <div class="study-results-count">
                   <strong>{{ filteredStudies.length }}</strong>
                   <span>{{ $t('superAdminDashboard.studiesShown') }}</span>
@@ -454,6 +472,12 @@
                   }}</span>
                 </template>
 
+                <template #[`item.lastResponseTimestamp`]="{ item }">
+                  <span class="date-value">
+                    {{ formatDateTime(item.lastResponseDate) }}
+                  </span>
+                </template>
+
                 <template #[`item.method`]="{ item }">
                   <span>{{ getStudyMethodLabel(item) }}</span>
                 </template>
@@ -469,12 +493,15 @@
                 </template>
 
                 <template #[`item.studyDetails`]="{ item }">
-                  <span v-if="studyDetailsCache[item.id]" class="table-number">
-                    {{ studyDetailsCache[item.id].participants.length }}
+                  <span class="table-number">
+                    {{ studyDetailsCache[item.id]?.participants.length ?? '—' }}
                     /
-                    {{ studyDetailsCache[item.id].responseCount }}
+                    {{
+                      item.responseCount ??
+                      studyDetailsCache[item.id]?.responseCount ??
+                      '—'
+                    }}
                   </span>
-                  <span v-else class="table-muted">—</span>
                 </template>
 
                 <template #[`item.actions`]="{ item }">
@@ -492,6 +519,14 @@
                       variant="text"
                       :aria-label="$t('superAdminDashboard.studyDetails')"
                       @click="openStudyDetails(item)"
+                    />
+                    <v-btn
+                      icon="mdi-calendar-clock"
+                      size="small"
+                      variant="text"
+                      :disabled="!item.responseCount"
+                      :aria-label="$t('superAdminDashboard.viewResponseDates')"
+                      @click="openResponseDates(item)"
                     />
                     <v-btn
                       icon="mdi-arrow-top-right"
@@ -522,6 +557,47 @@
         </v-card>
       </section>
     </v-container>
+
+    <v-dialog v-model="responseDatesDialog" max-width="600">
+      <v-card v-if="responseDatesStudy" class="action-dialog">
+        <div class="dialog-heading">
+          <span class="dialog-icon">
+            <v-icon icon="mdi-calendar-clock" />
+          </span>
+          <div>
+            <h3>{{ $t('superAdminDashboard.viewResponseDates') }}</h3>
+            <p>
+              {{
+                responseDatesStudy.testTitle ||
+                $t('superAdminDashboard.untitledStudy')
+              }}
+            </p>
+          </div>
+        </div>
+        <v-card-text>
+          <ol class="response-dates-list">
+            <li
+              v-for="(
+                timestamp, index
+              ) in responseDatesStudy.responseTimestamps"
+              :key="index"
+            >
+              {{
+                timestamp === null
+                  ? $t('superAdminDashboard.responseDateUnavailable')
+                  : formatDateTime(new Date(timestamp))
+              }}
+            </li>
+          </ol>
+        </v-card-text>
+        <v-card-actions class="dialog-actions">
+          <v-spacer />
+          <v-btn variant="text" @click="responseDatesDialog = false">
+            {{ $t('common.close') }}
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
 
     <v-dialog v-model="rawDataDialog" max-width="800">
       <v-card class="action-dialog">
@@ -717,6 +793,7 @@ import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useStore } from 'vuex'
 import { useRouter } from 'vue-router'
 import Snackbar from '@/shared/components/Snackbar'
+import StudyTypeBadges from '@/shared/components/StudyTypeBadges.vue'
 import { useI18n } from 'vue-i18n'
 import { matchesSearch } from '@/shared/utils/searchUtils'
 import RawDataPanel from './RawDataPanel.vue'
@@ -734,12 +811,15 @@ const router = useRouter()
 const dialog = ref(false)
 const dialogDel = ref(false)
 const studyDetailsDialog = ref(false)
+const responseDatesDialog = ref(false)
+const responseDatesStudy = ref(null)
 const rawDataDialog = ref(false)
 const rawDataPath = ref('')
 const userClicked = ref(null)
 const search = ref('')
 const studyMethodFilter = ref('all')
 const studyStatusFilter = ref('all')
+const studyResponseFilter = ref('all')
 const studySortBy = ref([{ key: 'lastActivityTimestamp', order: 'desc' }])
 const editedIndex = ref(-1)
 const editedUser = ref({ uid: '', email: '', accessLevel: 1 })
@@ -748,6 +828,7 @@ const selectedStudy = ref(null)
 const studyDetails = ref(null)
 const studyDetailsCache = ref({})
 const recentResponseStudies = ref([])
+const responseSummaries = ref(null)
 const recentResponseLimit = ref(5)
 const visibleRecentResponseStudies = computed(() =>
   recentResponseStudies.value.slice(0, recentResponseLimit.value),
@@ -916,12 +997,36 @@ const studyStatusFilterItems = computed(() => {
   ]
 })
 
+const studyResponseFilterItems = computed(() => [
+  { title: t('superAdminDashboard.allResponseDates'), value: 'all' },
+  ...[7, 30, 90].map((days) => ({
+    title: t('superAdminDashboard.lastDays', { days }),
+    value: days,
+  })),
+])
+
 const filteredStudies = computed(() => {
   const searchTerm = String(search.value || '')
     .trim()
     .toLocaleLowerCase(locale.value)
 
+  const now = Date.now()
   return tests.value
+    .map((study) => {
+      const summary = responseSummaries.value?.get(study.id)
+      const responseTimestamp = summary?.latestResponseTimestamp ?? null
+      const activityDate = getStudyActivityDate(study)
+      return {
+        ...study,
+        responseCount: summary?.responseCount ?? null,
+        responseTimestamps: summary?.responseTimestamps ?? [],
+        lastResponseDate:
+          responseTimestamp === null ? null : new Date(responseTimestamp),
+        lastResponseTimestamp: responseTimestamp ?? 0,
+        lastActivityDate: activityDate,
+        lastActivityTimestamp: activityDate?.getTime() ?? 0,
+      }
+    })
     .filter((study) => {
       const matchesMethod =
         studyMethodFilter.value === 'all' ||
@@ -929,6 +1034,12 @@ const filteredStudies = computed(() => {
       const matchesStatus =
         studyStatusFilter.value === 'all' ||
         (normalizeStatus(study.status) || 'unknown') === studyStatusFilter.value
+      const matchesResponse =
+        studyResponseFilter.value === 'all' ||
+        (study.lastResponseTimestamp > 0 &&
+          study.lastResponseTimestamp <= now &&
+          study.lastResponseTimestamp >=
+            now - studyResponseFilter.value * 24 * 60 * 60 * 1000)
       const matchesSearch =
         !searchTerm ||
         [
@@ -942,15 +1053,7 @@ const filteredStudies = computed(() => {
             .toLocaleLowerCase(locale.value)
             .includes(searchTerm),
         )
-      return matchesMethod && matchesStatus && matchesSearch
-    })
-    .map((study) => {
-      const activityDate = getStudyActivityDate(study)
-      return {
-        ...study,
-        lastActivityDate: activityDate,
-        lastActivityTimestamp: activityDate?.getTime() ?? 0,
-      }
+      return matchesMethod && matchesStatus && matchesResponse && matchesSearch
     })
 })
 
@@ -1068,6 +1171,11 @@ const testsHeaders = computed(() => [
   {
     title: t('superAdminDashboard.lastActivity'),
     value: 'lastActivityTimestamp',
+    sortable: true,
+  },
+  {
+    title: t('superAdminDashboard.lastResponse'),
+    value: 'lastResponseTimestamp',
     sortable: true,
   },
   {
@@ -1237,6 +1345,9 @@ async function loadDashboard() {
   if (refreshing.value) return
   refreshing.value = true
   loadError.value = ''
+  responseSummaries.value = null
+  recentResponseStudies.value = []
+  responseDatesDialog.value = false
   store.commit('clearError')
 
   try {
@@ -1249,19 +1360,21 @@ async function loadDashboard() {
     if (studyError?.errorCode === 'studyError') {
       throw new Error(studyError.message?.message || studyError.message)
     }
-    const responseSummaries = await store.dispatch(
+    const summaries = await store.dispatch(
       'getStudyResponseSummaries',
       tests.value,
     )
     const summaryByStudyId = new Map(
-      responseSummaries.map((summary) => [summary.studyId, summary]),
+      summaries.map((summary) => [summary.studyId, summary]),
     )
+    responseSummaries.value = summaryByStudyId
     recentResponseStudies.value = tests.value
       .map((study) => {
         const summary = summaryByStudyId.get(study.id)
         const latestResponseDate =
-          parseDate(summary?.latestResponseTimestamp) ||
-          getStudyActivityDate(study)
+          summary?.latestResponseTimestamp == null
+            ? null
+            : new Date(summary.latestResponseTimestamp)
         return {
           ...study,
           responseCount: summary?.responseCount || 0,
@@ -1276,10 +1389,16 @@ async function loadDashboard() {
           right.latestResponseTimestamp - left.latestResponseTimestamp,
       )
   } catch (error) {
+    studyResponseFilter.value = 'all'
     loadError.value = error?.message || t('superAdminDashboard.loadError')
   } finally {
     refreshing.value = false
   }
+}
+
+function openResponseDates(study) {
+  responseDatesStudy.value = study
+  responseDatesDialog.value = true
 }
 
 function openRawData(collection, id) {
@@ -1508,7 +1627,7 @@ onMounted(loadDashboard)
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
-  margin-bottom: 40px;
+  margin-bottom: 22px;
 }
 
 .analytics-card {
@@ -1544,7 +1663,7 @@ onMounted(loadDashboard)
 }
 
 .recent-responses {
-  margin-bottom: 22px;
+  margin-bottom: 40px;
   padding: 20px;
   border: 1px solid #e8ebf3;
   border-radius: 16px;
@@ -1586,10 +1705,10 @@ onMounted(loadDashboard)
 
 .recent-response-row {
   display: flex;
-  align-items: center;
-  gap: 12px;
+  align-items: flex-start;
+  gap: 8px;
   min-width: 0;
-  padding: 10px 0;
+  padding: 7px 0;
 }
 
 .recent-response-item {
@@ -1597,9 +1716,8 @@ onMounted(loadDashboard)
 }
 
 .recent-response-details {
-  padding: 0 0 10px 48px;
   color: #6251bd;
-  font-size: 0.78rem;
+  font-size: 0.74rem;
 }
 
 .recent-response-details summary {
@@ -1613,30 +1731,23 @@ onMounted(loadDashboard)
   line-height: 1.8;
 }
 
-.recent-response-icon {
-  display: grid;
-  width: 36px;
-  height: 36px;
-  flex: 0 0 36px;
-  place-items: center;
-  border-radius: 11px;
-  background: #f0edff;
-  color: #6251bd;
-}
-
 .recent-response-study {
   display: flex;
   min-width: 0;
   flex: 1;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
 }
 
-.recent-response-study strong,
-.recent-response-study span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.recent-response-study strong {
+  overflow-wrap: anywhere;
+}
+
+.recent-response-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
 }
 
 .recent-response-study strong {
@@ -1644,7 +1755,23 @@ onMounted(loadDashboard)
   font-size: 0.84rem;
 }
 
-.recent-response-study span,
+.recent-response-metadata {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  color: #667085;
+  font-size: 0.74rem;
+}
+
+.recent-response-owner {
+  overflow-wrap: anywhere;
+}
+
+.recent-response-label {
+  font-weight: 600;
+}
+
 .recent-response-date {
   color: #9299aa;
   font-size: 0.74rem;
@@ -1823,8 +1950,16 @@ onMounted(loadDashboard)
 .study-toolbar {
   grid-template-columns:
     minmax(220px, 1.5fr)
-    repeat(2, minmax(150px, 0.8fr))
+    repeat(3, minmax(150px, 0.8fr))
     auto auto;
+}
+
+.response-dates-list {
+  max-height: 300px;
+  overflow-y: auto;
+  padding-left: 20px;
+  color: #50576a;
+  line-height: 1.8;
 }
 
 .toolbar-refresh {
@@ -2170,6 +2305,14 @@ onMounted(loadDashboard)
 
   .study-results-count {
     justify-content: flex-start;
+  }
+
+  .recent-response-row {
+    flex-wrap: wrap;
+  }
+
+  .recent-response-study {
+    flex-basis: 100%;
   }
 
   .study-detail-metrics {

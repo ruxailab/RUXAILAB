@@ -866,6 +866,11 @@
     "showMoreStudies": "Show {count} more",
     "showRecentResponseDates": "Show all response dates",
     "responseDateUnavailable": "Date unavailable",
+    "lastResponse": "Last response",
+    "viewResponseDates": "View response dates",
+    "filterLastResponse": "Last response",
+    "allResponseDates": "Any time",
+    "lastDays": "Last {days} days",
     "recentStudies": "Recent studies",
     "recentStudiesDescription": "Sorted by last update or creation, not by access events.",
     "viewAllStudies": "View all studies",
@@ -1858,6 +1863,7 @@
       "eyeTrackingConfigurations": "Eye Tracking Configurations"
     },
     "messages": {
+      "susVariable": "Participants will answer the 10 System Usability Scale statements.",
       "noTasks": "You don't have any task, create one to proceed.",
       "noVariables": "No variables added yet. Click below to create a new variable.",
       "noOptions": "No options added.",
@@ -1866,6 +1872,7 @@
       "studyHasAnswers": "This study has answers, so tasks can no longer be reordered"
     },
     "inputs": {
+      "variableType": "Variable Type",
       "consent": "Consent",
       "variableName": "Variable Title",
       "description": "Description (Optional)",
@@ -1878,6 +1885,9 @@
       "textField": "Text Field",
       "textAnswer": "Text answer",
       "selectionAnswer": "Selection answer"
+    },
+    "variableTypes": {
+      "question": "Question"
     },
     "buttons": {
       "createNewVariable": "Create a new variable",
@@ -3886,6 +3896,7 @@
   },
   "studyMetadata": {
     "groupLabel": "Study details",
+    "unknownType": "Unclassified type",
     "types": {
       "user": "User test",
       "heuristic": "Heuristic evaluation",
