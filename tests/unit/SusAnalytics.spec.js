@@ -16,10 +16,11 @@ jest.mock('vue-i18n', () => ({
 // SUS = ((5 - 1) * 5 + (5 - 1) * 3 + (5 - 2) + (5 - 3)) * 2.5 = 92.5
 const SUS_ANSWERS = [5, 1, 5, 1, 5, 1, 5, 2, 5, 3]
 
-const mountSusAnalytics = () => {
+const mountSusAnalytics = (additionalResponses = {}) => {
   useStore.mockReturnValue({
     getters: {
       visibleUserAnswers: {
+        ...additionalResponses,
         participant: {
           fullName: 'Participant One',
           tasks: { 0: { susAnswers: SUS_ANSWERS } },
@@ -38,6 +39,22 @@ const mountSusAnalytics = () => {
 }
 
 describe('SusAnalytics response details dialog', () => {
+  it('does not include a saved partial questionnaire in dashboard totals', () => {
+    const wrapper = mountSusAnalytics({
+      partial: {
+        fullName: 'Partial response',
+        tasks: { 0: { susAnswers: [...Array(9).fill(null), 4] } },
+      },
+    })
+
+    expect(wrapper.vm.analytics.totalRespondents).toBe(1)
+    expect(wrapper.vm.analytics.averageScore).toBe(92.5)
+    expect(wrapper.vm.filteredResponses.map(({ name }) => name)).toEqual([
+      'Participant One',
+    ])
+    wrapper.unmount()
+  })
+
   it('shows the response score and its translated rating', async () => {
     const wrapper = mountSusAnalytics()
     const [response] = wrapper.vm.filteredResponses

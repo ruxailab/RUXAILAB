@@ -4,8 +4,17 @@ import {
   getTaskDefinitionsOfType,
 } from './taskDefinitions'
 
-export const isCompleteSUSAnswer = (susAnswers) =>
-  Array.isArray(susAnswers) && susAnswers.length === 10
+export function isCompleteSUSAnswer(susAnswers) {
+  if (!Array.isArray(susAnswers) || susAnswers.length !== 10) return false
+
+  // Read every slot: Array#every skips holes in a partially answered form.
+  for (let index = 0; index < susAnswers.length; index++) {
+    const answer = susAnswers[index]
+    if (!Number.isInteger(answer) || answer < 1 || answer > 5) return false
+  }
+
+  return true
+}
 
 export function getSUSTaskDefinitions(userTasks) {
   return getTaskDefinitionsOfType(userTasks, 'sus')

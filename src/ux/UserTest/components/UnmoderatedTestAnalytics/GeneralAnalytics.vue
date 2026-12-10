@@ -615,6 +615,7 @@ import CommentListCard from '../answers/CommentListCard.vue'
 import SelectionPieChart from '../answers/SelectionPieChart.vue'
 import AnswersTimeline from '../answers/AnswersTimeline.vue'
 import { calculateSUSScore } from '../../utils/susCalculator'
+import { isCompleteSUSAnswer } from '../../utils/susTaskData'
 import {
   getAdditionalTimePercentage,
   getAverageTaskEfficiencyPercentage,
@@ -967,7 +968,7 @@ const hasSUSScore = computed(() =>
   filteredSessions.value.some((item) =>
     Object.values(item?.tasks || {}).some(
       (task) =>
-        Array.isArray(task?.susAnswers) && task.susAnswers.length === 10,
+        isCompleteSUSAnswer(task?.susAnswers),
     ),
   ),
 )
@@ -981,7 +982,7 @@ const getAverageSUSSatisfaction = (answersData) => {
   Object.values(answersData).forEach((item) => {
     if (!item.tasks) return
     Object.values(item.tasks).forEach((task) => {
-      if (Array.isArray(task.susAnswers) && task.susAnswers.length === 10) {
+      if (isCompleteSUSAnswer(task?.susAnswers)) {
         const susScore = calculateSUSScore(task.susAnswers)
         totalSUS += susScore
         susCount++
