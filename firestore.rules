@@ -94,8 +94,28 @@ service cloud.firestore {
       allow delete: if isSuperAdmin() ||
         (signedIn() && request.auth.uid == userId);
 
+      // Staff notify other accounts (invites, session invites), so anyone signed
+      // in may create one; only the recipient or a super admin can read or delete it.
       match /notifications/{notificationId} {
-        allow read, write, delete: if signedIn()
+        function isRecipient() {
+          return signedIn() && request.auth.uid == userId;
+        }
+
+        function hasInAppLink() {
+          let link = request.resource.data.get('redirectsTo', null);
+          return link == null || (
+            link is string &&
+            link.matches("/[A-Za-z0-9._~!$&'()*+,;=:@%/?#-]*") &&
+            !link.matches("//.*")
+          );
+        }
+
+        allow create: if signedIn() && hasInAppLink();
+        allow read: if isRecipient() || isSuperAdmin();
+        allow update: if isRecipient() &&
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['read', 'readAt']);
+        allow delete: if isRecipient() || isSuperAdmin();
       }
     }
 
