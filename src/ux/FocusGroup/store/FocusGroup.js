@@ -30,7 +30,9 @@ export default {
     },
 
     async endFocusGroupSession(_, { answersDocId, session }) {
-      if (!answersDocId || !session?.sessionId) return
+      if (!answersDocId || !session?.sessionId) {
+        throw new Error('Focus group session is missing a results destination')
+      }
       await focusGroupController.saveSessionAnswer(answersDocId, session)
     },
 
