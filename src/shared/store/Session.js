@@ -459,9 +459,10 @@ export default {
       const isFocusGroup =
         study?.id === studyId &&
         normalizeStudyType(study?.testType) === STUDY_TYPES.FOCUS_GROUP
-      const sessionLink = isFocusGroup
-        ? `${window.location.origin}/focusGroup/session/${studyId}?session=${session.id}`
-        : `${window.location.origin}/testview/${studyId}/${session.id}`
+      const sessionPath = isFocusGroup
+        ? `/focusGroup/session/${studyId}?session=${session.id}`
+        : `/testview/${studyId}/${session.id}`
+      const sessionLink = `${window.location.origin}${sessionPath}`
 
       const emailController = new EmailController()
 
@@ -489,7 +490,7 @@ export default {
                   title,
                   description,
                   author,
-                  redirectsTo: sessionLink,
+                  redirectsTo: sessionPath,
                   testId: studyId,
                   type: NOTIFICATION_TYPES.SESSION,
                   read: false,

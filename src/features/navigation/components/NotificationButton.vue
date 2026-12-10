@@ -119,7 +119,10 @@ import NotificationItem from '@/features/notifications/components/NotificationIt
 import AcceptInvitationDialog from '@/shared/components/dialogs/AcceptInvitationDialog.vue'
 import { getInviteAcceptanceDestination } from '@/shared/utils/studyNavigation'
 import { showError } from '@/shared/utils/toast'
-import { NOTIFICATION_TYPES } from '../../notifications/utils/notificationUtils'
+import {
+  NOTIFICATION_TYPES,
+  getNotificationPath,
+} from '../../notifications/utils/notificationUtils'
 
 const store = useStore()
 const router = useRouter()
@@ -213,7 +216,7 @@ const goToNotificationRedirect = async (notification) => {
   let acceptedInvite = false
   let acceptedStudy = null
 
-  let redirectTo = notification.redirectsTo
+  const redirectTo = getNotificationPath(notification.redirectsTo)
 
   const inviteToken =
     notification.inviteToken ?? localStorage.getItem('pendingInviteToken')
@@ -296,17 +299,8 @@ const goToNotificationRedirect = async (notification) => {
     return
   }
 
-  let url = redirectTo
-
-  if (!url.startsWith('http')) {
-    const baseUrl = globalThis.location.origin
-    const path = url.startsWith('/') ? url : `/${url}`
-
-    url = baseUrl + path
-  }
-
   try {
-    globalThis.open(url, '_blank')
+    globalThis.open(`${globalThis.location.origin}${redirectTo}`, '_blank')
   } catch {
     // Ignore browser popup errors for ordinary notifications.
   }

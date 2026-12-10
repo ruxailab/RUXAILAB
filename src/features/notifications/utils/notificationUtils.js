@@ -37,3 +37,23 @@ export const DEFAULT_NOTIFICATION_TYPE = {
 export const getNotificationTypeConfig = (type) => {
   return NOTIFICATION_CONTENT_TYPES[type] || DEFAULT_NOTIFICATION_TYPE
 }
+
+export const getNotificationPath = (
+  redirectsTo,
+  origin = globalThis.location?.origin,
+) => {
+  if (typeof redirectsTo !== 'string' || !redirectsTo.trim() || !origin) {
+    return null
+  }
+
+  let url
+  try {
+    url = new URL(redirectsTo, origin)
+  } catch {
+    return null
+  }
+
+  if (url.origin !== origin) return null
+
+  return `${url.pathname}${url.search}${url.hash}`
+}

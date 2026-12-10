@@ -94,8 +94,32 @@ service cloud.firestore {
       allow delete: if isSuperAdmin() ||
         (signedIn() && request.auth.uid == userId);
 
+      // Study staff notify other accounts (invitations, session invites), so
+      // any real account may create a notification for someone else. Reading
+      // one is limited to its recipient and super admins (the user details
+      // view), because a notification can carry an invitation token. Only the
+      // recipient may mark one read or unread, and nobody may rewrite its
+      // content after it is delivered.
       match /notifications/{notificationId} {
-        allow read, write, delete: if signedIn()
+        function isRecipient() {
+          return signedIn() && request.auth.uid == userId;
+        }
+
+        function hasInAppLink() {
+          let link = request.resource.data.get('redirectsTo', null);
+          return link == null || (
+            link is string &&
+            link.matches("/[A-Za-z0-9._~!$&'()*+,;=:@%/?#-]*") &&
+            !link.matches("//.*")
+          );
+        }
+
+        allow create: if signedIn() && hasInAppLink();
+        allow read: if isRecipient() || isSuperAdmin();
+        allow update: if isRecipient() &&
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['read', 'readAt']);
+        allow delete: if isRecipient() || isSuperAdmin();
       }
     }
 
