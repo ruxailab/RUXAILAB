@@ -94,12 +94,8 @@ service cloud.firestore {
       allow delete: if isSuperAdmin() ||
         (signedIn() && request.auth.uid == userId);
 
-      // Study staff notify other accounts (invitations, session invites), so
-      // any real account may create a notification for someone else. Reading
-      // one is limited to its recipient and super admins (the user details
-      // view), because a notification can carry an invitation token. Only the
-      // recipient may mark one read or unread, and nobody may rewrite its
-      // content after it is delivered.
+      // Staff notify other accounts (invites, session invites), so anyone signed
+      // in may create one; only the recipient or a super admin can read or delete it.
       match /notifications/{notificationId} {
         function isRecipient() {
           return signedIn() && request.auth.uid == userId;
