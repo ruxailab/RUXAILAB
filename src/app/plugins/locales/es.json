@@ -3704,6 +3704,8 @@
       "facilitatorControls": "Controles del facilitador",
       "notStarted": "La sesión aún no ha comenzado.",
       "sessionEnded": "La sesión ha finalizado.",
+      "finalizingSession": "Guardando la sesión…",
+      "retryFinalization": "Volver a intentar guardar la sesión",
       "startSession": "Iniciar sesión",
       "startFocusGroup": "Iniciar grupo focal",
       "waitingForPrompt": "El facilitador compartirá aquí la primera pregunta.",
