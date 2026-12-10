@@ -27,9 +27,11 @@
                 Average Acceptance
               </div>
               <div class="text-h2 font-weight-bold text-success">
-                {{ ((analytics.averageOverallScore / 100) * 7).toFixed(1) }}
+                {{ ((analytics.averageOverallScore / 100) * maxScale).toFixed(1) }}
               </div>
-              <div class="text-caption text-grey">out of 7.0</div>
+              <div class="text-caption text-grey">
+                out of {{ maxScale.toFixed(1) }}
+              </div>
             </div>
             <div class="d-flex justify-center">
               <v-icon size="32" color="success"> mdi-chart-line </v-icon>
@@ -594,6 +596,7 @@ const analytics = ref({
 })
 
 const selectedVersion = ref('')
+const maxScale = computed(() => (selectedVersion.value === 'tam3' ? 5 : 7))
 
 // Define test and testAnswerDocument BEFORE they are used in computed properties
 const test = computed(() => store.getters.test?.testStructure || {})
@@ -658,9 +661,9 @@ const availableVersions = computed(() => {
   const versionsFromTest = new Set()
 
   if (test.value?.userTasks) {
-    Object.entries(test.value.userTasks).forEach((task) => {
+    Object.values(test.value.userTasks).forEach((task) => {
       if (
-        task.taskType &&
+        task?.taskType &&
         (task.taskType.includes('tam-1') ||
           task.taskType.includes('tam-2') ||
           task.taskType.includes('tam-3'))
@@ -1323,20 +1326,25 @@ function calculateAnalytics() {
   }
 }
 
-watchEffect(() => {
-  // Ensure selectedVersion is in availableVersions
-  const versions = availableVersions.value
-
-  if (!versions.includes(selectedVersion.value)) {
-    selectedVersion.value = versions[0] || 'tam1'
-  }
-  calculateAnalytics()
-})
-
 // Filter states
 const filterVersion = ref('All Versions')
 const filterLevel = ref('All Levels')
 const acceptanceRange = ref([0, 100])
+
+watchEffect(() => {
+  // Ensure selectedVersion stays aligned with availableVersions and filterVersion
+  const versions = availableVersions.value
+
+  if (
+    filterVersion.value !== 'All Versions' &&
+    versions.includes(filterVersion.value)
+  ) {
+    selectedVersion.value = filterVersion.value
+  } else if (!versions.includes(selectedVersion.value)) {
+    selectedVersion.value = versions[0] || 'tam1'
+  }
+  calculateAnalytics()
+})
 
 // Computed property for filtered responses
 const filteredResponses = computed(() => {
