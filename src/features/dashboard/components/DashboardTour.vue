@@ -10,10 +10,10 @@
         class="dashboard-tour__highlight"
         :style="highlightStyle"
       />
-      <section
+      <dialog
         ref="panel"
         class="dashboard-tour__panel"
-        role="dialog"
+        open
         aria-modal="true"
         aria-labelledby="dashboard-tour-title"
         aria-describedby="dashboard-tour-description"
@@ -68,7 +68,7 @@
             </button>
           </div>
         </div>
-      </section>
+      </dialog>
     </div>
   </Teleport>
 </template>
@@ -315,14 +315,14 @@ function onKeydown(event) {
     close('dismissed')
   } else if (event.key === 'ArrowRight') {
     event.preventDefault()
-    next()
+    void next()
   } else if (event.key === 'ArrowLeft') {
     event.preventDefault()
-    back()
+    void back()
   } else if (event.key === 'Tab') {
     const buttons = [...panel.value.querySelectorAll('button:not(:disabled)')]
     const first = buttons[0]
-    const last = buttons[buttons.length - 1]
+    const last = buttons.at(-1)
     const focused = document.activeElement
     if (event.shiftKey && (!buttons.includes(focused) || focused === first)) {
       event.preventDefault()
@@ -375,7 +375,7 @@ function cleanup() {
 
 watch(
   () => currentStep.value?.description,
-  () => nextTick(schedulePosition),
+  () => void nextTick(schedulePosition),
 )
 
 onMounted(() => {
@@ -395,7 +395,7 @@ onMounted(() => {
   document.addEventListener('focusin', containFocus)
   positionPanel()
   heading.value?.focus({ preventScroll: true })
-  next()
+  void next()
 })
 
 onBeforeUnmount(cleanup)
