@@ -277,6 +277,33 @@ describe('exportStudyLogs output', () => {
     ])
   })
 
+  it('exports Focus Group F-### labels, facilitator roles, and F-### filters', async () => {
+    await seedLog('participant', { participantLabel: 'P-001' })
+    await seedLog('focus-group', {
+      participantLabel: 'F-001',
+      actorRole: 'facilitator',
+      eventType: 'SESSION_ENDED',
+      source: 'logging-service',
+      message: 'Focus group session ended',
+      timeQuality: null,
+    })
+
+    const filtered = await call({
+      studyId: 'study-1',
+      format: 'json',
+      filters: { participantLabel: 'F-001' },
+    })
+
+    expect(filtered.totalCount).toBe(1)
+    expect(filtered.events).toHaveLength(1)
+    expect(filtered.events[0]).toMatchObject({
+      participantLabel: 'F-001',
+      actorRole: 'facilitator',
+      eventType: 'SESSION_ENDED',
+      source: 'logging-service',
+    })
+  })
+
   it.each([
     [{ level: 'debug' }],
     [{ participantLabel: 'session-secret-hash' }],

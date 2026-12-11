@@ -12,7 +12,7 @@ export const exportStudyLogsValidator = {
 
 const REQUEST_KEYS = new Set(['studyId', 'format', 'filters', 'cursor'])
 const STUDY_ID = /^[A-Za-z0-9_-]{3,160}$/
-const PARTICIPANT_LABEL = /^P-\d{3,}$/
+const PARTICIPANT_LABEL = /^[PF]-\d{3,}$/
 const EVENT_TYPE = /^[A-Z][A-Z0-9_]{2,63}$/
 const LEVELS = new Set(['info', 'warning', 'error'])
 const SOURCES = new Set(['study-client', 'logging-service'])
@@ -67,7 +67,7 @@ export const parseExportFilters = (filters) => {
     if (value === undefined || value === null || value === '') continue
     if (key === 'participantLabel') {
       if (typeof value !== 'string' || !PARTICIPANT_LABEL.test(value)) {
-        invalid('participantLabel must look like P-001')
+        invalid('participantLabel must look like P-001 or F-001')
       }
       parsed.participantLabel = value
     } else if (key === 'eventType') {
