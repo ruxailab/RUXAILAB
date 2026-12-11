@@ -24,6 +24,25 @@ describe('csvCell', () => {
 })
 
 describe('toLogExportRow', () => {
+  it('preserves Focus Group session labels and facilitator roles', () => {
+    const row = toLogExportRow({
+      participantLabel: 'F-001',
+      actorRole: 'facilitator',
+      eventType: 'SESSION_ENDED',
+      level: 'info',
+      layer: 'methodological',
+      source: 'logging-service',
+      message: 'Focus group session ended',
+      details: {},
+    })
+    expect(row).toMatchObject({
+      participantLabel: 'F-001',
+      actorRole: 'facilitator',
+      eventType: 'SESSION_ENDED',
+      details: {},
+    })
+  })
+
   it('keeps the common fields of an event type it does not know, with no details', () => {
     const row = toLogExportRow({
       participantLabel: 'P-012',
