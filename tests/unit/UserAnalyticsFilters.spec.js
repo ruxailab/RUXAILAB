@@ -141,3 +141,60 @@ describe('UserAnalytics selection filters', () => {
     wrapper.unmount()
   })
 })
+
+describe('UserAnalytics task answer preview', () => {
+  const previews = () => {
+    mockStore.state.Tests.Test.testStructure.userTasks = [
+      {
+        taskName: 'Paragraph with question',
+        taskType: 'text-area',
+        postQuestion: 'What did you think?',
+      },
+      {
+        taskName: 'Short answer with question',
+        taskType: 'post-test',
+        postQuestion: 'Price you saw?',
+      },
+      { taskName: 'Paragraph only', taskType: 'text-area' },
+      {
+        taskName: 'Empty paragraph with question',
+        taskType: 'text-area',
+        postQuestion: 'Anything else?',
+      },
+      {
+        taskName: 'Empty short answer',
+        taskType: 'post-test',
+        postQuestion: 'Your age?',
+      },
+    ]
+    const session = {
+      userDocId: 'u1',
+      fullName: 'Ana',
+      preTestAnswer: [],
+      tasks: {
+        0: { taskAnswer: 'The checkout was confusing', postAnswer: '' },
+        1: { taskAnswer: '', postAnswer: '$12' },
+        2: { taskAnswer: 'Easy to find', postAnswer: '' },
+        3: { taskAnswer: '', postAnswer: '' },
+        4: { taskAnswer: '', postAnswer: '' },
+      },
+    }
+    mockStore.getters.visibleUserAnswers = { u1: session }
+
+    const wrapper = mountView()
+    wrapper.vm.dialogItem = session
+    return wrapper.vm.taskSummaryRows.map((row) => row.answerPreview)
+  }
+
+  it('shows the paragraph answer when the paragraph task has a question', () => {
+    expect(previews()[0]).toBe('The checkout was confusing')
+  })
+
+  it('keeps showing the short answer and the plain paragraph answer', () => {
+    expect(previews().slice(1, 3)).toEqual(['$12', 'Easy to find'])
+  })
+
+  it('shows a dash when the paragraph or short answer is empty', () => {
+    expect(previews().slice(3)).toEqual(['-', '-'])
+  })
+})
