@@ -1082,6 +1082,41 @@
     "welcomeBack": "Welcome back, {name}!",
     "subtitle": "Here's what's happening with your research projects today",
     "createNewTest": "Create new study",
+    "tour": {
+      "takeTour": "Take a tour",
+      "back": "Back",
+      "next": "Next",
+      "skip": "Skip tour",
+      "finish": "Finish",
+      "progress": "Step {current} of {total}",
+      "keyboardHint": "Use the left and right arrow keys to move between steps. Press Esc to skip the tour.",
+      "steps": {
+        "overview": {
+          "title": "Welcome to your dashboard",
+          "description": "See your studies, recent activity, and upcoming sessions here. Take a short tour to get started, or skip it and return with Take a tour anytime."
+        },
+        "create": {
+          "title": "Create your first study",
+          "description": "Start here to choose a research method and set up a new study. You can create your first study after the tour."
+        },
+        "studies": {
+          "title": "Find your studies",
+          "description": "Open Studies to find your research projects and studies shared with you. Select a study to manage it and review its results."
+        },
+        "templates": {
+          "title": "Reuse a template",
+          "description": "Open Templates to find reusable study setups. Use a template as a starting point for your next study."
+        },
+        "sessions": {
+          "title": "Keep track of sessions",
+          "description": "Open Sessions to find your scheduled sessions and sessions you have been invited to, then open one to take part."
+        },
+        "help": {
+          "title": "Find help when you need it",
+          "description": "Open Help for guides and videos about using RUXAILAB. You are ready to create your first study, and you can restart this tour anytime."
+        }
+      }
+    },
     "tests": "Tests",
     "templates": "Templates",
     "search": "Search",

@@ -1081,6 +1081,41 @@
     "welcomeBack": "¡Bienvenido de nuevo, {name}!",
     "subtitle": "Esto es lo que está sucediendo con tus proyectos de investigación hoy",
     "createNewTest": "Crear nuevo estudio",
+    "tour": {
+      "takeTour": "Iniciar recorrido",
+      "back": "Atrás",
+      "next": "Siguiente",
+      "skip": "Omitir recorrido",
+      "finish": "Finalizar",
+      "progress": "Paso {current} de {total}",
+      "keyboardHint": "Usa las flechas izquierda y derecha para cambiar de paso. Pulsa Esc para omitir el recorrido.",
+      "steps": {
+        "overview": {
+          "title": "Te damos la bienvenida a tu panel",
+          "description": "Consulta aquí tus estudios, la actividad reciente y las próximas sesiones. Descubre las funciones principales con este breve recorrido, u omítelo y vuelve cuando quieras con Iniciar recorrido."
+        },
+        "create": {
+          "title": "Crea tu primer estudio",
+          "description": "Empieza aquí para elegir un método de investigación y configurar un nuevo estudio. Puedes crear tu primer estudio al terminar el recorrido."
+        },
+        "studies": {
+          "title": "Encuentra tus estudios",
+          "description": "Abre Estudios para encontrar tus proyectos de investigación y los estudios compartidos contigo. Selecciona un estudio para gestionarlo y revisar sus resultados."
+        },
+        "templates": {
+          "title": "Reutiliza una plantilla",
+          "description": "Abre Plantillas para encontrar configuraciones de estudios reutilizables. Usa una plantilla como punto de partida para tu próximo estudio."
+        },
+        "sessions": {
+          "title": "Consulta tus sesiones",
+          "description": "Abre Sesiones para encontrar tus sesiones programadas y aquellas a las que te han invitado. Selecciona una para participar."
+        },
+        "help": {
+          "title": "Encuentra ayuda cuando la necesites",
+          "description": "Abre Ayuda para consultar guías y vídeos sobre RUXAILAB. Ya puedes crear tu primer estudio y reiniciar este recorrido cuando quieras."
+        }
+      }
+    },
     "tests": "Estudios",
     "templates": "Plantillas",
     "search": "Buscar",

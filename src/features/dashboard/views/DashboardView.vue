@@ -1,7 +1,7 @@
 <template>
   <v-container fluid class="pa-0">
     <!-- Header with User Welcome -->
-    <div class="dashboard-header mb-6">
+    <div class="dashboard-header mb-6" data-dashboard-tour="overview">
       <h1 class="text-h4 font-weight-bold text-grey-darken-4 mb-2">
         {{ $t('Dashboard.welcomeBack', { name: userDisplayName }) }}
       </h1>

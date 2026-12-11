@@ -1,11 +1,13 @@
-import { reactive } from 'vue'
+import { reactive, ref } from 'vue'
 import { flushPromises, shallowMount } from '@vue/test-utils'
 import { useRouter, useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 import { useI18n } from 'vue-i18n'
+import { useDisplay } from 'vuetify'
 
 jest.mock('vue-router', () => ({ useRouter: jest.fn(), useRoute: jest.fn() }))
 jest.mock('vuex', () => ({ useStore: jest.fn() }))
+jest.mock('vuetify', () => ({ useDisplay: jest.fn() }))
 
 jest.mock('vue-i18n', () => ({
   ...jest.requireActual('vue-i18n'),
@@ -44,7 +46,7 @@ const deferred = () => {
   return { promise, resolve, reject }
 }
 
-describe('AdminView window listeners', () => {
+describe('AdminView', () => {
   let AdminView
   let store
   let route
@@ -52,6 +54,9 @@ describe('AdminView window listeners', () => {
   let addListener
   let removeListener
   let errorHandler
+  let nextTourUser = 0
+  const newTourUser = () => ({ id: `admin-tour-user-${++nextTourUser}` })
+  const tourStorageKey = (id) => `ruxailab:dashboard-tour:v1:${id}`
 
   beforeAll(async () => {
     stubbedViews.forEach((path) =>
@@ -70,11 +75,16 @@ describe('AdminView window listeners', () => {
 
   beforeEach(() => {
     store = {
-      getters: { sessions: [], tests: [] },
+      getters: reactive({
+        sessions: [],
+        tests: [],
+        user: null,
+        loading: false,
+      }),
       dispatch: jest.fn().mockResolvedValue(),
     }
     useStore.mockReturnValue(store)
-    route = reactive({ query: {} })
+    route = reactive({ path: '/admin', query: {} })
     router = {
       push: jest.fn(({ query }) => {
         route.query = query
@@ -83,6 +93,7 @@ describe('AdminView window listeners', () => {
     useRouter.mockReturnValue(router)
     useRoute.mockReturnValue(route)
     useI18n.mockReturnValue({ t: (key) => key })
+    useDisplay.mockReturnValue({ mobile: ref(false) })
 
     errorHandler = jest.fn()
     addListener = jest.spyOn(window, 'addEventListener')
@@ -92,11 +103,24 @@ describe('AdminView window listeners', () => {
   afterEach(() => {
     addListener.mockRestore()
     removeListener.mockRestore()
+    window.localStorage.clear()
   })
 
   const mountView = () =>
     shallowMount(AdminView, {
-      global: { mocks: { $t: (key) => key }, config: { errorHandler } },
+      global: {
+        mocks: { $t: (key) => key },
+        config: { errorHandler },
+        stubs: {
+          VIcon: { template: '<i />' },
+          VMain: { template: '<main><slot /></main>' },
+          VContainer: { template: '<div><slot /></div>' },
+          VBtn: {
+            props: ['disabled'],
+            template: '<button :disabled="disabled"><slot /></button>',
+          },
+        },
+      },
     })
 
   const handlersFor = (spy, event) =>
@@ -222,5 +246,133 @@ describe('AdminView window listeners', () => {
     await flushPromises()
 
     expectListenersRemoved()
+  })
+
+  it('waits for both initial requests before offering all six tour steps', async () => {
+    store.getters.user = newTourUser()
+    const studies = deferred()
+    const sessions = deferred()
+    store.dispatch.mockImplementation((action) => {
+      if (action === 'getTestsAdminByUser') return studies.promise
+      if (action === 'fetchUserSessions') return sessions.promise
+      return Promise.resolve()
+    })
+    const wrapper = mountView()
+    await flushPromises()
+    expect(wrapper.findComponent({ name: 'DashboardTour' }).exists()).toBe(
+      false,
+    )
+
+    studies.resolve()
+    await flushPromises()
+    expect(wrapper.findComponent({ name: 'DashboardTour' }).exists()).toBe(
+      false,
+    )
+
+    sessions.resolve()
+    await flushPromises()
+    const tour = wrapper.findComponent({ name: 'DashboardTour' })
+    expect(tour.exists()).toBe(true)
+    expect(tour.props('steps')).toEqual(
+      ['overview', 'create', 'studies', 'templates', 'sessions', 'help'].map(
+        (id) => ({
+          id,
+          target: `[data-dashboard-tour="${id}"]`,
+          title: `Dashboard.tour.steps.${id}.title`,
+          description: `Dashboard.tour.steps.${id}.description`,
+          sidebar: ['create', 'studies', 'templates', 'sessions'].includes(id),
+        }),
+      ),
+    )
+    wrapper.unmount()
+  })
+
+  it('restarts a remembered tour from the visible button and remembers completion', async () => {
+    const user = newTourUser()
+    store.getters.user = user
+    window.localStorage.setItem(tourStorageKey(user.id), 'dismissed')
+    const wrapper = mountView()
+    await flushPromises()
+    expect(wrapper.findComponent({ name: 'DashboardTour' }).exists()).toBe(
+      false,
+    )
+
+    const restart = wrapper
+      .findAll('button')
+      .find((button) => button.text().includes('Dashboard.tour.takeTour'))
+    expect(restart).toBeDefined()
+    expect(restart.attributes('disabled')).toBeUndefined()
+    await restart.trigger('click')
+
+    const tour = wrapper.findComponent({ name: 'DashboardTour' })
+    expect(tour.exists()).toBe(true)
+    expect(tour.props('restoreFocus')).toBe(restart.element)
+    tour.vm.$emit('close', 'completed')
+    await flushPromises()
+    expect(wrapper.findComponent({ name: 'DashboardTour' }).exists()).toBe(
+      false,
+    )
+    expect(window.localStorage.getItem(tourStorageKey(user.id))).toBe(
+      'completed',
+    )
+    wrapper.unmount()
+  })
+
+  it('mounts a fresh tour when switching to another new account', async () => {
+    const firstUser = newTourUser()
+    store.getters.user = firstUser
+    const wrapper = mountView()
+    await flushPromises()
+    const firstTour = wrapper.findComponent({ name: 'DashboardTour' }).vm
+
+    store.getters.user = newTourUser()
+    await flushPromises()
+    const nextTour = wrapper.findComponent({ name: 'DashboardTour' })
+    expect(nextTour.exists()).toBe(true)
+    expect(nextTour.vm).not.toBe(firstTour)
+    expect(window.localStorage.getItem(tourStorageKey(firstUser.id))).toBe(
+      'dismissed',
+    )
+    expect(
+      window.localStorage.getItem(tourStorageKey(store.getters.user.id)),
+    ).toBeNull()
+    wrapper.unmount()
+  })
+
+  it('offers the tour when returning from studies to bare /admin', async () => {
+    store.getters.user = newTourUser()
+    route.query = { section: 'studies' }
+    const wrapper = mountView()
+    await flushPromises()
+    expect(wrapper.vm.activeSection).toBe('studies')
+    expect(wrapper.findComponent({ name: 'DashboardTour' }).exists()).toBe(
+      false,
+    )
+
+    route.query = {}
+    await flushPromises()
+    expect(wrapper.vm.activeSection).toBe('dashboard')
+    expect(wrapper.findComponent({ name: 'DashboardTour' }).exists()).toBe(true)
+
+    route.query = { section: 'templates' }
+    await flushPromises()
+    expect(wrapper.findComponent({ name: 'DashboardTour' }).exists()).toBe(
+      false,
+    )
+    wrapper.unmount()
+  })
+
+  it('still offers the tour when an initial data request fails', async () => {
+    store.getters.user = newTourUser()
+    store.dispatch.mockImplementation((action) =>
+      action === 'fetchUserSessions'
+        ? Promise.reject(new Error('network down'))
+        : Promise.resolve(),
+    )
+    const wrapper = mountView()
+    await flushPromises()
+    expect(errorHandler).toHaveBeenCalled()
+    expect(wrapper.findComponent({ name: 'DashboardTour' }).exists()).toBe(true)
+    wrapper.unmount()
   })
 })
