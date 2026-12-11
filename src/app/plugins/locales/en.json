@@ -1864,6 +1864,9 @@
     },
     "messages": {
       "susVariable": "Participants will answer the 10 System Usability Scale statements.",
+      "nasaTlxVariable": "Participants will rate their workload on the 6 NASA-TLX scales.",
+      "tamVariable": "Participants will answer the Technology Acceptance Model (TAM) questionnaire.",
+      "postFormVariable": "Participants will open this form in a new tab and then come back to continue.",
       "noTasks": "You don't have any task, create one to proceed.",
       "noVariables": "No variables added yet. Click below to create a new variable.",
       "noOptions": "No options added.",
@@ -2284,7 +2287,9 @@
       "answerPlaceholder": "Type your answer here...",
       "previous": "Previous",
       "next": "Next",
-      "done": "Done"
+      "done": "Done",
+      "openForm": "Open form",
+      "formHint": "Open the form, fill it in, then come back here to continue."
     },
     "CalibrationInProgressModal": {
       "completed": "Calibration completed!",
