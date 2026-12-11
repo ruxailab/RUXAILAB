@@ -283,7 +283,7 @@ describe('transcriptionDelete', () => {
         }),
         updatedAt: 'mock-server-timestamp',
       }),
-      { merge: true },
+      { merge: false },
     )
     expect(result).toEqual({
       id: 'tr-1',
@@ -324,7 +324,7 @@ describe('transcriptionDelete', () => {
         }),
         tasks: {},
       }),
-      { merge: true },
+      { merge: false },
     )
     expect(result.transcriptionDocId).toBeNull()
   })
