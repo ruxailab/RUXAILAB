@@ -119,4 +119,12 @@ describe.each([
     expect(item.type).toBeUndefined()
     expect(item.textField).toBe(true)
   })
+
+  it('shows no type label or message for variables without a form type', () => {
+    const wrapper = mountVariables(component, 'post-test')
+
+    expect(wrapper.vm.typeLabel('sus')).toBe('CreateTask.selectItems.sus')
+    expect(wrapper.vm.typeLabel(undefined)).toBe('')
+    expect(wrapper.vm.typeMessage('question')).toBe('')
+  })
 })

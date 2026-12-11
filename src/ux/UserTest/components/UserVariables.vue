@@ -357,6 +357,7 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useStore } from 'vuex'
 import { useI18n } from 'vue-i18n'
+import { usePostTestVariableTypes } from '@/shared/composables/usePostTestVariableTypes'
 
 const emit = defineEmits(['update', 'change'])
 
@@ -393,38 +394,14 @@ const pendingDeleteOptionIndices = ref({
 
 const test = computed(() => store.getters.test)
 
-// Post-test variables can be a question or one of the forms tasks use.
-// The values match the task types, so the same answers and analytics apply.
-const variableTypes = computed(() => [
-  { label: t('UserTestTable.variableTypes.question'), value: 'question' },
-  { label: t('CreateTask.selectItems.sus'), value: 'sus' },
-  { label: t('CreateTask.selectItems.nasaTlx'), value: 'nasa-tlx' },
-  { label: t('CreateTask.selectItems.tam1'), value: 'tam-1' },
-  { label: t('CreateTask.selectItems.tam2'), value: 'tam-2' },
-  { label: t('CreateTask.selectItems.tam3'), value: 'tam-3' },
-  { label: t('CreateTask.selectItems.googleFormsLink'), value: 'post-form' },
-])
-
-const typeMessages = computed(() => ({
-  sus: t('UserTestTable.messages.susVariable'),
-  'nasa-tlx': t('UserTestTable.messages.nasaTlxVariable'),
-  'tam-1': t('UserTestTable.messages.tamVariable'),
-  'tam-2': t('UserTestTable.messages.tamVariable'),
-  'tam-3': t('UserTestTable.messages.tamVariable'),
-  'post-form': t('UserTestTable.messages.postFormVariable'),
-}))
-
-// Same rules the task form link uses.
-const urlRules = computed(() => [
-  (v) => !!v || t('CreateTask.validation.fieldRequired'),
-  (v) => /^https?:\/\/.+/.test(v) || t('CreateTask.validation.validUrl'),
-])
-
-// Variables saved before types existed have no type and act as questions.
-const isFormType = (item) => !!item?.type && item.type !== 'question'
-const typeLabel = (type) =>
-  variableTypes.value.find((option) => option.value === type)?.label ?? ''
-const typeMessage = (type) => typeMessages.value[type] ?? ''
+const {
+  variableTypes,
+  urlRules,
+  isFormType,
+  typeLabel,
+  typeMessage,
+  buildVariable,
+} = usePostTestVariableTypes()
 
 const allItemsValid = computed(() => {
   return items.value.every((item) => item.title && item.title.trim())
@@ -531,20 +508,14 @@ const saveNewItem = async () => {
 
   try {
     isSaving.value = true
-    const variableType =
-      props.type === 'post-test' ? newItemType.value : 'question'
-    items.value.push({
-      answer: '',
-      title: newItem.value.trim(),
-      description: '',
-      selectionFields: [],
-      selectionField: false,
-      textField: variableType === 'question',
-      ...(props.type === 'post-test' && { type: variableType }),
-      ...(variableType === 'post-form' && {
-        postForm: newItemLink.value.trim(),
+    items.value.push(
+      buildVariable({
+        title: newItem.value,
+        type: newItemType.value,
+        link: newItemLink.value,
+        isPostTest: props.type === 'post-test',
       }),
-    })
+    )
     newItem.value = ''
     show.value = false
     form.value?.resetValidation()
