@@ -149,6 +149,40 @@ describe('anonymous participants', () => {
         userId: 'owner', studyId: null, source: 'standalone',
       }))
     })
+
+    it('allows owners to query their studies and their study calibrations without granting access to others', async () => {
+      const owner = account('owner')
+      await testEnv.withSecurityRulesDisabled(async (adminContext) => {
+        const db = adminContext.firestore()
+        await Promise.all([
+          setDoc(doc(db, 'tests/legacy-study'), { testAdmin: { userDocId: 'owner' } }),
+          setDoc(doc(db, 'calibrations/legacy'), { userId: 'participant', studyId: 'legacy-study' }),
+          ...Array.from({ length: 12 }, (_, index) =>
+            setDoc(doc(db, `calibrations/extra-${index}`), {
+              userId: `participant-${index}`, studyId: 'study-1',
+            }),
+          ),
+        ])
+      })
+      await assertSucceeds(getDocs(query(
+        collection(owner, 'tests'), where('testAdmin.userDocId', '==', 'owner'),
+      )))
+      await assertSucceeds(getDocs(query(
+        collection(account('someone'), 'tests'), where('testAdmin.userDocId', '==', 'someone'),
+      )))
+      await assertSucceeds(getDocs(query(
+        collection(owner, 'calibrations'), where('studyId', '==', 'study-1'),
+      )))
+      await assertSucceeds(getDocs(query(
+        collection(owner, 'calibrations'), where('studyId', '==', 'legacy-study'),
+      )))
+      await assertFails(getDocs(query(
+        collection(account('someone'), 'calibrations'), where('studyId', '==', 'study-1'),
+      )))
+      await assertFails(getDocs(query(
+        collection(anonymous('anon-joined'), 'calibrations'), where('studyId', '==', 'study-1'),
+      )))
+    })
   })
 
   it('cannot read studies they did not join, even public ones', async () => {
