@@ -14,11 +14,30 @@
       <v-container fluid class="pa-6">
         <!-- 🔹 Page header (dynamic title + subtitle with icon) -->
         <div class="content-header">
-          <div class="d-flex align-center ga-3 mb-2">
-            <v-icon :icon="currentPageIcon" size="32" color="primary"></v-icon>
-            <h1 class="text-h4 font-weight-bold text-grey-darken-4">
-              {{ currentPageTitle }}
-            </h1>
+          <div
+            class="d-flex align-center justify-space-between flex-wrap ga-3 mb-2"
+          >
+            <div class="d-flex align-center ga-3">
+              <v-icon
+                :icon="currentPageIcon"
+                size="32"
+                color="primary"
+              ></v-icon>
+              <h1 class="text-h4 font-weight-bold text-grey-darken-4">
+                {{ currentPageTitle }}
+              </h1>
+            </div>
+            <v-btn
+              v-if="activeSection === 'dashboard'"
+              ref="tourButton"
+              variant="outlined"
+              color="primary"
+              prepend-icon="mdi-compass-outline"
+              :disabled="tourLoading || tourActive"
+              @click="startTour"
+            >
+              {{ $t('Dashboard.tour.takeTour') }}
+            </v-btn>
           </div>
           <p class="text-h6 text-grey-darken-1">
             {{
@@ -92,6 +111,14 @@
         </div>
       </v-container>
     </v-main>
+    <DashboardTour
+      v-if="tourActive"
+      :key="store.getters.user?.id"
+      :steps="tourSteps"
+      :prepare-step="prepareTourStep"
+      :restore-focus="tourButton?.$el"
+      @close="closeTour"
+    />
   </div>
 </template>
 
@@ -105,6 +132,9 @@ import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useStore } from 'vuex'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { useDisplay } from 'vuetify'
+import DashboardTour from '@/features/dashboard/components/DashboardTour.vue'
+import { useDashboardTour } from '@/features/dashboard/composables/useDashboardTour'
 
 // Feature views
 import ProfileView from '@/features/auth/views/ProfileView.vue'
@@ -132,6 +162,37 @@ const { t } = useI18n()
 const drawerOpen = ref(false)
 const activeSection = ref('dashboard')
 const activeSubSection = ref(null)
+const tourButton = ref(null)
+const { mobile } = useDisplay()
+const initialDashboardLoading = ref(true)
+const tourLoading = computed(
+  () => initialDashboardLoading.value || Boolean(store.getters.loading),
+)
+const {
+  active: tourActive,
+  start: startTour,
+  close: closeTour,
+  prepareStep: prepareTourStep,
+} = useDashboardTour({
+  userId: computed(() => store.getters.user?.id),
+  enabled: computed(
+    () => route.path === '/admin' && activeSection.value === 'dashboard',
+  ),
+  loading: tourLoading,
+  mobile,
+  drawerOpen,
+})
+const tourSteps = computed(() =>
+  ['overview', 'create', 'studies', 'templates', 'sessions', 'help'].map(
+    (id) => ({
+      id,
+      target: `[data-dashboard-tour="${id}"]`,
+      title: t(`Dashboard.tour.steps.${id}.title`),
+      description: t(`Dashboard.tour.steps.${id}.description`),
+      sidebar: ['create', 'studies', 'templates', 'sessions'].includes(id),
+    }),
+  ),
+)
 
 // 🔸 Data
 
@@ -272,7 +333,11 @@ onMounted(async () => {
   window.addEventListener('change-section', handleChangeSection)
 
   // unsubscribeTests = await store.dispatch('bindMyTests');
-  await Promise.all([getMyPersonalTests(), loadSessions()])
+  try {
+    await Promise.all([getMyPersonalTests(), loadSessions()])
+  } finally {
+    initialDashboardLoading.value = false
+  }
 
   // Load navigation state from query params
   if (route.query.section) {
@@ -308,7 +373,7 @@ const handleChangeSection = (event) => {
 watch(
   () => route.query.section,
   (newSection) => {
-    if (newSection) activeSection.value = newSection
+    activeSection.value = newSection || 'dashboard'
   },
   { immediate: true },
 )
