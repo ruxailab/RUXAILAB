@@ -2244,6 +2244,7 @@
     "errors": {
       "noAnswerData": "No se encontraron datos de respuesta.",
       "failedToSaveAnswer": "Error al guardar la respuesta. Por favor, inténtalo de nuevo.",
+      "failedToOpenCalibration": "No se pudo abrir la calibración. Comprueba tu conexión y los permisos de ventanas emergentes e inténtalo de nuevo.",
       "failedToSubmitAnswer": "Error al enviar la respuesta. Por favor, inténtalo de nuevo.",
       "noTestData": "Sin datos del estudio",
       "noTestDataMessage": "No se pudo cargar la información del estudio. Por favor, inténtalo de nuevo más tarde.",

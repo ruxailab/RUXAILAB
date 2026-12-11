@@ -288,8 +288,26 @@ service cloud.firestore {
       );
       allow write: if false;
     }
-    match /calibrations/{document=**} {
-      allow read, write: if authenticated();
+    match /calibrations/{calibrationId} {
+      function canReadStudyCalibration() {
+        let studyId = resource.data.get('studyId', null);
+        return signedIn() && studyId is string &&
+          exists(/databases/$(database)/documents/tests/$(studyId)) &&
+          (isAdmin(get(/databases/$(database)/documents/tests/$(studyId)).data) ||
+            roleFor(get(/databases/$(database)/documents/tests/$(studyId)).data) in [3, 4]);
+      }
+
+      allow read: if authenticated() &&
+        (resource.data.get('userId', null) == request.auth.uid ||
+          canReadStudyCalibration());
+      allow create: if signedIn() &&
+        request.resource.data.get('source', null) == 'standalone' &&
+        request.resource.data.get('userId', null) == request.auth.uid &&
+        request.resource.data.get('studyId', null) == null;
+      allow update: if false;
+      allow delete: if signedIn() &&
+        resource.data.get('source', null) == 'standalone' &&
+        resource.data.get('userId', null) == request.auth.uid;
     }
     // Invitation tokens grant study access, so only trusted functions read
     // or write them (validateInvite / resolveInvite check a token).

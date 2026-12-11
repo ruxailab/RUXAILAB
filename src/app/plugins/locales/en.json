@@ -2372,6 +2372,7 @@
     "errors": {
       "noAnswerData": "No answer data found.",
       "failedToSaveAnswer": "Failed to save the answer. Please try again.",
+      "failedToOpenCalibration": "Could not open calibration. Check your connection and popup permissions, then try again.",
       "failedToSubmitAnswer": "Failed to submit the answer. Please try again.",
       "noTestData": "No Study Data",
       "noTestDataMessage": "Study information could not be loaded. Please try again later.",

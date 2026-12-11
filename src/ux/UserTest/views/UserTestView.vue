@@ -196,8 +196,7 @@
             <span class="text-white">
               <strong>{{
                 $t('UserTestView.alerts.testAlreadyCompleted')
-              }}</strong
-              ><br />
+              }}</strong><br />
               {{ $t('UserTestView.alerts.testAlreadyCompletedMessage') }}
             </span>
           </v-alert>
@@ -217,8 +216,7 @@
               <v-icon color="white"> mdi-clock-alert </v-icon>
             </template>
             <span class="text-white">
-              <strong>{{ $t('UserTestView.alerts.testExpired') }}</strong
-              ><br />
+              <strong>{{ $t('UserTestView.alerts.testExpired') }}</strong><br />
               {{ $t('UserTestView.alerts.testExpiredMessage') }}
             </span>
           </v-alert>
@@ -238,8 +236,9 @@
               <v-icon color="white"> mdi-pause-circle </v-icon>
             </template>
             <span class="text-white">
-              <strong>{{ $t('UserTestView.alerts.testNotActive') }}</strong
-              ><br />
+              <strong>{{
+                $t('UserTestView.alerts.testNotActive')
+              }}</strong><br />
               {{ $t('UserTestView.alerts.testNotActiveMessage') }}
             </span>
           </v-alert>
@@ -259,8 +258,9 @@
               <v-icon color="white"> mdi-alert-circle </v-icon>
             </template>
             <span class="text-white">
-              <strong>{{ $t('UserTestView.alerts.testConfigError') }}</strong
-              ><br />
+              <strong>{{
+                $t('UserTestView.alerts.testConfigError')
+              }}</strong><br />
               {{ $t('UserTestView.alerts.testConfigErrorMessage') }}
             </span>
           </v-alert>
@@ -1254,6 +1254,7 @@ function handleIrisData(data) {
 }
 
 let unsubscribeCalibration = null
+let calibrationAuthorization = null
 
 const stopCalibrationListener = () => {
   unsubscribeCalibration?.()
@@ -1280,8 +1281,17 @@ const checkCalibrationWindowStatus = () => {
 }
 
 const handleCalibrationMessage = (event) => {
+  const origin = new URL(process.env.VUE_APP_EYE_LAB_FRONTEND_URL).origin
+  if (event.origin !== origin || event.source !== calibrationPopup.value) return
   const data = event?.data
   if (!data) return
+  if (data.type === 'EYE_LAB_READY' && calibrationAuthorization) {
+    calibrationPopup.value.postMessage(
+      { type: 'EYE_LAB_AUTHORIZATION', token: calibrationAuthorization },
+      origin,
+    )
+    return
+  }
   if (
     data === 'calibration_finished' ||
     data === 'calibration_success' ||
@@ -1305,18 +1315,43 @@ const openCalibration = async () => {
     initializeAnonymousUser()
   }
   const authId = user.value?.id || anonymousUserDocId.value
-  calibrationPopup.value = window.open(
-    `${process.env.VUE_APP_EYE_LAB_FRONTEND_URL}/calibration/camera?auth=${authId}&test=${test.value.id}`,
-    '_blank',
-  )
-  calibrationInProgress.value = true
-
-  stopCalibrationListener()
-  unsubscribeCalibration = await store.dispatch('subscribeToCalibration', {
-    authId,
-    onCreated: handleCalibrationFinished,
-  })
-  startCalibrationPopupPolling()
+  calibrationPopup.value = window.open('about:blank', '_blank')
+  try {
+    if (!calibrationPopup.value)
+      throw new Error('Calibration popup was blocked')
+    if (!auth.currentUser || auth.currentUser.uid !== authId) {
+      throw new Error('Study participant does not match the authenticated user')
+    }
+    const result = await FirebaseFunctionsController.callHttpsCallableFunction(
+      'createCalibrationGrant',
+      { studyId: test.value.id },
+    )
+    stopCalibrationListener()
+    unsubscribeCalibration = await store.dispatch('subscribeToCalibration', {
+      authId,
+      studyId: test.value.id,
+      onCreated: handleCalibrationFinished,
+    })
+    calibrationInProgress.value = true
+    startCalibrationPopupPolling()
+    calibrationAuthorization = result.data.token
+    const url = new URL(
+      '/calibration/camera',
+      process.env.VUE_APP_EYE_LAB_FRONTEND_URL,
+    )
+    url.searchParams.set('auth', authId)
+    url.searchParams.set('test', test.value.id)
+    calibrationPopup.value.location.href = url.toString()
+  } catch (error) {
+    console.error('Could not open calibration:', error)
+    calibrationPopup.value?.close()
+    stopCalibrationListener()
+    stopCalibrationPopupPolling()
+    store.commit('SET_TOAST', {
+      type: 'error',
+      message: t('UserTestView.errors.failedToOpenCalibration'),
+    })
+  }
 }
 
 const closeCalibration = () => {
@@ -1339,6 +1374,7 @@ const stopCalibrationPopupPolling = () => {
   }
   window.removeEventListener('message', handleCalibrationMessage)
   window.removeEventListener('focus', checkCalibrationWindowStatus)
+  calibrationAuthorization = null
 }
 
 function toggleTracking(value) {
