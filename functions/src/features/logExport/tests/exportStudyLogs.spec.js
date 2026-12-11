@@ -145,6 +145,52 @@ describe('exportStudyLogs access', () => {
 })
 
 describe('exportStudyLogs output', () => {
+  it('preserves Focus Group F-### labels and facilitator roles in exports', async () => {
+    await seedLog('session-start', {
+      participantLabel: 'F-001',
+      actorRole: 'facilitator',
+      eventType: 'SESSION_STARTED',
+      source: 'logging-service',
+      message: 'Focus group session started',
+    })
+
+    const result = await call({ studyId: 'study-1', format: 'json' })
+
+    expect(result.events).toEqual([
+      expect.objectContaining({
+        participantLabel: 'F-001',
+        actorRole: 'facilitator',
+        eventType: 'SESSION_STARTED',
+      }),
+    ])
+  })
+
+  it('filters by Focus Group F-### participantLabel', async () => {
+    await seedLog('session-1', {
+      participantLabel: 'F-001',
+      actorRole: 'facilitator',
+      eventType: 'SESSION_STARTED',
+      source: 'logging-service',
+    })
+    await seedLog('session-2', {
+      participantLabel: 'F-002',
+      actorRole: 'facilitator',
+      eventType: 'SESSION_ENDED',
+      source: 'logging-service',
+    })
+
+    const result = await call({
+      studyId: 'study-1',
+      format: 'json',
+      filters: { participantLabel: 'F-001' },
+    })
+
+    expect(result.totalCount).toBe(1)
+    expect(result.events.map((event) => event.participantLabel)).toEqual([
+      'F-001',
+    ])
+  })
+
   it('exports allowlisted fields only, never IDs or unexpected data', async () => {
     await seedLog('firestore-doc-id', {
       uid: 'participant-uid',
