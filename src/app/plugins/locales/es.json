@@ -2465,6 +2465,7 @@
       "elements": "Elementos",
       "subtitle": "Prepara el informe final para la evaluación heurística",
       "savingConclusion": "Guardando conclusión del estudio....",
+      "saveFailed": "No se pudieron guardar los cambios del informe. Inténtalo de nuevo.",
       "steps": {
         "reportConclusion": "Conclusión del informe",
         "intermediate": "Paso intermedio",

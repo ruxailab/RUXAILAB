@@ -2531,6 +2531,7 @@
       "elements": "Elements",
       "subtitle": "Prepare the final report for the heuristic evaluation",
       "savingConclusion": "Saving Conclusion on Test....",
+      "saveFailed": "Failed to save report changes. Please try again.",
       "steps": {
         "reportConclusion": "Report Conclusion",
         "intermediate": "Intermediate step",
