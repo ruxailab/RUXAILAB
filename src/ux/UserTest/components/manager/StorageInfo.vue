@@ -154,6 +154,7 @@ import {
   STUDY_CAPABILITY,
   hasStudyCapability,
 } from '@/shared/utils/studyAccessPolicy'
+import { getStudyRouteBase } from '@/shared/utils/studyNavigation'
 
 const props = defineProps({
   test: {
@@ -263,9 +264,8 @@ const canManageStorage = computed(() => {
 })
 
 const manageStorage = () => {
-  const testType =
-    props.test?.testType === 'USER_MODERATED' ? 'moderated' : 'unmoderated'
-  router.push(`/userTest/${testType}/storage/${props.test.id}`)
+  const routeBase = getStudyRouteBase(props.test) || 'userTest/unmoderated'
+  router.push(`/${routeBase}/storage/${props.test.id}`)
 }
 </script>
 
