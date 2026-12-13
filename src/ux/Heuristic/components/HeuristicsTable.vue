@@ -40,25 +40,27 @@
     <!-- Heuristics Cards -->
     <v-row>
       <v-col
-        v-for="(heuristic, index) in filteredHeuristics"
+        v-for="heuristic in filteredHeuristics"
         :key="heuristic.id"
         cols="12"
       >
         <v-card
           elevation="2"
           class="heuristic-card"
-          :class="{ expanded: itemSelect === index }"
+          :class="{ expanded: itemSelect === getRealIndex(heuristic) }"
         >
           <!-- Heuristic Header -->
           <v-card-title class="d-flex pa-4 heuristic-header">
             <v-btn
               :icon="
-                itemSelect === index ? 'mdi-chevron-up' : 'mdi-chevron-down'
+                itemSelect === getRealIndex(heuristic)
+                  ? 'mdi-chevron-up'
+                  : 'mdi-chevron-down'
               "
               variant="text"
               size="small"
               class="me-3 toggle-btn"
-              @click="toggleHeuristic(index)"
+              @click="toggleHeuristic(heuristic)"
             />
             <div class="heuristic-info">
               <h3
@@ -84,10 +86,13 @@
                 size="small"
                 color="accent"
                 :disabled="
-                  index === 0 || props.isTemplate || testAnswerDocLength > 0
+                  isSearchActive ||
+                  getRealIndex(heuristic) <= 0 ||
+                  props.isTemplate ||
+                  testAnswerDocLength > 0
                 "
                 class="action-btn"
-                @click="moveItemUp(index)"
+                @click="moveItemUp(heuristic)"
               >
                 <v-icon>mdi-arrow-up</v-icon>
                 <v-tooltip activator="parent" location="top">
@@ -100,12 +105,13 @@
                 size="small"
                 color="accent"
                 :disabled="
-                  index === filteredHeuristics.length - 1 ||
+                  isSearchActive ||
+                  getRealIndex(heuristic) >= heuristics.length - 1 ||
                   props.isTemplate ||
                   testAnswerDocLength > 0
                 "
                 class="action-btn"
-                @click="moveItemDown(index)"
+                @click="moveItemDown(heuristic)"
               >
                 <v-icon>mdi-arrow-down</v-icon>
                 <v-tooltip activator="parent" location="top">
@@ -119,7 +125,7 @@
                 color="accent"
                 :disabled="props.isTemplate || testAnswerDocLength > 0"
                 class="action-btn"
-                @click="setupQuestion(index)"
+                @click="setupQuestion(heuristic)"
               >
                 <v-icon>mdi-plus</v-icon>
                 <v-tooltip activator="parent" location="top">
@@ -155,7 +161,7 @@
                   color="error"
                   :disabled="props.isTemplate || testAnswerDocLength > 0"
                   class="action-btn"
-                  @click="deleteHeuristic(index)"
+                  @click="deleteHeuristic(heuristic)"
                 >
                   <v-icon>mdi-delete</v-icon>
                 </v-btn>
@@ -173,7 +179,7 @@
 
           <!-- Expanded Content -->
           <v-expand-transition>
-            <div v-if="itemSelect === index">
+            <div v-if="itemSelect === getRealIndex(heuristic)">
               <v-divider />
               <v-card-text class="pa-4">
                 <!-- Updated Questions Header - Matches heuristic header style -->
@@ -276,7 +282,12 @@
                               <!-- Updated Add Description Button -->
                               <AddDescBtn
                                 v-if="!isTemplate"
-                                :ref="(el) => (descBtn[index] = el)"
+                                :ref="
+                                  (el) => {
+                                    const i = getRealIndex(heuristic)
+                                    if (i !== -1) descBtn[i] = el
+                                  }
+                                "
                                 :question-index="questionSelect"
                                 :heuristic-index="itemSelect"
                                 class="add-desc-btn"
@@ -431,7 +442,7 @@
                     variant="outlined"
                     prepend-icon="mdi-plus"
                     :disabled="props.isTemplate || testAnswerDocLength > 0"
-                    @click="setupQuestion(index)"
+                    @click="setupQuestion(heuristic)"
                   >
                     {{ $t('HeuristicsTable.titles.addNewQuestion') }}
                   </v-btn>
@@ -837,12 +848,20 @@ onMounted(() => {
   heuristicForm.value.total = heuristicForm.value.questions.length
 })
 
-const toggleHeuristic = (index) => {
+const isSearchActive = computed(() => Boolean((search.value ?? '').trim()))
+
+const getRealIndex = (heuristic) =>
+  heuristics.value.findIndex((h) => h.id === heuristic?.id)
+
+const toggleHeuristic = (heuristic) => {
+  const index = getRealIndex(heuristic)
+  if (index === -1) return
   itemSelect.value = itemSelect.value === index ? null : index
 }
 
-const moveItemUp = (index) => {
-  if (props.isTemplate) return
+const moveItemUp = (heuristic) => {
+  if (props.isTemplate || isSearchActive.value) return
+  const index = getRealIndex(heuristic)
   if (index > 0) {
     const newHeuristics = [...heuristics.value]
     const itemToMove = newHeuristics[index]
@@ -860,9 +879,10 @@ const moveItemUp = (index) => {
   }
 }
 
-const moveItemDown = (index) => {
-  if (props.isTemplate) return
-  if (index < filteredHeuristics.value.length - 1) {
+const moveItemDown = (heuristic) => {
+  if (props.isTemplate || isSearchActive.value) return
+  const index = getRealIndex(heuristic)
+  if (index !== -1 && index < heuristics.value.length - 1) {
     const newHeuristics = [...heuristics.value]
     const itemToMove = newHeuristics[index]
     const itemBelow = newHeuristics[index + 1]
@@ -879,8 +899,10 @@ const moveItemDown = (index) => {
   }
 }
 
-const deleteHeuristic = (index) => {
+const deleteHeuristic = (heuristic) => {
   if (props.isTemplate) return
+  const index = getRealIndex(heuristic)
+  if (index === -1) return
   deleteMessage.value = `${t('alerts.deleteHeuristic')} "${
     heuristics.value[index].title
   }"?`
@@ -969,9 +991,10 @@ const editDescription = (desc) => {
   }
 }
 
-const setupQuestion = (heuristicIndex) => {
+const setupQuestion = (heuristic) => {
   if (props.isTemplate) return
-  if (!heuristics.value[heuristicIndex]) {
+  const heuristicIndex = getRealIndex(heuristic)
+  if (heuristicIndex === -1 || !heuristics.value[heuristicIndex]) {
     showError('HeuristicsTable.errors.invalidHeuristic')
     return
   }
