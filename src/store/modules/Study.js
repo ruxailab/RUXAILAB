@@ -135,8 +135,8 @@ export default {
     },
   },
   actions: {
-    subscribeToCalibration(_, { authId, onCreated }) {
-      return studyController.subscribeToCalibration(authId, onCreated)
+    subscribeToCalibration(_, { authId, studyId, onCreated }) {
+      return studyController.subscribeToCalibration(authId, studyId, onCreated)
     },
 
     async createStudy({ commit }, payload) {

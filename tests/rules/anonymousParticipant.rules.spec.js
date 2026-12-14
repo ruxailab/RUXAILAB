@@ -11,8 +11,10 @@ import {
   doc,
   getDoc,
   getDocs,
+  query,
   setDoc,
   updateDoc,
+  where,
 } from 'firebase/firestore'
 
 // Anonymous accounts exist only so participants can answer a study from an
@@ -96,6 +98,91 @@ describe('anonymous participants', () => {
         'taskAnswers.someone-else': { progress: 50 },
       }),
     )
+  })
+
+  describe('calibration access', () => {
+    beforeEach(async () => {
+      await testEnv.withSecurityRulesDisabled(async (adminContext) => {
+        const db = adminContext.firestore()
+        await Promise.all([
+          setDoc(doc(db, 'calibrations/standalone'), {
+            userId: 'owner', studyId: null, source: 'standalone',
+          }),
+          setDoc(doc(db, 'calibrations/study'), {
+            userId: 'anon-joined', studyId: 'study-1',
+          }),
+        ])
+      })
+    })
+
+    it('limits standalone writes and queries to their owner', async () => {
+      const owner = account('owner')
+      await assertSucceeds(setDoc(doc(owner, 'calibrations/new'), {
+        userId: 'owner', studyId: null, source: 'standalone',
+      }))
+      await assertFails(setDoc(doc(owner, 'calibrations/forged'), {
+        userId: 'someone', studyId: null, source: 'standalone',
+      }))
+      await assertFails(setDoc(doc(anonymous('anon-joined'), 'calibrations/anonymous'), {
+        userId: 'anon-joined', studyId: null, source: 'standalone',
+      }))
+      await assertSucceeds(getDocs(query(
+        collection(owner, 'calibrations'), where('userId', '==', 'owner'),
+      )))
+      await assertFails(getDocs(collection(owner, 'calibrations')))
+      await assertFails(getDoc(doc(account('someone'), 'calibrations/standalone')))
+    })
+
+    it('allows the participant and study owner to read study calibrations', async () => {
+      await assertSucceeds(getDocs(query(
+        collection(anonymous('anon-joined'), 'calibrations'),
+        where('userId', '==', 'anon-joined'),
+        where('studyId', '==', 'study-1'),
+      )))
+      await assertSucceeds(getDocs(query(
+        collection(account('owner'), 'calibrations'),
+        where('userId', '==', 'anon-joined'),
+        where('studyId', '==', 'study-1'),
+      )))
+      await assertFails(getDoc(doc(anonymous('anon-other'), 'calibrations/study')))
+      await assertFails(setDoc(doc(account('owner'), 'calibrations/study'), {
+        userId: 'owner', studyId: null, source: 'standalone',
+      }))
+    })
+
+    it('allows owners to query their studies and their study calibrations without granting access to others', async () => {
+      const owner = account('owner')
+      await testEnv.withSecurityRulesDisabled(async (adminContext) => {
+        const db = adminContext.firestore()
+        await Promise.all([
+          setDoc(doc(db, 'tests/legacy-study'), { testAdmin: { userDocId: 'owner' } }),
+          setDoc(doc(db, 'calibrations/legacy'), { userId: 'participant', studyId: 'legacy-study' }),
+          ...Array.from({ length: 12 }, (_, index) =>
+            setDoc(doc(db, `calibrations/extra-${index}`), {
+              userId: `participant-${index}`, studyId: 'study-1',
+            }),
+          ),
+        ])
+      })
+      await assertSucceeds(getDocs(query(
+        collection(owner, 'tests'), where('testAdmin.userDocId', '==', 'owner'),
+      )))
+      await assertSucceeds(getDocs(query(
+        collection(account('someone'), 'tests'), where('testAdmin.userDocId', '==', 'someone'),
+      )))
+      await assertSucceeds(getDocs(query(
+        collection(owner, 'calibrations'), where('studyId', '==', 'study-1'),
+      )))
+      await assertSucceeds(getDocs(query(
+        collection(owner, 'calibrations'), where('studyId', '==', 'legacy-study'),
+      )))
+      await assertFails(getDocs(query(
+        collection(account('someone'), 'calibrations'), where('studyId', '==', 'study-1'),
+      )))
+      await assertFails(getDocs(query(
+        collection(anonymous('anon-joined'), 'calibrations'), where('studyId', '==', 'study-1'),
+      )))
+    })
   })
 
   it('cannot read studies they did not join, even public ones', async () => {
