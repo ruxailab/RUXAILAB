@@ -43,6 +43,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import { descriptionToHtml } from '../utils/descriptionToHtml'
 
 const props = defineProps({
   element: {
@@ -79,8 +80,13 @@ const showDescription = computed(
 )
 
 const plainDescription = computed(() => {
-  const value = props.element.description || ''
-  return value.replace(/<[^>]*>/g, '').trim()
+  const template = document.createElement('template')
+  // Keep a space between paragraphs and list items once the tags are gone.
+  template.innerHTML = descriptionToHtml(props.element.description).replace(
+    /<\/(p|li)>/g,
+    '$& ',
+  )
+  return template.content.textContent.trim()
 })
 </script>
 

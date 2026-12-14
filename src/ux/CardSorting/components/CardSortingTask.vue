@@ -317,6 +317,7 @@ import { useI18n } from 'vue-i18n'
 import ShowInfo from '@/shared/components/ShowInfo.vue'
 import Draggable from 'vuedraggable'
 import CardSortingCard from './CardSortingCard.vue'
+import { descriptionToHtml } from '../utils/descriptionToHtml'
 
 const ALLOWED_DESCRIPTION_TAGS = new Set([
   'P',
@@ -545,7 +546,7 @@ const initialize = () => {
   const predefined = predefinedCategories.value.map((category, index) => ({
     id: `predefined-${index}-${category.title}`,
     title: category.title,
-    description: category.description || '',
+    description: descriptionToHtml(category.description),
     isPredefined: true,
   }))
 

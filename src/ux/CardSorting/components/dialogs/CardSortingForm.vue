@@ -57,6 +57,7 @@
             </label>
             <QuillEditor
               v-model:content="localTask.description"
+              content-type="html"
               class="description-editor"
               :options="editorOptions"
             />
@@ -149,6 +150,7 @@ import {
   uploadWithProgress,
 } from '@/shared/services/uploadManager'
 import { storage } from '@/app/plugins/firebase'
+import { descriptionToHtml } from '../../utils/descriptionToHtml'
 
 const { t } = useI18n()
 
@@ -278,7 +280,7 @@ const syncLocalTask = () => {
   clearPendingImage()
   localTask.value = {
     title: source.title || '',
-    description: source.description || '',
+    description: descriptionToHtml(source.description),
     image: source.image || '',
   }
   imageFile.value = null
