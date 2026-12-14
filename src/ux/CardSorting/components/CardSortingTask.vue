@@ -135,11 +135,14 @@
                       </h3>
                       <div
                         v-if="
-                          category.description && options.category_description
+                          options.category_description &&
+                          normalizeDescriptionHtml(category.description)
                         "
                         class="sorting-column__description"
                       >
-                        <CategoryDescription :html="category.description" />
+                        <CategoryDescription
+                          :html="normalizeDescriptionHtml(category.description)"
+                        />
                       </div>
                     </div>
                   </div>
@@ -317,6 +320,7 @@ import { useI18n } from 'vue-i18n'
 import ShowInfo from '@/shared/components/ShowInfo.vue'
 import Draggable from 'vuedraggable'
 import CardSortingCard from './CardSortingCard.vue'
+import { normalizeCardSortingDescriptionHtml } from '../utils/cardSortingDescription'
 
 const ALLOWED_DESCRIPTION_TAGS = new Set([
   'P',
@@ -343,6 +347,9 @@ const renderDescriptionNodes = (nodes) =>
 
     return h(tag.toLowerCase(), {}, renderDescriptionNodes(node.childNodes))
   })
+
+const normalizeDescriptionHtml = (value) =>
+  normalizeCardSortingDescriptionHtml(value)
 
 const CategoryDescription = defineComponent({
   props: {
