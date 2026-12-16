@@ -43,6 +43,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import { extractCardSortingPlainDescription } from '../utils/cardSortingDescription'
 
 const props = defineProps({
   element: {
@@ -71,17 +72,16 @@ const showImage = computed(
   () => !props.compact && props.options.card_image && !!props.element.image,
 )
 
+const plainDescription = computed(() =>
+  extractCardSortingPlainDescription(props.element.description),
+)
+
 const showDescription = computed(
   () =>
     !props.compact &&
     props.options.card_description &&
-    !!props.element.description,
+    !!plainDescription.value,
 )
-
-const plainDescription = computed(() => {
-  const value = props.element.description || ''
-  return value.replace(/<[^>]*>/g, '').trim()
-})
 </script>
 
 <style scoped>
