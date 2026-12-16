@@ -38,6 +38,9 @@
             <v-tab v-if="showTranscription" value="8">
               {{ $t('analytics.transcriptions') }}
             </v-tab>
+            <v-tab v-if="showBrowserTracking" value="9">
+              {{ $t('analytics.browserTrackingAnalytics') }}
+            </v-tab>
           </v-tabs>
         </template>
 
@@ -61,6 +64,7 @@
               :task-names="taskNames"
               :task-definitions="testStructure.userTasks || []"
             />
+            <BrowserTrackingAnalytics v-if="tab === '9'" />
           </div>
         </template>
       </ShowInfo>
@@ -86,6 +90,7 @@ import NasaTlxAnalytics from '@/ux/UserTest/components/UnmoderatedTestAnalytics/
 import TamAnalytics from '@/ux/UserTest/components/UnmoderatedTestAnalytics/TamAnalytics.vue'
 import SartAnalytics from '@/ux/UserTest/components/UnmoderatedTestAnalytics/SartAnalytics.vue'
 import TranscriptionsOverview from '@/ux/UserTest/components/UnmoderatedTestAnalytics/TranscriptionsOverview.vue'
+import BrowserTrackingAnalytics from '@/ux/UserTest/components/UnmoderatedTestAnalytics/BrowserTrackingAnalytics.vue'
 import {
   STUDY_TYPES,
   USER_STUDY_SUBTYPES,
@@ -177,6 +182,12 @@ const showEye = computed(
     Object.values(testAnswerDocument.value.taskAnswers).some((ev) =>
       Object.values(ev.tasks).some((task) => task.irisTrackingData.length > 0),
     ),
+)
+
+const showBrowserTracking = computed(() =>
+  Array.isArray(testStructure.value?.userTasks)
+    ? testStructure.value.userTasks.some((task) => task?.hasMouseTracking)
+    : false,
 )
 
 const goToCoops = () => {

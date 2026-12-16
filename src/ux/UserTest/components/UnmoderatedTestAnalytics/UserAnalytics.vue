@@ -936,7 +936,7 @@ const getTaskRecordings = (taskAnswer, taskDefinition) => {
     },
     {
       key: 'browserTracking',
-      label: 'Browser tracking',
+      label: t('analytics.browserTracking.download'),
       icon: 'mdi-crosshairs',
       active: !!taskAnswer?.browserTrackingURL,
       href: taskAnswer?.browserTrackingURL || '',

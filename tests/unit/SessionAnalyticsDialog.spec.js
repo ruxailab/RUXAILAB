@@ -36,6 +36,9 @@ jest.mock('@/shared/utils/toast', () => ({
   showError: jest.fn(),
   showSuccess: jest.fn(),
 }))
+jest.mock('@/ux/UserTest/services/browserTrackingClient', () => ({
+  getBrowserSignals: jest.fn(() => Promise.resolve(null)),
+}))
 const toast = require('@/shared/utils/toast')
 
 const slot = { template: '<div><slot /></div>' }

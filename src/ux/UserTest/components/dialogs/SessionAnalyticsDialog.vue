@@ -104,7 +104,7 @@
             rel="noopener noreferrer"
             data-testid="session-dialog-browser-tracking-download"
           >
-            Browser tracking
+            {{ $t('analytics.browserTracking.download') }}
           </v-btn>
 
           <div
@@ -239,6 +239,30 @@
               </v-btn-toggle>
 
               <v-btn
+                v-if="hasBrowserTrackingData && hasScreenMedia"
+                :icon="'mdi-crosshairs'"
+                :variant="showInteractionHeatmap ? 'flat' : 'text'"
+                :color="showInteractionHeatmap ? 'primary' : undefined"
+                size="small"
+                :title="$t('analytics.browserTracking.heatmap')"
+                :aria-label="$t('analytics.browserTracking.heatmap')"
+                :aria-pressed="showInteractionHeatmap"
+                data-testid="session-dialog-interaction-heatmap"
+                @click="showInteractionHeatmap = !showInteractionHeatmap"
+              />
+              <v-btn
+                v-if="hasBrowserTrackingData && hasScreenMedia"
+                icon="mdi-draw"
+                :variant="showPointerPath ? 'flat' : 'text'"
+                :color="showPointerPath ? 'primary' : undefined"
+                size="small"
+                :title="$t('analytics.browserTracking.pointerPath')"
+                :aria-label="$t('analytics.browserTracking.pointerPath')"
+                :aria-pressed="showPointerPath"
+                data-testid="session-dialog-pointer-path"
+                @click="showPointerPath = !showPointerPath"
+              />
+              <v-btn
                 :icon="cinemaMode ? 'mdi-fullscreen-exit' : 'mdi-theater'"
                 variant="text"
                 size="small"
@@ -285,6 +309,20 @@
                 @error="setMediaStatus('screen', 'error')"
                 @play="onVideoPlay"
                 @pause="onVideoPause"
+              />
+              <BrowserTrackingHeatmap
+                v-if="showInteractionHeatmap"
+                :points="heatmapPoints"
+                :viewport="heatmapViewport"
+                :overlay="true"
+                :loading="browserSignalsLoading"
+              />
+              <BrowserTrackingPathOverlay
+                v-if="showPointerPath && !browserSignalsLoading"
+                :video-ref="mainVideo2"
+                :points="pathPoints"
+                :current-time="videoCurrentTime"
+                :is-playing="isPlaying"
               />
               <div
                 v-if="mediaStatus.screen !== 'ready'"
@@ -429,6 +467,9 @@
             <v-tab v-if="hasEyeTrackingData" value="eye">
               {{ $t('analytics.testDetails.eyeTracker') }}
             </v-tab>
+            <v-tab v-if="hasBrowserTrackingData" value="browser">
+              {{ $t('analytics.browserTracking.title') }}
+            </v-tab>
             <v-tab v-if="hasSentimentData" value="sentimental">
               {{ $t('analytics.sentimentAnalytics') }}
             </v-tab>
@@ -467,6 +508,15 @@
                 class="mb-4"
                 @predictions-ready="predictedData = $event"
                 @view-changed="selectedView = $event"
+              />
+            </v-window-item>
+
+            <v-window-item v-if="hasBrowserTrackingData" value="browser">
+              <BrowserTrackingStats
+                :key="`browser-${mediaKey}`"
+                :signals="browserSignals"
+                :loading="browserSignalsLoading"
+                :error="browserSignalsError"
               />
             </v-window-item>
 
@@ -642,6 +692,14 @@ import FacialSentimentPanel from '../sentimentAnalysis/FacialSentimentPanel.vue'
 import TextSentimentPanel from '../sentimentAnalysis/TextSentimentPanel.vue'
 import EyeTrackingOverlay from '../answers/EyeTrackingOverlay.vue'
 import SessionTranscriptionPanel from '@/ux/UserTest/components/transcription/SessionTranscriptionPanel.vue'
+import BrowserTrackingStats from '@/ux/UserTest/components/UnmoderatedTestAnalytics/BrowserTrackingStats.vue'
+import BrowserTrackingHeatmap from '@/ux/UserTest/components/UnmoderatedTestAnalytics/BrowserTrackingHeatmap.vue'
+import BrowserTrackingPathOverlay from '@/ux/UserTest/components/UnmoderatedTestAnalytics/BrowserTrackingPathOverlay.vue'
+import { getBrowserSignals } from '@/ux/UserTest/services/browserTrackingClient'
+import {
+  buildHeatmapPoints,
+  buildPlaybackPathPoints,
+} from '@/ux/UserTest/utils/browserTrackingData'
 import TranscriptionController from '@/ai/transcriptions/TranscriptionController'
 import { findSilences, speechIntervals } from '@/ux/UserTest/utils/silences'
 
@@ -725,6 +783,51 @@ const hasScreenMedia = computed(() =>
 )
 const browserTrackingUrl = computed(
   () => props.taskAnswer?.browserTrackingURL || '',
+)
+const hasBrowserTrackingData = computed(
+  () =>
+    Boolean(browserTrackingUrl.value) ||
+    Boolean(props.taskAnswer?.browserTrackingSummary),
+)
+
+const browserSignals = ref(null)
+const browserSignalsLoading = ref(false)
+const browserSignalsError = ref(false)
+const showInteractionHeatmap = ref(false)
+const showPointerPath = ref(false)
+
+const heatmapPoints = computed(() => buildHeatmapPoints(browserSignals.value))
+const pathPoints = computed(() => buildPlaybackPathPoints(browserSignals.value))
+const heatmapViewport = computed(
+  () => browserSignals.value?.summary?.viewport || { w: 1280, h: 720 },
+)
+
+async function loadBrowserSignals() {
+  browserSignals.value = null
+  browserSignalsError.value = false
+  showInteractionHeatmap.value = false
+  showPointerPath.value = false
+  if (!hasBrowserTrackingData.value) return
+
+  browserSignalsLoading.value = true
+  try {
+    browserSignals.value = await getBrowserSignals({
+      answersDocId: props.answersDocId,
+      userDocId: props.userId,
+      taskIndex: props.selectedTask,
+      studyId: props.testAnswer?.studyId || undefined,
+    })
+  } catch {
+    browserSignalsError.value = true
+  } finally {
+    browserSignalsLoading.value = false
+  }
+}
+
+watch(
+  () => [props.answersDocId, props.userId, props.selectedTask, props.taskAnswer],
+  loadBrowserSignals,
+  { immediate: true },
 )
 
 const showWebcamZone = computed(
@@ -936,6 +1039,7 @@ const onTranscriptionDeleted = (result) => {
 
 const preferredTab = computed(() => {
   if (hasEyeTrackingData.value) return 'eye'
+  if (hasBrowserTrackingData.value) return 'browser'
   if (hasSentimentData.value) return 'sentimental'
   if (hasTranscriptionData.value) return 'transcript'
   return 'notes'
@@ -944,6 +1048,7 @@ const preferredTab = computed(() => {
 const availableTabs = computed(() =>
   [
     hasEyeTrackingData.value && 'eye',
+    hasBrowserTrackingData.value && 'browser',
     hasSentimentData.value && 'sentimental',
     hasTranscriptionData.value && 'transcript',
     'notes',

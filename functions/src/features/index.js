@@ -29,6 +29,7 @@ export {
   mintBrowserSignalToken,
   ingestBrowserSignals,
   browserSignalDeleteByUser,
+  getBrowserSignals,
 } from '../features/browserSignalCapture/index.js'
 export {
   removeStudyReport,
