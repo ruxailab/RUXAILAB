@@ -611,14 +611,14 @@
                 class="task-answer-block mb-6"
                 data-testid="task-typed-answer"
               >
+                <p
+                  v-if="shortAnswerQuestion"
+                  class="text-subtitle-1 font-weight-medium mb-3"
+                  data-testid="task-post-question"
+                >
+                  {{ shortAnswerQuestion }}
+                </p>
                 <template v-if="isShortAnswer">
-                  <p
-                    v-if="shortAnswerQuestion"
-                    class="text-subtitle-1 font-weight-medium mb-3"
-                    data-testid="task-short-answer-question"
-                  >
-                    {{ shortAnswerQuestion }}
-                  </p>
                   <v-text-field
                     :id="'id-' + (task?.taskName || taskName) + '-answer'"
                     v-model="localPostAnswer"

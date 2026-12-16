@@ -323,10 +323,14 @@ export default class StudyController extends Controller {
   }
 
   // Fires onCreated when a calibration is saved for authId (logged-in or anonymous) after subscribing
-  subscribeToCalibration(authId, onCreated) {
+  subscribeToCalibration(authId, studyId, onCreated) {
     let firstSnapshot = true
     return onSnapshot(
-      query(collection(db, 'calibrations'), where('userId', '==', authId)),
+      query(
+        collection(db, 'calibrations'),
+        where('userId', '==', authId),
+        where('studyId', '==', studyId),
+      ),
       (snapshot) => {
         if (firstSnapshot) {
           firstSnapshot = false
