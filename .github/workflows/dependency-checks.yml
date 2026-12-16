@@ -118,7 +118,7 @@ jobs:
           npm ci
           npm run lint
           npm test -- --maxWorkers=2
-          npm run build
+          npm run build:prod
 
       # 5. License Compliance (only when deps change)
       - name: License Compliance Check
