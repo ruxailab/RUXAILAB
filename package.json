@@ -41,7 +41,7 @@
     "@vueup/vue-quill": "^1.5.3",
     "axios": "^1.21.0",
     "buffer": "^6.0.3",
-    "chart.js": "^4.6.2",
+    "chart.js": "^4.6.3",
     "chartjs-adapter-date-fns": "^3.0.0",
     "crypto-browserify": "^3.12.1",
     "date-fns": "^4.3.0",
