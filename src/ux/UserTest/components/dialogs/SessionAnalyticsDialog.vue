@@ -473,6 +473,9 @@
             <v-tab v-if="hasSentimentData" value="sentimental">
               {{ $t('analytics.sentimentAnalytics') }}
             </v-tab>
+            <v-tab v-if="hasMultimodalSentimentData" value="multimodal">
+              {{ $t('analytics.multimodalAnalytics') }}
+            </v-tab>
             <v-tab v-if="hasTranscriptionData" value="transcript">
               {{ $t('analytics.testDetails.transcriptions') }}
             </v-tab>
@@ -550,6 +553,20 @@
                   :study-id="testAnswer?.studyId || null"
                 />
               </div>
+            </v-window-item>
+
+            <v-window-item v-if="hasMultimodalSentimentData" value="multimodal">
+              <MultimodalSentimentPanel
+                :key="`multimodal-${resolvedTaskId}-${taskAnswer?.multimodalSentimentDocId || 'new'}`"
+                :multimodal-sentiment-doc-id="taskAnswer?.multimodalSentimentDocId"
+                :test-answer="testAnswer"
+                :selected-task="selectedTask"
+                :answers-doc-id="answersDocId"
+                :user-doc-id="userId"
+                :task-id="resolvedTaskId"
+                :study-id="testAnswer?.studyId || null"
+                :can-analyze="hasMultimodalMedia"
+              />
             </v-window-item>
 
             <v-window-item v-if="hasTranscriptionData" value="transcript">
@@ -690,6 +707,7 @@ import SessionAnnotationsList from '../sessions/SessionAnnotationsList.vue'
 import EyeTrackingStats from '../sessions/EyeTrackingStats.vue'
 import FacialSentimentPanel from '../sentimentAnalysis/FacialSentimentPanel.vue'
 import TextSentimentPanel from '../sentimentAnalysis/TextSentimentPanel.vue'
+import MultimodalSentimentPanel from '../multimodalSentiment/MultimodalSentimentPanel.vue'
 import EyeTrackingOverlay from '../answers/EyeTrackingOverlay.vue'
 import SessionTranscriptionPanel from '@/ux/UserTest/components/transcription/SessionTranscriptionPanel.vue'
 import BrowserTrackingStats from '@/ux/UserTest/components/UnmoderatedTestAnalytics/BrowserTrackingStats.vue'
@@ -979,6 +997,21 @@ const hasSentimentData = computed(
   () => Boolean(props.taskAnswer?.webcamRecordURL) || hasTaskAudio.value,
 )
 
+const hasMultimodalMedia = computed(
+  () =>
+    Boolean(props.taskAnswer?.webcamRecordURL) ||
+    Boolean(props.taskAnswer?.videoRecordURL) ||
+    Boolean(props.taskAnswer?.audioRecordURL) ||
+    Boolean(props.taskAnswer?.screenRecordURL) ||
+    Boolean(props.taskAnswer?.browserTrackingURL),
+)
+
+const hasMultimodalSentimentData = computed(
+  () =>
+    hasMultimodalMedia.value ||
+    Boolean(props.taskAnswer?.multimodalSentimentDocId),
+)
+
 const hasAudioFiles = computed(
   () =>
     Boolean(props.taskAnswer?.audioRecordURL) ||
@@ -1041,6 +1074,7 @@ const preferredTab = computed(() => {
   if (hasEyeTrackingData.value) return 'eye'
   if (hasBrowserTrackingData.value) return 'browser'
   if (hasSentimentData.value) return 'sentimental'
+  if (hasMultimodalSentimentData.value) return 'multimodal'
   if (hasTranscriptionData.value) return 'transcript'
   return 'notes'
 })
@@ -1050,6 +1084,7 @@ const availableTabs = computed(() =>
     hasEyeTrackingData.value && 'eye',
     hasBrowserTrackingData.value && 'browser',
     hasSentimentData.value && 'sentimental',
+    hasMultimodalSentimentData.value && 'multimodal',
     hasTranscriptionData.value && 'transcript',
     'notes',
   ].filter(Boolean),

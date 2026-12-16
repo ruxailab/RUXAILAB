@@ -341,6 +341,7 @@ const typeIcon = (type) => {
   const icons = {
     transcription: 'mdi-text-recognition',
     facialSentiment: 'mdi-emoticon-outline',
+    multimodalSentiment: 'mdi-chart-timeline-variant',
     textSentiment: 'mdi-message-text-outline',
   }
   return icons[type] || 'mdi-progress-clock'
@@ -350,6 +351,7 @@ const typeColor = (type) => {
   const colors = {
     transcription: 'primary',
     facialSentiment: 'deep-purple',
+    multimodalSentiment: 'indigo',
     textSentiment: 'teal',
   }
   return colors[type] || 'primary'

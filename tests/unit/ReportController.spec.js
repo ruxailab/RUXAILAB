@@ -2,6 +2,7 @@ import ReportController from '@/shared/controllers/ReportController'
 import { FirebaseFunctionsController } from '@/app/plugins/firebase/FirebaseFunctionsService'
 import { deleteTranscriptionsByUser } from '@/app/services/transcription/TranscriptionService'
 import { deleteSentimentsByUser } from '@/app/services/facialSentiment/FacialSentimentService'
+import { deleteMultimodalSentimentsByUser } from '@/app/services/multimodalSentiment/MultimodalSentimentService'
 import { deleteBrowserSignalsByUser } from '@/ux/UserTest/services/browserSignalCaptureClient'
 
 jest.mock('@/app/plugins/firebase/FirebaseFunctionsService', () => ({
@@ -28,6 +29,10 @@ jest.mock('@/app/services/transcription/TranscriptionService', () => ({
 
 jest.mock('@/app/services/facialSentiment/FacialSentimentService', () => ({
   deleteSentimentsByUser: jest.fn(),
+}))
+
+jest.mock('@/app/services/multimodalSentiment/MultimodalSentimentService', () => ({
+  deleteMultimodalSentimentsByUser: jest.fn(),
 }))
 
 jest.mock('@/ux/UserTest/services/browserSignalCaptureClient', () => ({
@@ -63,6 +68,11 @@ describe('ReportController', () => {
       userDocId: 'user-123',
     })
     deleteSentimentsByUser.mockResolvedValue({
+      deletedCount: 0,
+      answersDocId: 'answer-789',
+      userDocId: 'user-123',
+    })
+    deleteMultimodalSentimentsByUser.mockResolvedValue({
       deletedCount: 0,
       answersDocId: 'answer-789',
       userDocId: 'user-123',
@@ -131,6 +141,7 @@ describe('ReportController', () => {
       })
       expect(deleteTranscriptionsByUser).not.toHaveBeenCalled()
       expect(deleteSentimentsByUser).not.toHaveBeenCalled()
+      expect(deleteMultimodalSentimentsByUser).not.toHaveBeenCalled()
       expect(deleteBrowserSignalsByUser).not.toHaveBeenCalled()
       expect(result).toEqual({ success: true })
     })
@@ -144,6 +155,7 @@ describe('ReportController', () => {
 
       expect(deleteTranscriptionsByUser).toHaveBeenCalled()
       expect(deleteSentimentsByUser).toHaveBeenCalled()
+      expect(deleteMultimodalSentimentsByUser).toHaveBeenCalled()
       expect(deleteBrowserSignalsByUser).toHaveBeenCalled()
     })
 
@@ -166,6 +178,9 @@ describe('ReportController', () => {
       })
       expect(deleteTranscriptionsByUser).toHaveBeenCalledWith(cascadePayload)
       expect(deleteSentimentsByUser).toHaveBeenCalledWith(cascadePayload)
+      expect(deleteMultimodalSentimentsByUser).toHaveBeenCalledWith(
+        cascadePayload,
+      )
       expect(deleteBrowserSignalsByUser).toHaveBeenCalledWith(cascadePayload)
       expect(result).toEqual({ success: true })
     })
@@ -184,6 +199,7 @@ describe('ReportController', () => {
       expect(result).toEqual({ success: false, error: mockError })
       expect(deleteTranscriptionsByUser).not.toHaveBeenCalled()
       expect(deleteSentimentsByUser).not.toHaveBeenCalled()
+      expect(deleteMultimodalSentimentsByUser).not.toHaveBeenCalled()
       expect(deleteBrowserSignalsByUser).not.toHaveBeenCalled()
     })
 

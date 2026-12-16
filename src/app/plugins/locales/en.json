@@ -3422,6 +3422,7 @@
     },
     "nasaTlxAnalytics": "NASA-TLX Analytics",
     "sentimentAnalytics": "Sentiment Analysis",
+    "multimodalAnalytics": "Multimodal Analysis",
     "eyeTrackingAnalytics": "Eye Tracking Analytics",
     "transcriptions": "Transcriptions",
     "browserTrackingAnalytics": "Browser Tracking Analytics",
@@ -4291,7 +4292,7 @@
     },
     "queueJobs": {
       "title": "Analysis queue",
-      "subtitle": "Transcription, facial sentiment, and text sentiment jobs",
+      "subtitle": "Transcription, facial sentiment, text sentiment, and multimodal analysis jobs",
       "live": "Live",
       "loadError": "Could not load the analysis queue for this study.",
       "empty": "No analysis jobs for this study yet.",
@@ -4316,7 +4317,8 @@
       "types": {
         "transcription": "Transcription",
         "facialSentiment": "Facial sentiment",
-        "textSentiment": "Text sentiment"
+        "textSentiment": "Text sentiment",
+        "multimodalSentiment": "Multimodal analysis"
       },
       "status": {
         "queued": "Queued",

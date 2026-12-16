@@ -3346,6 +3346,7 @@
     },
     "nasaTlxAnalytics": "Analíticas NASA-TLX",
     "sentimentAnalytics": "Análisis de sentimiento",
+    "multimodalAnalytics": "Análisis multimodal",
     "eyeTrackingAnalytics": "Analíticas de Rastreo Ocular",
     "transcriptions": "Transcripciones",
     "browserTrackingAnalytics": "Analíticas de Browser Tracking",
@@ -4212,7 +4213,7 @@
     },
     "queueJobs": {
       "title": "Cola de análisis",
-      "subtitle": "Trabajos de transcripción, sentimiento facial y sentimiento de texto",
+      "subtitle": "Trabajos de transcripción, sentimiento facial, sentimiento de texto y análisis multimodal",
       "live": "En vivo",
       "loadError": "No se pudo cargar la cola de análisis de este estudio.",
       "empty": "Todavía no hay trabajos de análisis en este estudio.",
@@ -4237,7 +4238,8 @@
       "types": {
         "transcription": "Transcripción",
         "facialSentiment": "Sentimiento facial",
-        "textSentiment": "Sentimiento de texto"
+        "textSentiment": "Sentimiento de texto",
+        "multimodalSentiment": "Análisis multimodal"
       },
       "status": {
         "queued": "En cola",

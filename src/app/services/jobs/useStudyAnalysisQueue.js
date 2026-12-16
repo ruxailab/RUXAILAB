@@ -67,6 +67,9 @@ export function useStudyAnalysisQueue(studyIdSource) {
     transcription: jobs.value.some(
       (job) => job.type === 'transcription' && isPendingJob(job),
     ),
+    multimodal: jobs.value.some(
+      (job) => job.type === 'multimodal' && isPendingJob(job),
+    ),
   }))
 
   return { jobs, ready, pending }

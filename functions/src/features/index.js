@@ -15,6 +15,12 @@ export {
   textSentimentTaskWorker,
   textSentimentDelete,
 } from '../features/textSentiment/index.js'
+export {
+  multimodalSentimentTask,
+  multimodalSentimentTaskWorker,
+  multimodalSentimentDelete,
+  multimodalSentimentDeleteByUser,
+} from '../features/multimodalSentiment/index.js'
 export { cancelQueuedJob } from '../features/jobs/index.js'
 export { exportStudyLogs } from '../features/logExport/index.js'
 export {

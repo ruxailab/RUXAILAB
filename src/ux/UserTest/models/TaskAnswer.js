@@ -23,6 +23,7 @@ export default class TaskAnswer {
     tamAnswers,
     sartAnswers,
     sentimentDocId,
+    multimodalSentimentDocId,
     screenSize,
     audioSize,
     webcamSize,
@@ -62,6 +63,7 @@ export default class TaskAnswer {
       this.sartAnswers = new SartAnswer()
     }
     this.sentimentDocId = sentimentDocId ?? null
+    this.multimodalSentimentDocId = multimodalSentimentDocId ?? null
     this.screenSize = screenSize ?? null
     this.audioSize = audioSize ?? null
     this.webcamSize = webcamSize ?? null
@@ -145,6 +147,7 @@ export default class TaskAnswer {
           ? this.sartAnswers.toFirestore()
           : this.sartAnswers,
       sentimentDocId: this.sentimentDocId,
+      multimodalSentimentDocId: this.multimodalSentimentDocId,
       screenSize: this.screenSize,
       audioSize: this.audioSize,
       webcamSize: this.webcamSize,

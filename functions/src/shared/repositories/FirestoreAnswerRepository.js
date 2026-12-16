@@ -45,4 +45,25 @@ export class FirestoreAnswerRepository extends FirestoreCollectionRepository {
         sentimentDocId,
     })
   }
+
+  /**
+   * Pointer to the Architecture B / multimodal sentiment document.
+   *
+   * @param {string} answersDocId
+   * @param {string} userDocId
+   * @param {string} taskId
+   * @param {string|null} multimodalSentimentDocId
+   * @returns {Promise<void>}
+   */
+  async setMultimodalSentimentDocId(
+    answersDocId,
+    userDocId,
+    taskId,
+    multimodalSentimentDocId,
+  ) {
+    await this.update(answersDocId, {
+      [`taskAnswers.${userDocId}.tasks.${taskId}.multimodalSentimentDocId`]:
+        multimodalSentimentDocId,
+    })
+  }
 }
