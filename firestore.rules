@@ -304,7 +304,18 @@ service cloud.firestore {
         request.resource.data.get('source', null) == 'standalone' &&
         request.resource.data.get('userId', null) == request.auth.uid &&
         request.resource.data.get('studyId', null) == null;
-      allow update: if false;
+      allow update: if signedIn() &&
+        resource.data.get('source', null) == 'standalone' &&
+        resource.data.get('studyId', null) == null &&
+        resource.data.get('userId', null) == request.auth.uid &&
+        request.resource.data.get('updatedAt', null) == request.time &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'calibName', 'pointNumber', 'samplePerPoint', 'radius', 'offset',
+          'backgroundColor', 'pointColor', 'customColors', 'models', 'blinkFilter',
+          'leftEyeTreshold', 'rightEyeTreshold', 'index', 'msPerCapture',
+          'pattern', 'mockPattern', 'threshold', 'fromDashboard', 'runtime',
+          'modelComparison', 'updatedAt'
+        ]);
       allow delete: if signedIn() &&
         resource.data.get('source', null) == 'standalone' &&
         resource.data.get('userId', null) == request.auth.uid;

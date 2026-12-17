@@ -12,6 +12,7 @@ import {
   getDoc,
   getDocs,
   query,
+  serverTimestamp,
   setDoc,
   updateDoc,
   where,
@@ -106,13 +107,48 @@ describe('anonymous participants', () => {
         const db = adminContext.firestore()
         await Promise.all([
           setDoc(doc(db, 'calibrations/standalone'), {
-            userId: 'owner', studyId: null, source: 'standalone',
+            userId: 'owner', studyId: null, source: 'standalone', createdAt: 123,
           }),
           setDoc(doc(db, 'calibrations/study'), {
             userId: 'anon-joined', studyId: 'study-1',
           }),
         ])
       })
+    })
+
+    it('allows only the owner to update standalone results without changing identity', async () => {
+      const ownerDoc = doc(account('owner'), 'calibrations/standalone')
+      await assertSucceeds(updateDoc(ownerDoc, {
+        calibName: 'example', pointNumber: 5, samplePerPoint: 90, radius: 20,
+        offset: 100, backgroundColor: '#FFFFFFFF', pointColor: '#000000FF',
+        customColors: false, models: 'Linear Regression', blinkFilter: true,
+        leftEyeTreshold: 5, rightEyeTreshold: 5, index: 0, msPerCapture: 100,
+        pattern: [{ x: 10, y: 20 }], mockPattern: [], threshold: 200,
+        fromDashboard: false, runtime: { finished: true },
+        modelComparison: null, updatedAt: serverTimestamp(),
+      }))
+      const saved = (await getDoc(ownerDoc)).data()
+      expect(saved.createdAt).toBe(123)
+      expect(saved.pattern).toEqual([{ x: 10, y: 20 }])
+      for (const changed of [
+        { userId: 'someone' }, { studyId: 'study-1' }, { source: 'study' },
+        { createdAt: 456 }, { unexpected: true },
+      ]) {
+        await assertFails(updateDoc(ownerDoc, { ...changed, updatedAt: serverTimestamp() }))
+      }
+      await assertFails(updateDoc(ownerDoc, { pattern: [] }))
+      await assertFails(updateDoc(doc(account('someone'), 'calibrations/standalone'), {
+        pattern: [], updatedAt: serverTimestamp(),
+      }))
+      await assertFails(updateDoc(doc(anonymous('owner'), 'calibrations/standalone'), {
+        pattern: [], updatedAt: serverTimestamp(),
+      }))
+      await assertFails(updateDoc(doc(account('anon-joined'), 'calibrations/study'), {
+        pattern: [], updatedAt: serverTimestamp(),
+      }))
+      await assertFails(updateDoc(doc(account('owner'), 'calibrations/missing'), {
+        pattern: [], updatedAt: serverTimestamp(),
+      }))
     })
 
     it('limits standalone writes and queries to their owner', async () => {
