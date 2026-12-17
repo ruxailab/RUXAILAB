@@ -108,6 +108,7 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
+import { getStudyRouteBase } from '@/shared/utils/studyNavigation'
 
 const props = defineProps({
   test: {
@@ -184,9 +185,8 @@ const progressColorClass = computed(() => {
 
 const viewParticipants = () => {
   // Navigate to participants/answers view
-  const testType =
-    props.test?.testType === 'USER_MODERATED' ? 'moderated' : 'unmoderated'
-  router.push(`/userTest/${testType}/cooperators/${props.test.id}`)
+  const routeBase = getStudyRouteBase(props.test) || 'userTest/unmoderated'
+  router.push(`/${routeBase}/cooperators/${props.test.id}`)
 }
 </script>
 
