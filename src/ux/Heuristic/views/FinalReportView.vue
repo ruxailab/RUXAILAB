@@ -40,10 +40,10 @@
 
           <v-stepper-window style="background-color: #f5f7ff" class="mt-0">
             <v-stepper-window-item :value="1" class="align-mid pt-5 min-h-500">
-              <div v-if="loading">
+              <div v-show="loading">
                 {{ $t('pages.finalReport.savingConclusion') }}
               </div>
-              <div v-else class="container">
+              <div v-show="!loading" class="container">
                 <div class="row">
                   <TextControls />
                 </div>
@@ -126,6 +126,7 @@ import { instantiateStudyByType } from '@/shared/constants/methodDefinitions'
 import PageWrapper from '@/shared/views/template/PageWrapper.vue'
 import IntroFinalReport from '@/ux/Heuristic/components/IntroFinalReport.vue'
 import TextareaForm from '@/shared/components/TextareaForm.vue'
+import { showError } from '@/shared/utils/toast'
 
 const store = useStore()
 const router = useRouter()
@@ -191,30 +192,50 @@ const update = async () => {
   object.value.studyConclusion = text
   const rawData = { ...test.value, ...object.value }
   const updatedTest = instantiateStudyByType(rawData.testType, rawData)
-  await store.dispatch('updateStudy', updatedTest)
+  const result = await store.dispatch('updateStudy', updatedTest)
+  if (!result) {
+    showError('pages.finalReport.saveFailed')
+    return false
+  }
   await store.dispatch('getStudy', { id: test.value.id })
+  return true
 }
 
 const handleNext = async () => {
   loading.value = true
-  await update()
-  loading.value = false
-  step.value++
+  try {
+    const saved = await update()
+    if (saved) {
+      step.value++
+    }
+  } finally {
+    loading.value = false
+  }
 }
 
 const saveHeuristicComments = async () => {
   loading.value = true
-  object.value.heuristicComments = { ...heuristicComments }
-  const rawData = { ...test.value, ...object.value }
-  const updatedTest = instantiateStudyByType(rawData.testType, rawData)
-  await store.dispatch('updateStudy', updatedTest)
-  await store.dispatch('getStudy', { id: test.value.id })
-  loading.value = false
+  try {
+    object.value.heuristicComments = { ...heuristicComments }
+    const rawData = { ...test.value, ...object.value }
+    const updatedTest = instantiateStudyByType(rawData.testType, rawData)
+    const result = await store.dispatch('updateStudy', updatedTest)
+    if (!result) {
+      showError('pages.finalReport.saveFailed')
+      return false
+    }
+    await store.dispatch('getStudy', { id: test.value.id })
+    return true
+  } finally {
+    loading.value = false
+  }
 }
 
 const handleNextFromComments = async () => {
-  await saveHeuristicComments()
-  step.value++
+  const saved = await saveHeuristicComments()
+  if (saved) {
+    step.value++
+  }
 }
 
 const goToCoops = () => {
