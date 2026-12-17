@@ -19,12 +19,7 @@
               class="text-capitalize w-100 w-md-auto"
               rounded="lg"
               :disabled="isTemplate"
-              @click="
-                () => {
-                  dialog = true
-                  task = new Task()
-                }
-              "
+              @click="openCreateDialog"
             >
               <v-icon start> mdi-plus-circle </v-icon>
               {{ $t('buttons.addNewTask') }}
@@ -226,12 +221,13 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, watch } from 'vue'
 import { useStore } from 'vuex'
 import { useI18n } from 'vue-i18n'
 import Draggable from 'vuedraggable'
 import FormDialog from './FormDialog.vue'
 import Task from '../models/Task'
+import { showError } from '@/shared/utils/toast'
 
 const emit = defineEmits(['change'])
 const store = useStore()
@@ -336,10 +332,17 @@ const hasAnswers = computed(() => {
 
 const canReorder = computed(() => !props.isTemplate && !hasAnswers.value)
 
+const openCreateDialog = () => {
+  if (props.isTemplate) return
+  editedIndex.value = -1
+  task.value = new Task()
+  dialog.value = true
+}
+
 const editItem = (item) => {
   if (props.isTemplate) return
   editedIndex.value = allTasks.value.indexOf(item)
-  task.value = item
+  task.value = Task.fromJson({ ...item })
   dialog.value = true
 }
 
@@ -387,18 +390,32 @@ const onDragChange = ({ moved }, page, itemsPerPage) => {
 const addTask = async (newTask) => {
   if (props.isTemplate) return
   try {
+    const taskData =
+      typeof newTask?.toFirestore === 'function'
+        ? newTask.toFirestore()
+        : Task.fromJson({ ...newTask }).toFirestore()
+
     if (editedIndex.value > -1) {
-      Object.assign(allTasks.value[editedIndex.value], newTask.toFirestore())
+      allTasks.value[editedIndex.value] = taskData
       editedIndex.value = -1
     } else {
-      allTasks.value.push(newTask.toFirestore())
+      allTasks.value.push(taskData)
     }
     await store.dispatch('UserStudy/setTasks', allTasks.value)
     emit('change')
     task.value = new Task()
     dialog.value = false
-  } catch {}
+  } catch {
+    showError('errors.globalError')
+  }
 }
+
+watch(dialog, (isOpen) => {
+  if (!isOpen) {
+    editedIndex.value = -1
+    task.value = new Task()
+  }
+})
 
 const setAllTasks = () => {
   allTasks.value = Object.assign(
