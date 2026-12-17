@@ -21,7 +21,10 @@ jest.mock('vue-chartjs', () => ({
 
 const TamAnalytics =
   require('@/ux/UserTest/components/UnmoderatedTestAnalytics/TamAnalytics.vue').default
-const { calculateTAMScore } = require('@/ux/UserTest/utils/tamCalculator')
+const {
+  calculateTAMScore,
+  getTAMAcceptanceLevel,
+} = require('@/ux/UserTest/utils/tamCalculator')
 
 describe('TamAnalytics', () => {
   beforeEach(() => {
@@ -87,4 +90,62 @@ describe('TamAnalytics', () => {
     )
   })
 
+  it('detects configured TAM versions from userTasks even with no answers and scales TAM-3 to 5.0', () => {
+    mockStore.getters.test = {
+      testStructure: {
+        userTasks: [{ taskType: 'tam-3' }],
+      },
+    }
+    mockStore.getters.visibleUserAnswers = {}
+
+    const wrapper = shallowMount(TamAnalytics)
+    expect(wrapper.vm.availableVersions).toEqual(['tam3'])
+    expect(wrapper.vm.selectedVersion).toBe('tam3')
+    expect(wrapper.vm.maxScale).toBe(5)
+    expect(wrapper.text()).toContain('out of 5.0')
+    wrapper.unmount()
+  })
+
+  it('switches selectedVersion and updates filteredResponses when filterVersion changes', async () => {
+    mockStore.getters.test = {
+      testStructure: {
+        userTasks: [{ taskType: 'tam-1' }, { taskType: 'tam-3' }],
+      },
+    }
+    mockStore.getters.visibleUserAnswers = {
+      participant1: {
+        fullName: 'Alice',
+        tasks: [
+          { tamAnswers: { perceivedUsefulness: [7, 7] } },
+          { tamAnswers: { perceivedUsefulness: [5, 5] } },
+        ],
+      },
+    }
+
+    const wrapper = shallowMount(TamAnalytics)
+    expect(wrapper.vm.availableVersions).toEqual(['tam1', 'tam3'])
+
+    wrapper.vm.filterVersion = 'tam1'
+    await nextTick()
+    expect(wrapper.vm.selectedVersion).toBe('tam1')
+    expect(wrapper.vm.maxScale).toBe(7)
+    expect(wrapper.vm.filteredResponses).toHaveLength(1)
+    expect(wrapper.vm.filteredResponses[0].taskType).toBe('tam-1')
+
+    wrapper.vm.filterVersion = 'tam3'
+    await nextTick()
+    expect(wrapper.vm.selectedVersion).toBe('tam3')
+    expect(wrapper.vm.maxScale).toBe(5)
+    expect(wrapper.vm.filteredResponses).toHaveLength(1)
+    expect(wrapper.vm.filteredResponses[0].taskType).toBe('tam-3')
+    wrapper.unmount()
+  })
+
+  it('exports getTAMAcceptanceLevel and returns expected acceptance labels', () => {
+    expect(getTAMAcceptanceLevel(85)).toBe('Very High')
+    expect(getTAMAcceptanceLevel(65)).toBe('High')
+    expect(getTAMAcceptanceLevel(45)).toBe('Moderate')
+    expect(getTAMAcceptanceLevel(25)).toBe('Low')
+    expect(getTAMAcceptanceLevel(10)).toBe('Very Low')
+  })
 })
