@@ -308,7 +308,7 @@ const handleChangeSection = (event) => {
 watch(
   () => route.query.section,
   (newSection) => {
-    if (newSection) activeSection.value = newSection
+    activeSection.value = newSection || 'dashboard'
   },
   { immediate: true },
 )
@@ -316,7 +316,7 @@ watch(
 watch(
   () => route.query.subsection,
   (newSubSection) => {
-    if (newSubSection) activeSubSection.value = newSubSection
+    activeSubSection.value = newSubSection || null
   },
   { immediate: true },
 )

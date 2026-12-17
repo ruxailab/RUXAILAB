@@ -61,7 +61,11 @@ describe('AdminView window listeners', () => {
       })),
     )
     jest.doMock('@/features/navigation/utils', () => ({
-      DashboardSidebar: { name: 'DashboardSidebar', template: '<div />' },
+      DashboardSidebar: {
+        name: 'DashboardSidebar',
+        props: ['activeSection', 'activeSubSection'],
+        template: '<div />',
+      },
     }))
 
     AdminView = (await import('@/features/navigation/views/AdminView.vue'))
@@ -149,6 +153,29 @@ describe('AdminView window listeners', () => {
     await flushPromises()
     expect(route.query.section).toBe('dashboard')
     expect(wrapper.vm.activeSection).toBe('dashboard')
+
+    wrapper.unmount()
+  })
+
+  it.each([
+    { section: 'studies' },
+    { section: 'community', subsection: 'community-studies' },
+  ])('restores Dashboard when navigation removes query parameters: %j', async (query) => {
+    const wrapper = mountView()
+    await flushPromises()
+
+    route.query = query
+    await flushPromises()
+    const sidebar = wrapper.findComponent({ name: 'DashboardSidebar' })
+    expect(sidebar.props('activeSection')).toBe(query.section)
+
+    // The logo and browser Back both return to /admin without a query.
+    route.query = {}
+    await flushPromises()
+
+    expect(sidebar.props('activeSection')).toBe('dashboard')
+    expect(sidebar.props('activeSubSection')).toBeNull()
+    expect(wrapper.findComponent({ name: 'DashboardView' }).exists()).toBe(true)
 
     wrapper.unmount()
   })
