@@ -1810,6 +1810,9 @@
     },
     "messages": {
       "susVariable": "Los participantes responderán las 10 afirmaciones de la Escala de Usabilidad del Sistema.",
+      "nasaTlxVariable": "Los participantes valorarán su carga de trabajo en las 6 escalas de NASA-TLX.",
+      "tamVariable": "Los participantes responderán el cuestionario del Modelo de Aceptación Tecnológica (TAM).",
+      "postFormVariable": "Los participantes abrirán este formulario en una nueva pestaña y luego volverán para continuar.",
       "noTasks": "No tienes ninguna tarea, crea una para continuar.",
       "noVariables": "No se han añadido variables aún. Haz clic abajo para crear una nueva variable.",
       "noOptions": "No se han añadido opciones.",
@@ -2227,7 +2230,9 @@
       "answerPlaceholder": "Escribe tu respuesta aquí...",
       "previous": "Anterior",
       "next": "Siguiente",
-      "done": "Hecho"
+      "done": "Hecho",
+      "openForm": "Abrir formulario",
+      "formHint": "Abre el formulario, complétalo y luego vuelve aquí para continuar."
     },
     "buttons": {
       "done": "Hecho"
