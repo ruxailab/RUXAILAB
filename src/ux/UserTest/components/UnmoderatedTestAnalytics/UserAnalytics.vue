@@ -864,12 +864,13 @@ const getQuestionnairePreview = (taskAnswer, taskType) => {
 const getTaskAnswerPreview = (taskAnswer, taskDefinition) => {
   if (!taskAnswer) return '-'
 
-  if (taskDefinition?.postQuestion) {
-    return taskAnswer.postAnswer || '-'
-  }
-
+  // Paragraph answers are saved in taskAnswer even when the task has a question.
   if (taskDefinition?.taskType === 'text-area') {
     return taskAnswer.taskAnswer || '-'
+  }
+
+  if (taskDefinition?.postQuestion) {
+    return taskAnswer.postAnswer || '-'
   }
 
   if (
