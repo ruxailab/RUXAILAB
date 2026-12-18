@@ -100,42 +100,12 @@ beforeEach(async () => {
 })
 
 describe('users/{userId} profile ownership', () => {
-  it('allows signed-in users to read profiles and manage notifications', async () => {
+  it('allows signed-in users to read profiles', async () => {
     await assertSucceeds(getDoc(doc(context('owner').firestore(), 'users/owner')))
     await assertSucceeds(getDoc(doc(context('superadmin').firestore(), 'users/owner')))
     await assertSucceeds(getDoc(doc(context('stranger').firestore(), 'users/owner')))
     await assertSucceeds(getDoc(doc(context('staff').firestore(), 'users/collaborator')))
     await assertFails(getDoc(doc(testEnv.unauthenticatedContext().firestore(), 'users/owner')))
-
-    const notifications = (db) => getDocs(collection(db, 'users/owner/notifications'))
-    await assertSucceeds(notifications(context('owner').firestore()))
-    await assertSucceeds(notifications(context('superadmin').firestore()))
-    await assertSucceeds(notifications(context('stranger').firestore()))
-    await assertFails(notifications(testEnv.unauthenticatedContext().firestore()))
-
-    await assertSucceeds(setDoc(
-      doc(context('owner').firestore(), 'users/owner/notifications/notification-2'),
-      { title: 'Updated by owner' },
-    ))
-    await assertSucceeds(setDoc(
-      doc(context('superadmin').firestore(), 'users/owner/notifications/notification-3'),
-      { title: 'Updated by superadmin' },
-    ))
-    await assertSucceeds(setDoc(
-      doc(context('stranger').firestore(), 'users/owner/notifications/notification-4'),
-      { title: 'Updated by stranger' },
-    ))
-    await assertFails(setDoc(
-      doc(testEnv.unauthenticatedContext().firestore(), 'users/owner/notifications/notification-5'),
-      { title: 'Unauthorized' },
-    ))
-    const savedNotifications = await notifications(context('superadmin').firestore())
-    expect(savedNotifications.docs.map((snapshot) => snapshot.id).sort()).toEqual([
-      'notification-1',
-      'notification-2',
-      'notification-3',
-      'notification-4',
-    ])
   })
 
   it('lets only superadmins query participant associations across studies', async () => {
@@ -328,5 +298,131 @@ describe('users/{userId} profile ownership', () => {
         username: 'promoted',
       }),
     )
+  })
+})
+
+describe('users/{userId}/notifications', () => {
+  const notifications = (db) => getDocs(collection(db, 'users/owner/notifications'))
+  const notification = (db, id = 'notification-1') =>
+    doc(db, `users/owner/notifications/${id}`)
+
+  it('lets only the recipient and superadmins read notifications', async () => {
+    await assertSucceeds(notifications(context('owner').firestore()))
+    await assertSucceeds(notifications(context('superadmin').firestore()))
+    await assertSucceeds(getDoc(notification(context('owner').firestore())))
+    await assertSucceeds(getDoc(notification(context('superadmin').firestore())))
+
+    for (const uid of ['stranger', 'staff']) {
+      await assertFails(notifications(context(uid).firestore()))
+      await assertFails(getDoc(notification(context(uid).firestore())))
+    }
+    await assertFails(notifications(testEnv.unauthenticatedContext().firestore()))
+  })
+
+  it('lets any signed-in account deliver a notification to another user', async () => {
+    await assertSucceeds(setDoc(
+      notification(context('owner').firestore(), 'notification-2'),
+      { title: 'Created by owner', read: false },
+    ))
+    await assertSucceeds(setDoc(
+      notification(context('superadmin').firestore(), 'notification-3'),
+      { title: 'Created by superadmin', read: false },
+    ))
+    await assertSucceeds(setDoc(
+      notification(context('staff').firestore(), 'notification-4'),
+      { title: 'Study invitation', read: false, inviteToken: 'token-1' },
+    ))
+    await assertFails(setDoc(
+      notification(testEnv.unauthenticatedContext().firestore(), 'notification-5'),
+      { title: 'Unauthorized' },
+    ))
+    await assertFails(setDoc(
+      notification(testEnv.authenticatedContext('anon', {
+        firebase: { sign_in_provider: 'anonymous' },
+      }).firestore(), 'notification-6'),
+      { title: 'Anonymous' },
+    ))
+
+    const saved = await notifications(context('owner').firestore())
+    expect(saved.docs.map((snapshot) => snapshot.id).sort()).toEqual([
+      'notification-1',
+      'notification-2',
+      'notification-3',
+      'notification-4',
+    ])
+  })
+
+  it('only accepts in-app links on a delivered notification', async () => {
+    const staffDb = context('staff').firestore()
+    const deliver = (id, redirectsTo) =>
+      setDoc(notification(staffDb, id), {
+        title: 'Study invitation',
+        read: false,
+        redirectsTo,
+      })
+
+    await assertSucceeds(deliver('link-1', '/userTest/manager/study-1'))
+    await assertSucceeds(deliver('link-2', '/testview/study-1/session-1'))
+    await assertSucceeds(
+      deliver('link-3', '/focusGroup/session/study-1?session=session-1'),
+    )
+    await assertSucceeds(deliver('link-4', null))
+
+    await assertFails(deliver('link-5', 'https://attacker.example/login'))
+    await assertFails(deliver('link-6', '//attacker.example/login'))
+    await assertFails(deliver('link-7', '/\\attacker.example/login'))
+    await assertFails(deliver('link-8', 'javascript:alert(1)'))
+    await assertFails(deliver('link-9', '/admin\n//attacker.example'))
+    await assertFails(deliver('link-10', 42))
+  })
+
+  it('lets only the recipient mark a notification read or unread', async () => {
+    await assertSucceeds(updateDoc(notification(context('owner').firestore()), {
+      read: true,
+      readAt: 123,
+    }))
+    await assertSucceeds(updateDoc(notification(context('owner').firestore()), {
+      read: false,
+      readAt: 456,
+    }))
+
+    for (const uid of ['stranger', 'staff', 'superadmin']) {
+      await assertFails(updateDoc(notification(context(uid).firestore()), {
+        read: true,
+        readAt: 789,
+      }))
+    }
+  })
+
+  it('stops anyone rewriting a delivered notification', async () => {
+    for (const uid of ['owner', 'stranger']) {
+      await assertFails(updateDoc(notification(context(uid).firestore()), {
+        title: 'Rewritten',
+      }))
+      await assertFails(updateDoc(notification(context(uid).firestore()), {
+        read: true,
+        redirectsTo: 'https://attacker.example.com',
+      }))
+    }
+    await assertFails(setDoc(notification(context('stranger').firestore()), {
+      title: 'Overwritten by stranger',
+    }))
+  })
+
+  it('lets only the recipient and superadmins delete notifications', async () => {
+    for (const uid of ['stranger', 'staff']) {
+      await assertFails(deleteDoc(notification(context(uid).firestore())))
+    }
+    await assertSucceeds(deleteDoc(notification(context('owner').firestore())))
+
+    await assertSucceeds(setDoc(
+      notification(context('staff').firestore(), 'notification-2'),
+      { title: 'Study invitation', read: false },
+    ))
+    await assertSucceeds(deleteDoc(
+      notification(context('superadmin').firestore(), 'notification-2'),
+    ))
+    const remaining = await notifications(context('owner').firestore())
+    expect(remaining.empty).toBe(true)
   })
 })
