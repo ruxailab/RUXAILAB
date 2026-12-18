@@ -1082,7 +1082,6 @@
     "subtitle": "Esto es lo que está sucediendo con tus proyectos de investigación hoy",
     "createNewTest": "Crear nuevo estudio",
     "tour": {
-      "takeTour": "Iniciar recorrido",
       "back": "Atrás",
       "next": "Siguiente",
       "skip": "Omitir recorrido",
@@ -1092,7 +1091,7 @@
       "steps": {
         "overview": {
           "title": "Te damos la bienvenida a tu panel",
-          "description": "Consulta aquí tus estudios, la actividad reciente y las próximas sesiones. Descubre las funciones principales con este breve recorrido, u omítelo y vuelve cuando quieras con Iniciar recorrido."
+          "description": "Consulta aquí tus estudios, la actividad reciente y las próximas sesiones. Descubre las funciones principales con este breve recorrido, u omítelo para explorar por tu cuenta."
         },
         "create": {
           "title": "Crea tu primer estudio",
@@ -1112,7 +1111,7 @@
         },
         "help": {
           "title": "Encuentra ayuda cuando la necesites",
-          "description": "Abre Ayuda para consultar guías y vídeos sobre RUXAILAB. Ya puedes crear tu primer estudio y reiniciar este recorrido cuando quieras."
+          "description": "Abre Ayuda para consultar guías y vídeos sobre RUXAILAB. Ya puedes crear tu primer estudio."
         }
       }
     },

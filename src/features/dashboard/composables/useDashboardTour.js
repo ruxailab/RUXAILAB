@@ -1,4 +1,5 @@
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { claimDashboardTour } from '../services/dashboardTour'
 
 // Keep the choice for this session even when browser storage is unavailable.
 const rememberedUsers = new Set()
@@ -8,7 +9,7 @@ function hasSeenTour(userId) {
   if (rememberedUsers.has(userId)) return true
   try {
     const status = window.localStorage.getItem(storageKey(userId))
-    return status === 'completed' || status === 'dismissed'
+    return ['started', 'completed', 'dismissed'].includes(status)
   } catch {
     return false
   }
@@ -36,11 +37,40 @@ export function useDashboardTour({
   let previousDrawerState = false
   let currentStep = null
 
-  function start() {
-    if (active.value || !enabled.value || loading.value || !userId.value) return
-    tourUserId = userId.value
-    previousDrawerState = drawerOpen.value
-    active.value = true
+  const checkedUsers = new Set()
+  let pendingUserId = null
+  let disposed = false
+
+  async function start() {
+    const id = userId.value
+    const isEligible = () =>
+      !disposed &&
+      mounted.value &&
+      !active.value &&
+      enabled.value &&
+      !loading.value &&
+      userId.value === id
+    if (!id || !isEligible() || pendingUserId === id || checkedUsers.has(id))
+      return
+    pendingUserId = id
+    try {
+      const shouldShow = await claimDashboardTour(
+        id,
+        hasSeenTour(id),
+        isEligible,
+      )
+      if (!isEligible()) return
+      checkedUsers.add(id)
+      if (!shouldShow) return
+      tourUserId = id
+      previousDrawerState = drawerOpen.value
+      rememberTour(id, 'started')
+      active.value = true
+    } catch {
+      // Wait for a later visit rather than risk replaying a tour while offline.
+    } finally {
+      if (pendingUserId === id) pendingUserId = null
+    }
   }
 
   function close(status = 'dismissed') {
@@ -71,13 +101,7 @@ export function useDashboardTour({
       if (active.value && (!enabled.value || tourUserId !== userId.value)) {
         close()
       }
-      if (
-        mounted.value &&
-        enabled.value &&
-        !loading.value &&
-        userId.value &&
-        !hasSeenTour(userId.value)
-      ) {
+      if (mounted.value && enabled.value && !loading.value && userId.value) {
         start()
       }
     },
@@ -87,7 +111,10 @@ export function useDashboardTour({
   onMounted(() => {
     mounted.value = true
   })
-  onBeforeUnmount(() => close())
+  onBeforeUnmount(() => {
+    disposed = true
+    close()
+  })
 
   return { active, start, close, prepareStep }
 }

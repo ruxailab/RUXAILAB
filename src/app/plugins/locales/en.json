@@ -1083,7 +1083,6 @@
     "subtitle": "Here's what's happening with your research projects today",
     "createNewTest": "Create new study",
     "tour": {
-      "takeTour": "Take a tour",
       "back": "Back",
       "next": "Next",
       "skip": "Skip tour",
@@ -1093,7 +1092,7 @@
       "steps": {
         "overview": {
           "title": "Welcome to your dashboard",
-          "description": "See your studies, recent activity, and upcoming sessions here. Take a short tour to get started, or skip it and return with Take a tour anytime."
+          "description": "See your studies, recent activity, and upcoming sessions here. Take a short tour to get started, or skip it to explore on your own."
         },
         "create": {
           "title": "Create your first study",
@@ -1113,7 +1112,7 @@
         },
         "help": {
           "title": "Find help when you need it",
-          "description": "Open Help for guides and videos about using RUXAILAB. You are ready to create your first study, and you can restart this tour anytime."
+          "description": "Open Help for guides and videos about using RUXAILAB. You are ready to create your first study."
         }
       }
     },

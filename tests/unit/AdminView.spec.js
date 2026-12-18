@@ -4,6 +4,11 @@ import { useRouter, useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 import { useI18n } from 'vue-i18n'
 import { useDisplay } from 'vuetify'
+import { claimDashboardTour } from '@/features/dashboard/services/dashboardTour'
+
+jest.mock('@/features/dashboard/services/dashboardTour', () => ({
+  claimDashboardTour: jest.fn(),
+}))
 
 jest.mock('vue-router', () => ({ useRouter: jest.fn(), useRoute: jest.fn() }))
 jest.mock('vuex', () => ({ useStore: jest.fn() }))
@@ -74,6 +79,14 @@ describe('AdminView', () => {
   })
 
   beforeEach(() => {
+    const seenAccounts = new Set()
+    claimDashboardTour.mockImplementation(
+      async (id, alreadySeen, isEligible) => {
+        if (seenAccounts.has(id) || !isEligible()) return false
+        seenAccounts.add(id)
+        return !alreadySeen
+      },
+    )
     store = {
       getters: reactive({
         sessions: [],
@@ -287,7 +300,7 @@ describe('AdminView', () => {
     wrapper.unmount()
   })
 
-  it('restarts a remembered tour from the visible button and remembers completion', async () => {
+  it('does not offer a restart button for a remembered tour', async () => {
     const user = newTourUser()
     store.getters.user = user
     window.localStorage.setItem(tourStorageKey(user.id), 'dismissed')
@@ -296,24 +309,31 @@ describe('AdminView', () => {
     expect(wrapper.findComponent({ name: 'DashboardTour' }).exists()).toBe(
       false,
     )
+    expect(
+      wrapper
+        .findAll('button')
+        .some((button) => button.text().includes('Dashboard.tour.takeTour')),
+    ).toBe(false)
+    expect(claimDashboardTour).toHaveBeenCalledWith(
+      user.id,
+      true,
+      expect.any(Function),
+    )
+    wrapper.unmount()
+  })
 
-    const restart = wrapper
-      .findAll('button')
-      .find((button) => button.text().includes('Dashboard.tour.takeTour'))
-    expect(restart).toBeDefined()
-    expect(restart.attributes('disabled')).toBeUndefined()
-    await restart.trigger('click')
-
-    const tour = wrapper.findComponent({ name: 'DashboardTour' })
-    expect(tour.exists()).toBe(true)
-    expect(tour.props('restoreFocus')).toBe(restart.element)
-    tour.vm.$emit('close', 'completed')
+  it('does not show an account tour already seen on another device', async () => {
+    store.getters.user = newTourUser()
+    claimDashboardTour.mockResolvedValue(false)
+    const wrapper = mountView()
     await flushPromises()
+    expect(claimDashboardTour).toHaveBeenCalledWith(
+      store.getters.user.id,
+      false,
+      expect.any(Function),
+    )
     expect(wrapper.findComponent({ name: 'DashboardTour' }).exists()).toBe(
       false,
-    )
-    expect(window.localStorage.getItem(tourStorageKey(user.id))).toBe(
-      'completed',
     )
     wrapper.unmount()
   })
@@ -335,7 +355,7 @@ describe('AdminView', () => {
     )
     expect(
       window.localStorage.getItem(tourStorageKey(store.getters.user.id)),
-    ).toBeNull()
+    ).toBe('started')
     wrapper.unmount()
   })
 

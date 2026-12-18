@@ -1,5 +1,19 @@
 import { defineComponent, h, nextTick, ref } from 'vue'
-import { mount } from '@vue/test-utils'
+import { mount, flushPromises } from '@vue/test-utils'
+import { claimDashboardTour } from '@/features/dashboard/services/dashboardTour'
+
+jest.mock('@/features/dashboard/services/dashboardTour', () => ({
+  claimDashboardTour: jest.fn(),
+}))
+
+beforeEach(() => {
+  const seenAccounts = new Set()
+  claimDashboardTour.mockImplementation(async (id, alreadySeen, isEligible) => {
+    if (seenAccounts.has(id) || !isEligible()) return false
+    seenAccounts.add(id)
+    return !alreadySeen
+  })
+})
 import { useDashboardTour } from '@/features/dashboard/composables/useDashboardTour'
 
 const wrappers = []
@@ -40,6 +54,34 @@ afterEach(() => {
 })
 
 describe('dashboard tour lifecycle', () => {
+  it('does not show the tour when the account check fails', async () => {
+    claimDashboardTour.mockRejectedValue(new Error('offline'))
+    const { tour, state } = mountTour()
+    await nextTick()
+    await flushPromises()
+    expect(tour.active.value).toBe(false)
+    expect(
+      window.localStorage.getItem(storageKey(state.userId.value)),
+    ).toBeNull()
+  })
+
+  it('does not open a pending tour after leaving the dashboard', async () => {
+    let resolveClaim
+    claimDashboardTour.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveClaim = resolve
+        }),
+    )
+    const { tour, state } = mountTour()
+    await nextTick()
+    state.enabled.value = false
+    await nextTick()
+    resolveClaim(true)
+    await flushPromises()
+    expect(tour.active.value).toBe(false)
+  })
+
   it('offers the tour only after mounting on a ready dashboard with an identified user', async () => {
     const { state, tour, activeBeforeMount } = mountTour({
       userId: null,
@@ -48,21 +90,28 @@ describe('dashboard tour lifecycle', () => {
     })
     expect(activeBeforeMount).toBe(false)
     await nextTick()
+    await flushPromises()
     expect(tour.active.value).toBe(false)
 
     state.userId.value = newUser()
     await nextTick()
+    await flushPromises()
     expect(tour.active.value).toBe(false)
 
     state.enabled.value = true
     await nextTick()
+    await flushPromises()
     expect(tour.active.value).toBe(false)
     tour.start()
     expect(tour.active.value).toBe(false)
 
     state.loading.value = false
     await nextTick()
+    await flushPromises()
     expect(tour.active.value).toBe(true)
+    expect(window.localStorage.getItem(storageKey(state.userId.value))).toBe(
+      'started',
+    )
   })
 
   it.each(['completed', 'dismissed'])(
@@ -71,6 +120,7 @@ describe('dashboard tour lifecycle', () => {
       const userId = newUser()
       const first = mountTour({ userId })
       await nextTick()
+      await flushPromises()
       expect(first.tour.active.value).toBe(true)
 
       first.tour.close(status)
@@ -80,27 +130,29 @@ describe('dashboard tour lifecycle', () => {
 
       const returning = mountTour({ userId })
       await nextTick()
+      await flushPromises()
       expect(returning.tour.active.value).toBe(false)
 
       const differentAccount = mountTour()
       await nextTick()
+      await flushPromises()
       expect(differentAccount.tour.active.value).toBe(true)
     },
   )
 
-  it.each(['completed', 'dismissed'])(
-    'reads a previously stored %s choice and allows a manual restart',
+  it.each(['started', 'completed', 'dismissed'])(
+    'does not replay a previously %s tour',
     async (status) => {
       const userId = newUser()
       window.localStorage.setItem(storageKey(userId), status)
       const { tour } = mountTour({ userId })
       await nextTick()
+      await flushPromises()
       expect(tour.active.value).toBe(false)
 
       tour.start()
-      expect(tour.active.value).toBe(true)
-      tour.close('completed')
-      expect(window.localStorage.getItem(storageKey(userId))).toBe('completed')
+      expect(tour.active.value).toBe(false)
+      expect(window.localStorage.getItem(storageKey(userId))).toBe(status)
     },
   )
 
@@ -114,15 +166,17 @@ describe('dashboard tour lifecycle', () => {
     })
     const first = mountTour({ userId })
     await nextTick()
+    await flushPromises()
     expect(first.tour.active.value).toBe(true)
     expect(() => first.tour.close()).not.toThrow()
     first.wrapper.unmount()
 
     const returning = mountTour({ userId })
     await nextTick()
+    await flushPromises()
     expect(returning.tour.active.value).toBe(false)
     returning.tour.start()
-    expect(returning.tour.active.value).toBe(true)
+    expect(returning.tour.active.value).toBe(false)
   })
 
   it.each([false, true])(
@@ -130,6 +184,7 @@ describe('dashboard tour lifecycle', () => {
     async (drawerOpen) => {
       const { state, tour } = mountTour({ mobile: true, drawerOpen })
       await nextTick()
+      await flushPromises()
 
       await tour.prepareStep({ sidebar: true })
       expect(state.drawerOpen.value).toBe(true)
@@ -146,11 +201,13 @@ describe('dashboard tour lifecycle', () => {
   it('reveals the current sidebar target when a desktop tour becomes mobile', async () => {
     const { state, tour } = mountTour()
     await nextTick()
+    await flushPromises()
     await tour.prepareStep({ sidebar: true })
     expect(state.drawerOpen.value).toBe(false)
 
     state.mobile.value = true
     await nextTick()
+    await flushPromises()
     expect(state.drawerOpen.value).toBe(true)
     await tour.prepareStep({ sidebar: false })
     expect(state.drawerOpen.value).toBe(false)
@@ -158,18 +215,22 @@ describe('dashboard tour lifecycle', () => {
     tour.close()
     state.mobile.value = false
     await nextTick()
+    await flushPromises()
     state.mobile.value = true
     await nextTick()
+    await flushPromises()
     expect(state.drawerOpen.value).toBe(false)
   })
 
   it('dismisses and restores the drawer when navigating away from the dashboard', async () => {
     const { state, tour } = mountTour({ mobile: true })
     await nextTick()
+    await flushPromises()
     await tour.prepareStep({ sidebar: true })
 
     state.enabled.value = false
     await nextTick()
+    await flushPromises()
     expect(tour.active.value).toBe(false)
     expect(state.drawerOpen.value).toBe(false)
     expect(window.localStorage.getItem(storageKey(state.userId.value))).toBe(
@@ -180,6 +241,7 @@ describe('dashboard tour lifecycle', () => {
     expect(tour.active.value).toBe(false)
     state.enabled.value = true
     await nextTick()
+    await flushPromises()
     expect(tour.active.value).toBe(false)
   })
 
@@ -189,10 +251,12 @@ describe('dashboard tour lifecycle', () => {
     window.localStorage.setItem(storageKey(nextUserId), 'completed')
     const { state, tour } = mountTour({ userId: previousUser, mobile: true })
     await nextTick()
+    await flushPromises()
     await tour.prepareStep({ sidebar: true })
 
     state.userId.value = nextUserId
     await nextTick()
+    await flushPromises()
     expect(tour.active.value).toBe(false)
     expect(state.drawerOpen.value).toBe(false)
     expect(window.localStorage.getItem(storageKey(previousUser))).toBe(
@@ -206,6 +270,7 @@ describe('dashboard tour lifecycle', () => {
   it('restores the drawer and remembers an interrupted tour when unmounted', async () => {
     const { state, tour, wrapper } = mountTour({ mobile: true })
     await nextTick()
+    await flushPromises()
     await tour.prepareStep({ sidebar: true })
 
     wrapper.unmount()

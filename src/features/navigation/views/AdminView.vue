@@ -27,17 +27,6 @@
                 {{ currentPageTitle }}
               </h1>
             </div>
-            <v-btn
-              v-if="activeSection === 'dashboard'"
-              ref="tourButton"
-              variant="outlined"
-              color="primary"
-              prepend-icon="mdi-compass-outline"
-              :disabled="tourLoading || tourActive"
-              @click="startTour"
-            >
-              {{ $t('Dashboard.tour.takeTour') }}
-            </v-btn>
           </div>
           <p class="text-h6 text-grey-darken-1">
             {{
@@ -116,7 +105,6 @@
       :key="store.getters.user?.id"
       :steps="tourSteps"
       :prepare-step="prepareTourStep"
-      :restore-focus="tourButton?.$el"
       @close="closeTour"
     />
   </div>
@@ -162,7 +150,6 @@ const { t } = useI18n()
 const drawerOpen = ref(false)
 const activeSection = ref('dashboard')
 const activeSubSection = ref(null)
-const tourButton = ref(null)
 const { mobile } = useDisplay()
 const initialDashboardLoading = ref(true)
 const tourLoading = computed(
@@ -170,7 +157,6 @@ const tourLoading = computed(
 )
 const {
   active: tourActive,
-  start: startTour,
   close: closeTour,
   prepareStep: prepareTourStep,
 } = useDashboardTour({
