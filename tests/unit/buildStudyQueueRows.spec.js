@@ -96,6 +96,55 @@ describe('buildStudyQueueRows', () => {
     )
   })
 
+  it('lists AI summary jobs without a task and without adding missing rows', () => {
+    const rows = buildStudyQueueRows({
+      jobs: [
+        {
+          id: 'summary-study',
+          type: 'transcriptionSummary',
+          userDocId: null,
+          status: 'processing',
+        },
+        {
+          id: 'summary-user',
+          type: 'transcriptionSummary',
+          userDocId: 'user-1',
+          status: 'done',
+        },
+      ],
+      taskAnswers,
+      userTasks,
+    })
+
+    expect(rows).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: 'summary-study',
+          type: 'transcriptionSummary',
+          participant: '',
+          userDocId: '',
+          taskLabel: null,
+          taskNumber: null,
+          status: 'processing',
+        }),
+        expect.objectContaining({
+          id: 'summary-user',
+          participant: 'Ana Costa',
+          taskLabel: null,
+          taskNumber: null,
+          progress: 100,
+        }),
+      ]),
+    )
+    expect(rows.filter((row) => row.status === 'missing').map((row) => row.id)).toEqual([
+      'missing:transcription|user-1|0',
+      'missing:facialSentiment|user-1|0',
+      'missing:textSentiment|user-1|0',
+      'missing:transcription|user-1|1',
+      'missing:textSentiment|user-1|1',
+    ])
+  })
+
   it('orders jobs by updatedAt, newest first, and leaves undated rows last', () => {
     const rows = buildStudyQueueRows({
       jobs: [

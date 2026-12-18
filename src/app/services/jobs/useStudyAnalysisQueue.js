@@ -67,6 +67,9 @@ export function useStudyAnalysisQueue(studyIdSource) {
     transcription: jobs.value.some(
       (job) => job.type === 'transcription' && isPendingJob(job),
     ),
+    transcriptionSummary: jobs.value.some(
+      (job) => job.type === 'transcriptionSummary' && isPendingJob(job),
+    ),
   }))
 
   return { jobs, ready, pending }
