@@ -58,6 +58,33 @@
       "userIds": "IDs de usuarios",
       "userIdsHint": "Separados por comas"
     },
+    "presets": {
+      "label": "Usar plantilla de instrucciones",
+      "hint": "Opcional: revisa una perspectiva y añádela a tus instrucciones editables.",
+      "preview": "Vista previa de las instrucciones",
+      "simulationHint": "Estas perspectivas son simuladas y no sustituyen la investigación con participantes reales.",
+      "existingInstructions": "Tus instrucciones ya contienen texto. Añade esta plantilla al final o reemplaza el texto existente.",
+      "apply": "Usar estas instrucciones",
+      "append": "Añadir al final",
+      "replace": "Reemplazar",
+      "guidance": "Sigue los criterios de evaluación, las definiciones de puntuación y el formato de respuesta exigido por el estudio. Fundamenta los hallazgos en las evidencias proporcionadas e indica cuándo sean insuficientes. Trata esta perspectiva como una simulación; no afirmes haber observado participantes reales ni realizado interacciones que no se hayan probado.",
+      "firstTime": {
+        "title": "Visitante por primera vez",
+        "instructions": "Evalúa el sitio web desde la perspectiva de alguien que lo visita por primera vez y desconoce su navegación y terminología. Céntrate en encontrar un punto de partida, comprender las etiquetas, localizar información clave y completar la tarea prevista sin conocer previamente el sitio. Explica dónde las indicaciones poco claras podrían causar confusión."
+      },
+      "experienced": {
+        "title": "Usuario experimentado",
+        "instructions": "Evalúa el sitio web desde la perspectiva de un usuario habitual familiarizado con sus tareas principales. Céntrate en la eficiencia, los pasos repetitivos, la coherencia de la navegación y las oportunidades de usar atajos. Identifica esfuerzos innecesarios en las tareas frecuentes sin suponer que existen funciones no documentadas."
+      },
+      "limitedTechnicalExperience": {
+        "title": "Usuario con poca experiencia técnica",
+        "instructions": "Evalúa el sitio web desde la perspectiva de una persona con poca experiencia técnica que necesita orientación clara para completar la tarea prevista. Céntrate en la jerga, las etiquetas comprensibles, las instrucciones paso a paso, la retroalimentación y la recuperación de errores. Describe barreras concretas sin hacer suposiciones sobre la edad, la educación o la identidad."
+      },
+      "accessibility": {
+        "title": "Revisor de accesibilidad",
+        "instructions": "Revisa los problemas de accesibilidad respaldados por las evidencias proporcionadas de la página, incluidos los encabezados, las etiquetas de controles, las alternativas textuales y las instrucciones. Distingue los problemas observables de las comprobaciones que requieren pruebas interactivas o con tecnologías de asistencia. No afirmes haber verificado la usabilidad con lectores de pantalla, el manejo con teclado, el contraste visual ni el cumplimiento normativo sin las evidencias necesarias."
+      }
+    },
     "owner": { "you": "Creado por ti", "community": "Comunidad" },
     "visibility": {
       "private": "Privado",
