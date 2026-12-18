@@ -300,6 +300,33 @@ describe('AdminView', () => {
     wrapper.unmount()
   })
 
+  it.each(['completed', 'dismissed'])(
+    'shows the tour only once when the first visit ends as %s',
+    async (status) => {
+      store.getters.user = newTourUser()
+      const wrapper = mountView()
+      await flushPromises()
+      const tour = wrapper.getComponent({ name: 'DashboardTour' })
+      tour.vm.$emit('close', status)
+      await flushPromises()
+      expect(wrapper.findComponent({ name: 'DashboardTour' }).exists()).toBe(
+        false,
+      )
+      expect(wrapper.text()).not.toContain('Dashboard.tour.takeTour')
+
+      route.query = { section: 'studies' }
+      await flushPromises()
+      route.query = {}
+      await flushPromises()
+      expect(wrapper.findComponent({ name: 'DashboardTour' }).exists()).toBe(
+        false,
+      )
+      expect(wrapper.text()).not.toContain('Dashboard.tour.takeTour')
+      expect(claimDashboardTour).toHaveBeenCalledTimes(1)
+      wrapper.unmount()
+    },
+  )
+
   it('does not offer a restart button for a remembered tour', async () => {
     const user = newTourUser()
     store.getters.user = user

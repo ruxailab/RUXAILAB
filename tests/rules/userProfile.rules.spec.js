@@ -15,6 +15,8 @@ import {
   getDocs,
   or,
   query,
+  runTransaction,
+  serverTimestamp,
   setDoc,
   updateDoc,
   where,
@@ -164,6 +166,32 @@ describe('users/{userId} profile ownership', () => {
         contactNo: '+1 555 0199',
         country: 'PT',
         profileImage: 'https://example.com/new.png',
+      }),
+    )
+  })
+
+  it('allows the dashboard tour claim on the signed-in user’s own profile', async () => {
+    const db = context('owner').firestore()
+    const profile = doc(db, 'users/owner')
+    await assertSucceeds(
+      runTransaction(db, async (transaction) => {
+        const snapshot = await transaction.get(profile)
+        expect(snapshot.get('dashboardTourSeenAt')).toBeUndefined()
+        transaction.update(profile, { dashboardTourSeenAt: serverTimestamp() })
+      }),
+    )
+    const saved = await getDoc(profile)
+    expect(saved.get('dashboardTourSeenAt').toMillis()).toBeGreaterThan(0)
+    expect(saved.get('accessLevel')).toBe(1)
+  })
+
+  it('rejects a tour claim for another user or an access level change', async () => {
+    const claim = { dashboardTourSeenAt: serverTimestamp() }
+    await assertFails(updateDoc(doc(context('stranger').firestore(), 'users/owner'), claim))
+    await assertFails(
+      updateDoc(doc(context('owner').firestore(), 'users/owner'), {
+        ...claim,
+        accessLevel: 0,
       }),
     )
   })

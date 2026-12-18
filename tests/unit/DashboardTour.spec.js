@@ -21,7 +21,7 @@ const rectangle = (left = 100, top = 100, width = 200, height = 40) => ({
 describe('DashboardTour', () => {
   let wrapper
   let app
-  let restart
+  let previousButton
   let targets
   let steps
   let prepareStep
@@ -37,7 +37,7 @@ describe('DashboardTour', () => {
   const mountTour = (props = {}) => {
     wrapper = mount(DashboardTour, {
       attachTo: document.body,
-      props: { steps, prepareStep, restoreFocus: restart, ...props },
+      props: { steps, prepareStep, ...props },
     })
     return wrapper
   }
@@ -59,10 +59,10 @@ describe('DashboardTour', () => {
     jest.useFakeTimers()
     app = document.createElement('main')
     document.body.appendChild(app)
-    restart = document.createElement('button')
-    restart.textContent = 'Take a tour'
-    app.appendChild(restart)
-    restart.focus()
+    previousButton = document.createElement('button')
+    previousButton.textContent = 'Dashboard menu'
+    app.appendChild(previousButton)
+    previousButton.focus()
     targets = ['overview', 'create', 'studies', 'help'].map((id) => {
       const element = document.createElement('button')
       element.id = id
@@ -135,7 +135,7 @@ describe('DashboardTour', () => {
     await flushTour()
     key('Escape')
     expect(wrapper.emitted('close')).toEqual([['completed']])
-    expect(document.activeElement).toBe(restart)
+    expect(document.activeElement).toBe(previousButton)
     expect(app.hasAttribute('inert')).toBe(false)
   })
 
@@ -162,7 +162,7 @@ describe('DashboardTour', () => {
     key('Escape')
     await nextTick()
     expect(wrapper.emitted('close')).toEqual([['dismissed']])
-    expect(document.activeElement).toBe(restart)
+    expect(document.activeElement).toBe(previousButton)
   })
 
   it('animates the step content in the navigation direction and keeps the controls mounted', async () => {
@@ -260,18 +260,12 @@ describe('DashboardTour', () => {
     expect(button('back').disabled).toBe(true)
   })
 
-  it('restores focus after the parent enables the restart action', async () => {
-    restart.disabled = true
-    mountTour({
-      onClose: () =>
-        nextTick(() => {
-          restart.disabled = false
-        }),
-    })
+  it('returns focus to the previously focused dashboard control on skip', async () => {
+    mountTour()
     await flushTour()
     button('skip').click()
     await flushTour()
-    expect(document.activeElement).toBe(restart)
+    expect(document.activeElement).toBe(previousButton)
   })
 
   it('dismisses when no targets are available and tolerates preparation failures', async () => {
@@ -280,7 +274,7 @@ describe('DashboardTour', () => {
     await flushTour()
     expect(prepareStep).toHaveBeenCalledTimes(steps.length)
     expect(wrapper.emitted('close')).toEqual([['dismissed']])
-    expect(document.activeElement).toBe(restart)
+    expect(document.activeElement).toBe(previousButton)
   })
 
   it('can skip pending preparation and does not activate a target after dismissal', async () => {

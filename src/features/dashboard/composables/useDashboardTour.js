@@ -122,5 +122,5 @@ export function useDashboardTour({
     close()
   })
 
-  return { active, start, close, prepareStep }
+  return { active, close, prepareStep }
 }

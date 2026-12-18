@@ -99,7 +99,6 @@ import { useI18n } from 'vue-i18n'
 const props = defineProps({
   steps: { type: Array, required: true },
   prepareStep: { type: Function, default: async () => {} },
-  restoreFocus: { type: Object, default: null },
 })
 const emit = defineEmits(['close'])
 const { t } = useI18n()
@@ -133,7 +132,6 @@ let target = null
 let originalFocus = null
 let resizeObserver = null
 let updateFrame = null
-let focusRestored = false
 const pendingFrames = new Map()
 const backgroundElements = []
 
@@ -415,16 +413,12 @@ function cleanup() {
     if (inert === null) element.removeAttribute('inert')
     else element.setAttribute('inert', inert)
   }
-  if (!focusRestored) {
-    focusRestored = true
-    const focusTarget = props.restoreFocus?.isConnected
-      ? props.restoreFocus
-      : originalFocus
-    // The parent may enable the restart button when it receives the close event.
-    nextTick(() => {
-      if (focusTarget?.isConnected) focusTarget.focus({ preventScroll: true })
-    })
+  if (originalFocus) {
+    const focusTarget = originalFocus
     originalFocus = null
+    void nextTick(() => {
+      if (focusTarget.isConnected) focusTarget.focus({ preventScroll: true })
+    })
   }
 }
 

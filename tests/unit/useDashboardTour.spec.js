@@ -102,8 +102,7 @@ describe('dashboard tour lifecycle', () => {
     await nextTick()
     await flushPromises()
     expect(tour.active.value).toBe(false)
-    tour.start()
-    expect(tour.active.value).toBe(false)
+    expect(claimDashboardTour).not.toHaveBeenCalled()
 
     state.loading.value = false
     await nextTick()
@@ -145,13 +144,17 @@ describe('dashboard tour lifecycle', () => {
     async (status) => {
       const userId = newUser()
       window.localStorage.setItem(storageKey(userId), status)
-      const { tour } = mountTour({ userId })
+      const { tour, state } = mountTour({ userId })
       await nextTick()
       await flushPromises()
       expect(tour.active.value).toBe(false)
 
-      tour.start()
+      state.loading.value = true
+      await nextTick()
+      state.loading.value = false
+      await flushPromises()
       expect(tour.active.value).toBe(false)
+      expect(claimDashboardTour).toHaveBeenCalledTimes(1)
       expect(window.localStorage.getItem(storageKey(userId))).toBe(status)
     },
   )
@@ -174,8 +177,6 @@ describe('dashboard tour lifecycle', () => {
     const returning = mountTour({ userId })
     await nextTick()
     await flushPromises()
-    expect(returning.tour.active.value).toBe(false)
-    returning.tour.start()
     expect(returning.tour.active.value).toBe(false)
   })
 
@@ -244,8 +245,6 @@ describe('dashboard tour lifecycle', () => {
       'dismissed',
     )
 
-    tour.start()
-    expect(tour.active.value).toBe(false)
     state.enabled.value = true
     await nextTick()
     await flushPromises()
