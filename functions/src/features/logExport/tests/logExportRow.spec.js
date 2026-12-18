@@ -99,4 +99,23 @@ describe('toLogExportRow', () => {
       '"{""taskRef"":""task:1"",""recordingTypes"":[""audio"",""screen""],""outcome"":""completed"",""taskDurationMs"":5300}"',
     )
   })
+
+  it('keeps Focus Group session labels and facilitator roles', () => {
+    const row = toLogExportRow({
+      participantLabel: 'F-001',
+      actorRole: 'facilitator',
+      eventType: 'SESSION_ENDED',
+      level: 'info',
+      layer: 'methodological',
+      source: 'logging-service',
+      message: 'Focus group session ended',
+      details: {},
+    })
+    expect(row).toMatchObject({
+      participantLabel: 'F-001',
+      actorRole: 'facilitator',
+      eventType: 'SESSION_ENDED',
+      details: {},
+    })
+  })
 })
