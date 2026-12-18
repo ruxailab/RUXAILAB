@@ -1,4 +1,4 @@
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { defineComponent, h, nextTick, ref, watch } from 'vue'
 import { mount, flushPromises } from '@vue/test-utils'
 import { claimDashboardTour } from '@/features/dashboard/services/dashboardTour'
 
@@ -205,9 +205,16 @@ describe('dashboard tour lifecycle', () => {
     await tour.prepareStep({ sidebar: true })
     expect(state.drawerOpen.value).toBe(false)
 
+    // The navigation drawer resets its model after switching to temporary mode.
+    const stopDrawerReset = watch(state.mobile, () =>
+      nextTick(() => {
+        state.drawerOpen.value = false
+      }),
+    )
     state.mobile.value = true
     await nextTick()
     await flushPromises()
+    stopDrawerReset()
     expect(state.drawerOpen.value).toBe(true)
     await tour.prepareStep({ sidebar: false })
     expect(state.drawerOpen.value).toBe(false)

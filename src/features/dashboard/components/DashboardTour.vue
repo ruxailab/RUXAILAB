@@ -4,6 +4,7 @@
       ref="overlay"
       class="dashboard-tour"
       :class="{ 'dashboard-tour--waiting': !targetRect }"
+      :data-direction="stepDirection"
     >
       <div
         v-if="targetRect"
@@ -22,17 +23,35 @@
         <p class="dashboard-tour__progress" aria-live="polite">
           {{
             t('Dashboard.tour.progress', {
-              current: Math.max(1, stepIndex + 1),
+              current: stepNumber,
               total: steps.length,
             })
           }}
+          <span
+            v-if="stepIndex >= 0"
+            aria-hidden="true"
+            class="dashboard-tour__track"
+            :style="{ '--progress': stepNumber / steps.length }"
+          />
         </p>
-        <h2 id="dashboard-tour-title" ref="heading" tabindex="-1">
-          {{ currentStep?.title }}
-        </h2>
-        <p id="dashboard-tour-description" class="dashboard-tour__description">
-          {{ currentStep?.description }}
-        </p>
+        <div
+          :key="stepIndex"
+          ref="stepContent"
+          class="dashboard-tour__step"
+          :style="stepStyle"
+          @animationend.self="onStepAnimationEnd"
+          @animationcancel.self="onStepAnimationEnd"
+        >
+          <h2 id="dashboard-tour-title" ref="heading" tabindex="-1">
+            {{ currentStep?.title }}
+          </h2>
+          <p
+            id="dashboard-tour-description"
+            class="dashboard-tour__description"
+          >
+            {{ currentStep?.description }}
+          </p>
+        </div>
         <p class="dashboard-tour__hint">
           {{ t('Dashboard.tour.keyboardHint') }}
         </p>
@@ -87,8 +106,12 @@ const { t } = useI18n()
 
 const overlay = ref(null)
 const panel = ref(null)
+const stepContent = ref(null)
 const heading = ref(null)
 const stepIndex = ref(-1)
+const stepNumber = computed(() => Math.max(1, stepIndex.value + 1))
+const stepDirection = ref(null)
+const stepStyle = ref(null)
 const history = ref([])
 const busy = ref(false)
 const targetRect = ref(null)
@@ -235,15 +258,28 @@ function positionPanel() {
 }
 
 function schedulePosition() {
-  if (!active || closed || updateFrame !== null) return
+  // Don't reposition the panel at intermediate heights reported by ResizeObserver.
+  if (!active || closed || stepDirection.value || updateFrame !== null) return
   updateFrame = window.requestAnimationFrame(() => {
     updateFrame = null
     positionPanel()
   })
 }
 
-async function onResize() {
+function syncViewport() {
+  // Keep the spotlight attached to the target during scroll and resize.
+  stepDirection.value = null
+  stepStyle.value = null
   schedulePosition()
+}
+
+function onStepAnimationEnd(event) {
+  // Rapid navigation can cancel a previous step after the new one has started.
+  if (event.target === stepContent.value) syncViewport()
+}
+
+async function onResize() {
+  syncViewport()
   await nextTick()
   if (target) await settleLayout(target)
   positionPanel()
@@ -251,6 +287,19 @@ async function onResize() {
 
 async function showStep(index, element) {
   target = element
+  let previousHeight
+  if (
+    stepIndex.value >= 0 &&
+    index !== stepIndex.value &&
+    !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  ) {
+    previousHeight = stepContent.value.getBoundingClientRect().height
+    stepDirection.value = index < stepIndex.value ? 'backward' : 'forward'
+  } else {
+    stepDirection.value = null
+  }
+  // Measure the new step at its natural height before animating between sizes.
+  stepStyle.value = null
   stepIndex.value = index
   busy.value = false
   resizeObserver?.disconnect()
@@ -259,6 +308,12 @@ async function showStep(index, element) {
   await nextTick()
   if (!active || closed) return
   positionPanel()
+  if (stepDirection.value) {
+    stepStyle.value = {
+      '--from-height': `${previousHeight}px`,
+      '--to-height': `${stepContent.value.getBoundingClientRect().height}px`,
+    }
+  }
   heading.value?.focus({ preventScroll: true })
 }
 
@@ -345,7 +400,7 @@ function containFocus(event) {
 function cleanup() {
   active = false
   window.removeEventListener('resize', onResize)
-  window.removeEventListener('scroll', schedulePosition, true)
+  window.removeEventListener('scroll', syncViewport, true)
   document.removeEventListener('keydown', onKeydown, true)
   document.removeEventListener('focusin', containFocus)
   resizeObserver?.disconnect()
@@ -390,7 +445,7 @@ onMounted(() => {
   if (typeof ResizeObserver !== 'undefined')
     resizeObserver = new ResizeObserver(schedulePosition)
   window.addEventListener('resize', onResize)
-  window.addEventListener('scroll', schedulePosition, true)
+  window.addEventListener('scroll', syncViewport, true)
   document.addEventListener('keydown', onKeydown, true)
   document.addEventListener('focusin', containFocus)
   positionPanel()
@@ -403,6 +458,7 @@ onBeforeUnmount(cleanup)
 
 <style scoped>
 .dashboard-tour {
+  --tour-accent: #ff5c6d;
   position: fixed;
   inset: 0;
   z-index: 2500;
@@ -412,19 +468,24 @@ onBeforeUnmount(cleanup)
   background: rgba(0, 15, 30, 0.6);
 }
 
-.dashboard-tour__highlight {
+.dashboard-tour__highlight,
+.dashboard-tour__panel {
   position: fixed;
-  border: 3px solid #ff5c6d;
+  transition: none;
+}
+
+.dashboard-tour__highlight {
+  border: 3px solid var(--tour-accent);
   border-radius: 10px;
   box-shadow: 0 0 0 9999px rgba(0, 15, 30, 0.6);
   pointer-events: none;
 }
 
 .dashboard-tour__panel {
-  position: fixed;
   max-height: calc(100dvh - 32px);
   overflow-y: auto;
   padding: 24px;
+  border: 1px solid rgba(0, 33, 63, 0.1);
   border-radius: 16px;
   background: #fff;
   color: #1f2937;
@@ -432,10 +493,30 @@ onBeforeUnmount(cleanup)
 }
 
 .dashboard-tour__progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   margin-bottom: 8px;
   color: #4b5563;
   font-size: 0.8rem;
   font-weight: 600;
+}
+
+.dashboard-tour__track {
+  flex: 1;
+  height: 4px;
+  border-radius: 4px;
+  background: #e8edf2;
+}
+
+.dashboard-tour__track::before {
+  content: '';
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--tour-accent);
+  transform: scaleX(var(--progress));
+  transform-origin: left;
 }
 
 .dashboard-tour__panel h2 {
@@ -505,6 +586,45 @@ onBeforeUnmount(cleanup)
 @media (max-width: 400px) {
   .dashboard-tour__panel {
     padding: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dashboard-tour {
+    --tour-duration: 280ms;
+    --tour-easing: cubic-bezier(0.4, 0, 0.2, 1);
+    --tour-step-offset: 12px;
+  }
+
+  .dashboard-tour[data-direction='backward'] {
+    --tour-step-offset: -12px;
+  }
+
+  .dashboard-tour[data-direction] .dashboard-tour__highlight,
+  .dashboard-tour[data-direction] .dashboard-tour__panel {
+    transition-property: left, top, width, height;
+    transition-duration: var(--tour-duration);
+    transition-timing-function: var(--tour-easing);
+  }
+
+  .dashboard-tour__track::before {
+    transition: transform var(--tour-duration) var(--tour-easing);
+  }
+
+  .dashboard-tour[data-direction] .dashboard-tour__step {
+    overflow: clip;
+    animation: tour-step-in var(--tour-duration) var(--tour-easing);
+  }
+
+  @keyframes tour-step-in {
+    from {
+      height: var(--from-height);
+      opacity: 0;
+      transform: translateX(var(--tour-step-offset));
+    }
+    to {
+      height: var(--to-height);
+    }
   }
 }
 </style>

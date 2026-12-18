@@ -112,9 +112,19 @@ describe('DashboardTour', () => {
     button('next').click()
     await flushTour()
     expect(title()).toBe('create')
+    expect(document.querySelectorAll('#dashboard-tour-title')).toHaveLength(1)
+    expect(
+      document.querySelectorAll('#dashboard-tour-description'),
+    ).toHaveLength(1)
+    expect(document.activeElement).toBe(
+      document.querySelector('#dashboard-tour-title'),
+    )
     button('back').click()
     await flushTour()
     expect(title()).toBe('overview')
+    expect(document.activeElement).toBe(
+      document.querySelector('#dashboard-tour-title'),
+    )
 
     for (let index = 1; index < steps.length; index += 1) {
       button('next').click()
@@ -154,6 +164,82 @@ describe('DashboardTour', () => {
     expect(wrapper.emitted('close')).toEqual([['dismissed']])
     expect(document.activeElement).toBe(restart)
   })
+
+  it('animates the step content in the navigation direction and keeps the controls mounted', async () => {
+    mountTour()
+    await flushTour()
+    const tour = document.querySelector('.dashboard-tour')
+    const track = tour.querySelector('.dashboard-tour__track')
+    const step = () => tour.querySelector('.dashboard-tour__step')
+    const firstStep = step()
+    const next = button('next')
+    expect(tour.dataset.direction).toBeUndefined()
+    expect(track.style.getPropertyValue('--progress')).toBe('0.25')
+
+    next.click()
+    await flushTour()
+    expect(tour.dataset.direction).toBe('forward')
+    expect(step()).not.toBe(firstStep)
+    expect(button('next')).toBe(next)
+    expect(track.style.getPropertyValue('--progress')).toBe('0.5')
+
+    const interruptedStep = step()
+    key('ArrowLeft')
+    await flushTour()
+    interruptedStep.dispatchEvent(new Event('animationcancel'))
+    await nextTick()
+    expect(tour.dataset.direction).toBe('backward')
+    expect(track.style.getPropertyValue('--progress')).toBe('0.25')
+    step().dispatchEvent(new Event('animationend'))
+    await flushTour()
+    expect(tour.dataset.direction).toBeUndefined()
+  })
+
+  it('changes steps without starting motion when reduced motion is requested', async () => {
+    const originalMatchMedia = window.matchMedia
+    window.matchMedia = (query) => ({
+      matches: query === '(prefers-reduced-motion: reduce)',
+    })
+    try {
+      mountTour()
+      await flushTour()
+      key('ArrowRight')
+      await flushTour()
+      expect(title()).toBe('create')
+      expect(
+        document.querySelector('.dashboard-tour').dataset.direction,
+      ).toBeUndefined()
+      expect(document.activeElement.id).toBe('dashboard-tour-title')
+    } finally {
+      window.matchMedia = originalMatchMedia
+    }
+  })
+
+  it.each(['scroll', 'resize'])(
+    'tracks the target immediately when a %s interrupts a step change',
+    async (event) => {
+      targets[1].getBoundingClientRect.mockReturnValue(rectangle(50, 240))
+      mountTour()
+      await flushTour()
+      key('ArrowRight')
+      await flushTour()
+      const tour = document.querySelector('.dashboard-tour')
+      const highlight = tour.querySelector('.dashboard-tour__highlight')
+      expect(tour.dataset.direction).toBe('forward')
+      expect(highlight.style.top).toBe('236px')
+
+      targets[1].getBoundingClientRect.mockReturnValue(rectangle(50, 120))
+      window.dispatchEvent(new Event(event))
+      await flushTour()
+      expect(tour.dataset.direction).toBeUndefined()
+      expect(highlight.style.top).toBe('116px')
+      expect(tour.querySelector('dialog').style.top).toBe('120px')
+
+      key('ArrowRight')
+      await flushTour()
+      expect(tour.dataset.direction).toBe('forward')
+    },
+  )
 
   it('skips missing targets and targets hidden by an ancestor without losing Back history', async () => {
     targets[0].remove()

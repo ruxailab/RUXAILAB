@@ -89,11 +89,17 @@ export function useDashboardTour({
     await nextTick()
   }
 
-  watch(mobile, () => {
-    if (active.value && currentStep && mobile.value) {
-      drawerOpen.value = Boolean(currentStep.sidebar)
-    }
-  })
+  watch(
+    mobile,
+    async () => {
+      // Vuetify closes the drawer on the next tick when it becomes temporary.
+      await nextTick()
+      if (active.value && currentStep && mobile.value) {
+        drawerOpen.value = Boolean(currentStep.sidebar)
+      }
+    },
+    { flush: 'post' },
+  )
 
   watch(
     [mounted, userId, enabled, loading],
