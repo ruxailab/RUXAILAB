@@ -108,7 +108,7 @@ export function useDashboardTour({
         close()
       }
       if (mounted.value && enabled.value && !loading.value && userId.value) {
-        start()
+        void start()
       }
     },
     { flush: 'post' },
