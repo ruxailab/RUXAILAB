@@ -3786,6 +3786,8 @@
       "facilitatorControls": "Facilitator controls",
       "notStarted": "The session has not started yet.",
       "sessionEnded": "The session has ended.",
+      "finalizingSession": "Saving session…",
+      "retryFinalization": "Retry saving session",
       "startSession": "Start session",
       "startFocusGroup": "Start Focus Group",
       "waitingForPrompt": "The facilitator will share the first question here.",
