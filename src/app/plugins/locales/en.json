@@ -2566,6 +2566,8 @@
     "models": {
       "linear": "Linear Regression",
       "ridge": "Ridge Regression",
+      "polynomialRidge": "Polynomial Ridge (deg 2)",
+      "huber": "Huber Regressor (deg 2)",
       "lasso": "Lasso Regression",
       "elastic": "Elastic Net",
       "bayesian": "Bayesian Ridge",

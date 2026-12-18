@@ -2500,6 +2500,8 @@
     "models": {
       "linear": "Regresión Lineal",
       "ridge": "Regresión de Ridge",
+      "polynomialRidge": "Regresión Ridge polinomial (grado 2)",
+      "huber": "Regresor Huber (grado 2)",
       "lasso": "Regresión de Lasso",
       "elastic": "Elastic Net",
       "bayesian": "Bayesian Ridge",

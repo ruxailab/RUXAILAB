@@ -68,6 +68,14 @@ const selectedModel = ref('Linear Regression')
 const availableModels = computed(() => [
   { title: t('EyeTrackingConfig.models.linear'), value: 'Linear Regression' },
   { title: t('EyeTrackingConfig.models.ridge'), value: 'Ridge Regression' },
+  {
+    title: t('EyeTrackingConfig.models.polynomialRidge'),
+    value: 'Polynomial Ridge (deg 2)',
+  },
+  {
+    title: t('EyeTrackingConfig.models.huber'),
+    value: 'Huber Regressor (deg 2)',
+  },
   { title: t('EyeTrackingConfig.models.lasso'), value: 'Lasso Regression' },
   { title: t('EyeTrackingConfig.models.elastic'), value: 'Elastic Net' },
   { title: t('EyeTrackingConfig.models.bayesian'), value: 'Bayesian Ridge' },
