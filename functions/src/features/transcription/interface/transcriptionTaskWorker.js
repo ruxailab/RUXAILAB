@@ -20,7 +20,7 @@ export const transcriptionTaskWorker = functions.onTaskDispatched({
     timeoutSeconds: 540,
     memory: '256MiB',
     retryConfig: {
-      maxAttempts: 3,
+      maxAttempts: 2,
       minBackoffSeconds: 30,
     },
     rateLimits: {

@@ -8,7 +8,7 @@
     "serve:dev": "cross-env NODE_ENV=development ENV_FILE=.env.develop firebase emulators:start --only functions --project develop",
     "serve:emulators": "cross-env NODE_ENV=development ENV_FILE=.env.develop firebase emulators:start --project develop",
     "serve:heuristic": "cross-env NODE_ENV=development ENV_FILE=.env.develop firebase emulators:start --only functions --project develop",
-    "serve:prod": "cross-env NODE_ENV=production ENV_FILE=.env.production firebase emulators:start --only functions --project prod",
+    "serve:prod": "cross-env NODE_ENV=production ENV_FILE=.env.production firebase emulators:start --only functions --project production",
     "shell": "firebase functions:shell",
     "start": "npm run shell",
     "deploy": "firebase deploy --only functions",
