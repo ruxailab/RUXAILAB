@@ -79,7 +79,7 @@
     "@babel/plugin-proposal-optional-chaining": "^7.21.0",
     "@firebase/rules-unit-testing": "^5.0.2",
     "@intlify/eslint-plugin-vue-i18n": "^4.5.1",
-    "@testing-library/jest-dom": "^7.0.1",
+    "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/vue": "^8.1.0",
     "@types/node": "^26.6.12",
     "@vue/cli-plugin-babel": "^5.0.8",
