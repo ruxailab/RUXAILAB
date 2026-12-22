@@ -58,6 +58,33 @@
       "userIds": "User IDs",
       "userIdsHint": "Comma-separated"
     },
+    "presets": {
+      "label": "Use instruction preset",
+      "hint": "Optional: preview a perspective, then add it to your editable instructions.",
+      "preview": "Instruction preview",
+      "simulationHint": "These are simulated perspectives, not a substitute for research with real participants.",
+      "existingInstructions": "Your instructions already contain text. Append this preset or replace the existing text.",
+      "apply": "Use these instructions",
+      "append": "Append",
+      "replace": "Replace",
+      "guidance": "Follow the study's evaluation rubric, scoring definitions, and required output format. Ground findings in the supplied evidence and state when evidence is insufficient. Treat this perspective as a simulation; do not claim to have observed real participants or performed interactions that were not tested.",
+      "firstTime": {
+        "title": "First-time visitor",
+        "instructions": "Evaluate the website from the perspective of a first-time visitor unfamiliar with its navigation and terminology. Focus on finding a starting point, understanding labels, locating key information, and completing the intended task without prior knowledge of the site. Explain where unclear cues could cause confusion."
+      },
+      "experienced": {
+        "title": "Experienced user",
+        "instructions": "Evaluate the website from the perspective of a returning user familiar with its main tasks. Focus on efficiency, repetitive steps, navigation consistency, and opportunities for shortcuts. Identify unnecessary effort in frequent workflows without assuming undocumented features exist."
+      },
+      "limitedTechnicalExperience": {
+        "title": "User with limited technical experience",
+        "instructions": "Evaluate the website from the perspective of a user with limited technical experience who needs clear guidance to complete the intended task. Focus on jargon, understandable labels, step-by-step instructions, feedback, and recovery from mistakes. Describe concrete barriers without making assumptions about age, education, or identity."
+      },
+      "accessibility": {
+        "title": "Accessibility reviewer",
+        "instructions": "Review accessibility concerns supported by the supplied page evidence, including headings, control labels, text alternatives, and instructions. Distinguish observable issues from checks that require interactive or assistive-technology testing. Do not claim screen-reader usability, keyboard operability, visual contrast, or compliance has been verified unless the necessary test evidence is provided."
+      }
+    },
     "owner": { "you": "Created by you", "community": "Community" },
     "visibility": {
       "private": "Private",
@@ -790,10 +817,14 @@
   },
   "superAdminDashboard": {
     "viewRawData": "View raw data",
+    "viewAnswersDocument": "View answers document",
     "rawData": "Raw server data",
     "rawDataError": "Could not load raw data.",
     "rawDataMissingId": "The document has no identifier.",
     "rawDataNotFound": "The document no longer exists.",
+    "rawDataCopy": "Copy JSON",
+    "rawDataCopied": "Raw data copied to clipboard.",
+    "rawDataCopyError": "Could not copy raw data to clipboard.",
     "associatedStudies": "Associated studies",
     "backToUsers": "Back to users",
     "deleteStudy": "Delete study",
@@ -1082,6 +1113,40 @@
     "welcomeBack": "Welcome back, {name}!",
     "subtitle": "Here's what's happening with your research projects today",
     "createNewTest": "Create new study",
+    "tour": {
+      "back": "Back",
+      "next": "Next",
+      "skip": "Skip tour",
+      "finish": "Finish",
+      "progress": "Step {current} of {total}",
+      "keyboardHint": "Use the left and right arrow keys to move between steps. Press Esc to skip the tour.",
+      "steps": {
+        "overview": {
+          "title": "Welcome to your dashboard",
+          "description": "See your studies, recent activity, and upcoming sessions here. Take a short tour to get started, or skip it to explore on your own."
+        },
+        "create": {
+          "title": "Create your first study",
+          "description": "Start here to choose a research method and set up a new study. You can create your first study after the tour."
+        },
+        "studies": {
+          "title": "Find your studies",
+          "description": "Open Studies to find your research projects and studies shared with you. Select a study to manage it and review its results."
+        },
+        "templates": {
+          "title": "Reuse a template",
+          "description": "Open Templates to find reusable study setups. Use a template as a starting point for your next study."
+        },
+        "sessions": {
+          "title": "Keep track of sessions",
+          "description": "Open Sessions to find your scheduled sessions and sessions you have been invited to, then open one to take part."
+        },
+        "help": {
+          "title": "Find help when you need it",
+          "description": "Open Help for guides and videos about using RUXAILAB. You are ready to create your first study."
+        }
+      }
+    },
     "tests": "Tests",
     "templates": "Templates",
     "search": "Search",
@@ -1864,6 +1929,9 @@
     },
     "messages": {
       "susVariable": "Participants will answer the 10 System Usability Scale statements.",
+      "nasaTlxVariable": "Participants will rate their workload on the 6 NASA-TLX scales.",
+      "tamVariable": "Participants will answer the Technology Acceptance Model (TAM) questionnaire.",
+      "postFormVariable": "Participants will open this form in a new tab and then come back to continue.",
       "noTasks": "You don't have any task, create one to proceed.",
       "noVariables": "No variables added yet. Click below to create a new variable.",
       "noOptions": "No options added.",
@@ -2286,7 +2354,9 @@
       "answerPlaceholder": "Type your answer here...",
       "previous": "Previous",
       "next": "Next",
-      "done": "Done"
+      "done": "Done",
+      "openForm": "Open form",
+      "formHint": "Open the form, fill it in, then come back here to continue."
     },
     "CalibrationInProgressModal": {
       "completed": "Calibration completed!",
@@ -2502,6 +2572,8 @@
     "models": {
       "linear": "Linear Regression",
       "ridge": "Ridge Regression",
+      "polynomialRidge": "Polynomial Ridge (deg 2)",
+      "huber": "Huber Regressor (deg 2)",
       "lasso": "Lasso Regression",
       "elastic": "Elastic Net",
       "bayesian": "Bayesian Ridge",
@@ -2534,6 +2606,7 @@
       "elements": "Elements",
       "subtitle": "Prepare the final report for the heuristic evaluation",
       "savingConclusion": "Saving Conclusion on Test....",
+      "saveFailed": "Failed to save report changes. Please try again.",
       "steps": {
         "reportConclusion": "Report Conclusion",
         "intermediate": "Intermediate step",

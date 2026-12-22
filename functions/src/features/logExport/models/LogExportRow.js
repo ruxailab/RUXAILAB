@@ -7,7 +7,7 @@
  * structural tokens, references or counters, so free text cannot pass through.
  */
 
-const PARTICIPANT_LABEL = /^P-\d{3,}$/
+const PARTICIPANT_LABEL = /^[PF]-\d{3,}$/
 const EVENT_TYPE = /^[A-Z][A-Z0-9_]{2,63}$/
 const TOKEN = /^[A-Za-z][A-Za-z0-9_-]{0,39}$/
 const REFERENCE = /^[A-Za-z][A-Za-z0-9_-]*(:[A-Za-z0-9_-]+){0,6}$/
@@ -18,6 +18,7 @@ const MAX_LIST_LENGTH = 200
 const ACTOR_ROLES = new Set([
   'admin',
   'evaluator',
+  'facilitator',
   'guest',
   'observator',
   'manager',
@@ -61,6 +62,8 @@ export const EXPORTED_DETAILS = Object.freeze({
   CONSENT_ACCEPTED: {},
   STUDY_SUBMITTED: {},
   CARD_SORT_STARTED: {},
+  SESSION_STARTED: {},
+  SESSION_ENDED: {},
   CARD_SORT_FINISHED: { sortingDurationSeconds: count },
   TASK_STARTED: { taskRef: reference, taskType: token },
   ANSWER_EDITED: {

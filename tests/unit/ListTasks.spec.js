@@ -21,6 +21,7 @@ const mockDraggable = {
 jest.mock('vuedraggable', () => ({ __esModule: true, default: mockDraggable }))
 jest.mock('vuex', () => ({ useStore: () => mockStore }))
 jest.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key) => key }) }))
+jest.mock('@/shared/utils/toast', () => ({ showError: jest.fn() }))
 jest.mock('@/ux/UserTest/components/FormDialog.vue', () => ({
   name: 'FormDialog',
   render: () => null,

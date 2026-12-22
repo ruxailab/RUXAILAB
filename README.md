@@ -254,8 +254,6 @@ RUXAILAB can connect to external services for eye tracking, sentiment analysis, 
 | Eye tracking frontend             | [web-eye-tracker-front](https://github.com/ruxailab/web-eye-tracker-front)                 | `VUE_APP_EYE_LAB_FRONTEND_URL`                 |
 | Eye tracking backend              | [eye-tracker-api](https://github.com/ruxailab/eye-tracker-api)                             | `VUE_APP_EYE_LAB_BACKEND_URL`                  |
 | Speech-to-text sentiment analysis | [sentiment-analysis-api](https://github.com/ruxailab/sentiment-analysis-api)               | `VUE_APP_TRANSCRIPTION_SENTIMENT_API_BASE_URL` |
-| Speech-to-text Transcriptions     | [transcription-api](https://github.com/ruxailab/transcription-api)                         | `VUE_APP_TRANSCRIPTION_API_BASE_URL`           |
-| Facial sentiment analysis         | [facial-sentiment-analysis-api](https://github.com/ruxailab/facial-sentiment-analysis-api) | `VUE_APP_FACIAL_SENTIMENT_API_BASE_URL`        |
 | PDF generation                    | [laravel-pdf-generator](https://github.com/ruxailab/laravel-pdf-generator)                 | `VUE_APP_LARAVEL_PDF`                          |
 | Video-call token server           | [video-call-server](https://github.com/ruxailab/video-call-server)                         | `VUE_APP_LIVEKIT_TOKEN_SERVER_URL`             |
 
@@ -284,16 +282,6 @@ Repositories:
 
 Follow the setup instructions in each repository to run the services.
 
-### Transcription API
-
-The transcription API provides the integration endpoint for speech-to-text functionality.
-
-Configure the base URL:
-
-```env
-VUE_APP_TRANSCRIPTION_API_BASE_URL=
-```
-
 Repository: [transcription-api](https://github.com/ruxailab/transcription-api).
 
 ### Transcription and Sentiment Analysis
@@ -307,20 +295,6 @@ VUE_APP_TRANSCRIPTION_SENTIMENT_API_BASE_URL=
 ```
 
 Repository: [sentiment-analysis-api](https://github.com/ruxailab/sentiment-analysis-api).
-
-### Facial Sentiment Analysis
-
-The facial sentiment analysis integration uses a separate API from the transcription and sentiment analysis service.
-
-Configure the base URL:
-
-```env
-VUE_APP_FACIAL_SENTIMENT_API_BASE_URL=
-```
-
-Set this variable to the URL of the facial sentiment analysis API in your environment.
-
-Repository: [facial-sentiment-analysis-api](https://github.com/ruxailab/facial-sentiment-analysis-api).
 
 ### PDF Generation
 

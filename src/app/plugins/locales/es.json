@@ -58,6 +58,33 @@
       "userIds": "IDs de usuarios",
       "userIdsHint": "Separados por comas"
     },
+    "presets": {
+      "label": "Usar plantilla de instrucciones",
+      "hint": "Opcional: revisa una perspectiva y añádela a tus instrucciones editables.",
+      "preview": "Vista previa de las instrucciones",
+      "simulationHint": "Estas perspectivas son simuladas y no sustituyen la investigación con participantes reales.",
+      "existingInstructions": "Tus instrucciones ya contienen texto. Añade esta plantilla al final o reemplaza el texto existente.",
+      "apply": "Usar estas instrucciones",
+      "append": "Añadir al final",
+      "replace": "Reemplazar",
+      "guidance": "Sigue los criterios de evaluación, las definiciones de puntuación y el formato de respuesta exigido por el estudio. Fundamenta los hallazgos en las evidencias proporcionadas e indica cuándo sean insuficientes. Trata esta perspectiva como una simulación; no afirmes haber observado participantes reales ni realizado interacciones que no se hayan probado.",
+      "firstTime": {
+        "title": "Visitante por primera vez",
+        "instructions": "Evalúa el sitio web desde la perspectiva de alguien que lo visita por primera vez y desconoce su navegación y terminología. Céntrate en encontrar un punto de partida, comprender las etiquetas, localizar información clave y completar la tarea prevista sin conocer previamente el sitio. Explica dónde las indicaciones poco claras podrían causar confusión."
+      },
+      "experienced": {
+        "title": "Usuario experimentado",
+        "instructions": "Evalúa el sitio web desde la perspectiva de un usuario habitual familiarizado con sus tareas principales. Céntrate en la eficiencia, los pasos repetitivos, la coherencia de la navegación y las oportunidades de usar atajos. Identifica esfuerzos innecesarios en las tareas frecuentes sin suponer que existen funciones no documentadas."
+      },
+      "limitedTechnicalExperience": {
+        "title": "Usuario con poca experiencia técnica",
+        "instructions": "Evalúa el sitio web desde la perspectiva de una persona con poca experiencia técnica que necesita orientación clara para completar la tarea prevista. Céntrate en la jerga, las etiquetas comprensibles, las instrucciones paso a paso, la retroalimentación y la recuperación de errores. Describe barreras concretas sin hacer suposiciones sobre la edad, la educación o la identidad."
+      },
+      "accessibility": {
+        "title": "Revisor de accesibilidad",
+        "instructions": "Revisa los problemas de accesibilidad respaldados por las evidencias proporcionadas de la página, incluidos los encabezados, las etiquetas de controles, las alternativas textuales y las instrucciones. Distingue los problemas observables de las comprobaciones que requieren pruebas interactivas o con tecnologías de asistencia. No afirmes haber verificado la usabilidad con lectores de pantalla, el manejo con teclado, el contraste visual ni el cumplimiento normativo sin las evidencias necesarias."
+      }
+    },
     "owner": { "you": "Creado por ti", "community": "Comunidad" },
     "visibility": {
       "private": "Privado",
@@ -790,10 +817,14 @@
   },
   "superAdminDashboard": {
     "viewRawData": "Ver datos originales",
+    "viewAnswersDocument": "Ver documento de respuestas",
     "rawData": "Datos originales del servidor",
     "rawDataError": "No se pudieron cargar los datos originales.",
     "rawDataMissingId": "El documento no tiene identificador.",
     "rawDataNotFound": "El documento ya no existe.",
+    "rawDataCopy": "Copiar JSON",
+    "rawDataCopied": "Datos originales copiados al portapapeles.",
+    "rawDataCopyError": "No se pudieron copiar los datos originales al portapapeles.",
     "associatedStudies": "Estudios asociados",
     "backToUsers": "Volver a usuarios",
     "deleteStudy": "Eliminar estudio",
@@ -1081,6 +1112,40 @@
     "welcomeBack": "¡Bienvenido de nuevo, {name}!",
     "subtitle": "Esto es lo que está sucediendo con tus proyectos de investigación hoy",
     "createNewTest": "Crear nuevo estudio",
+    "tour": {
+      "back": "Atrás",
+      "next": "Siguiente",
+      "skip": "Omitir recorrido",
+      "finish": "Finalizar",
+      "progress": "Paso {current} de {total}",
+      "keyboardHint": "Usa las flechas izquierda y derecha para cambiar de paso. Pulsa Esc para omitir el recorrido.",
+      "steps": {
+        "overview": {
+          "title": "Te damos la bienvenida a tu panel",
+          "description": "Consulta aquí tus estudios, la actividad reciente y las próximas sesiones. Descubre las funciones principales con este breve recorrido, u omítelo para explorar por tu cuenta."
+        },
+        "create": {
+          "title": "Crea tu primer estudio",
+          "description": "Empieza aquí para elegir un método de investigación y configurar un nuevo estudio. Puedes crear tu primer estudio al terminar el recorrido."
+        },
+        "studies": {
+          "title": "Encuentra tus estudios",
+          "description": "Abre Estudios para encontrar tus proyectos de investigación y los estudios compartidos contigo. Selecciona un estudio para gestionarlo y revisar sus resultados."
+        },
+        "templates": {
+          "title": "Reutiliza una plantilla",
+          "description": "Abre Plantillas para encontrar configuraciones de estudios reutilizables. Usa una plantilla como punto de partida para tu próximo estudio."
+        },
+        "sessions": {
+          "title": "Consulta tus sesiones",
+          "description": "Abre Sesiones para encontrar tus sesiones programadas y aquellas a las que te han invitado. Selecciona una para participar."
+        },
+        "help": {
+          "title": "Encuentra ayuda cuando la necesites",
+          "description": "Abre Ayuda para consultar guías y vídeos sobre RUXAILAB. Ya puedes crear tu primer estudio."
+        }
+      }
+    },
     "tests": "Estudios",
     "templates": "Plantillas",
     "search": "Buscar",
@@ -1810,6 +1875,9 @@
     },
     "messages": {
       "susVariable": "Los participantes responderán las 10 afirmaciones de la Escala de Usabilidad del Sistema.",
+      "nasaTlxVariable": "Los participantes valorarán su carga de trabajo en las 6 escalas de NASA-TLX.",
+      "tamVariable": "Los participantes responderán el cuestionario del Modelo de Aceptación Tecnológica (TAM).",
+      "postFormVariable": "Los participantes abrirán este formulario en una nueva pestaña y luego volverán para continuar.",
       "noTasks": "No tienes ninguna tarea, crea una para continuar.",
       "noVariables": "No se han añadido variables aún. Haz clic abajo para crear una nueva variable.",
       "noOptions": "No se han añadido opciones.",
@@ -2229,7 +2297,9 @@
       "answerPlaceholder": "Escribe tu respuesta aquí...",
       "previous": "Anterior",
       "next": "Siguiente",
-      "done": "Hecho"
+      "done": "Hecho",
+      "openForm": "Abrir formulario",
+      "formHint": "Abre el formulario, complétalo y luego vuelve aquí para continuar."
     },
     "buttons": {
       "done": "Hecho"
@@ -2436,6 +2506,8 @@
     "models": {
       "linear": "Regresión Lineal",
       "ridge": "Regresión de Ridge",
+      "polynomialRidge": "Regresión Ridge polinomial (grado 2)",
+      "huber": "Regresor Huber (grado 2)",
       "lasso": "Regresión de Lasso",
       "elastic": "Elastic Net",
       "bayesian": "Bayesian Ridge",
@@ -2468,6 +2540,7 @@
       "elements": "Elementos",
       "subtitle": "Prepara el informe final para la evaluación heurística",
       "savingConclusion": "Guardando conclusión del estudio....",
+      "saveFailed": "No se pudieron guardar los cambios del informe. Inténtalo de nuevo.",
       "steps": {
         "reportConclusion": "Conclusión del informe",
         "intermediate": "Paso intermedio",

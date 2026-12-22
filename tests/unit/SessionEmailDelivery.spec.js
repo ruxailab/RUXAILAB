@@ -55,6 +55,32 @@ describe('Session store email delivery', () => {
     )
   })
 
+  it('links the notification by in-app path and the email by full URL', async () => {
+    const send = failEmailsTo()
+    const dispatch = jest.fn()
+
+    await Session.actions.notifySessionMembers(
+      { getters, dispatch },
+      {
+        session: { id: 'session-1', title: 'Kickoff', message: '' },
+        members,
+        studyId: 'study-1',
+      },
+    )
+
+    const [, { notification }] = dispatch.mock.calls.find(
+      ([action]) => action === 'addNotification',
+    )
+    expect(notification.redirectsTo).toBe('/testview/study-1/session-1')
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          sessionLink: `${window.location.origin}/testview/study-1/session-1`,
+        }),
+      }),
+    )
+  })
+
   it('returns no failed emails when every email is sent', async () => {
     failEmailsTo()
 

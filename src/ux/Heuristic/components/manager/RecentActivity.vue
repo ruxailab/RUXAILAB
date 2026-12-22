@@ -21,7 +21,11 @@
       <div class="metric-value text-h3 font-weight-bold">
         {{ recentActivitiesCount }}
       </div>
-      <div class="metric-change text-caption" :class="changeColor">
+      <div
+        v-if="activityChange"
+        class="metric-change text-caption"
+        :class="changeColor"
+      >
         {{ activityChange }}
       </div>
     </div>
@@ -57,10 +61,12 @@ const router = useRouter()
 const { t } = useI18n()
 const { dateFnsLocale } = useDateLocale()
 
-// Navigate to activity section
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000
+
+// Open the study's logs: there is no separate activity page
 const navigateToActivity = () => {
   if (props.test?.id) {
-    router.push(`/heuristic/activity/${props.test.id}`)
+    router.push(`/heuristic/logs/${props.test.id}`)
   }
 }
 
@@ -101,19 +107,40 @@ const activities = computed(() => {
   }
 
   // Ordenar por fecha más reciente
-  return activityList.sort((a, b) => b.timestamp - a.timestamp).slice(0, 10)
+  return activityList.sort((a, b) => b.timestamp - a.timestamp)
 })
 
-// Computed para las nuevas métricas
-const recentActivitiesCount = computed(() => activities.value.length)
+// Activities in the last 7 days and in the 7 days before them
+const activityCounts = computed(() => {
+  const now = Date.now()
+  const counts = { current: 0, previous: 0 }
 
+  activities.value.forEach(({ timestamp }) => {
+    const age = now - timestamp.getTime()
+    if (age < WEEK_MS) counts.current++
+    else if (age < 2 * WEEK_MS) counts.previous++
+  })
+
+  return counts
+})
+
+const recentActivitiesCount = computed(() => activityCounts.value.current)
+
+// Change compared with the previous 7 days, hidden when there is nothing
+// to compare with
 const activityChange = computed(() => {
-  // Simular cambio porcentual
-  return recentActivitiesCount.value > 0 ? '+15%' : '0%'
+  const { current, previous } = activityCounts.value
+  if (previous === 0) return ''
+
+  const change = Math.round(((current - previous) / previous) * 100)
+  return change > 0 ? `+${change}%` : `${change}%`
 })
 
 const changeColor = computed(() => {
-  return recentActivitiesCount.value > 0 ? 'text-success' : 'text-grey'
+  const { current, previous } = activityCounts.value
+  if (current > previous) return 'text-success'
+  if (current < previous) return 'text-error'
+  return 'text-grey'
 })
 
 const lastActivityTime = computed(() => {

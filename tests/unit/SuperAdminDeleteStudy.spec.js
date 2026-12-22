@@ -24,14 +24,17 @@ describe('Superadmin study deletion', () => {
     wrapper = shallowMount(DeleteStudyButton, {
       props: { study: { id: 'chosen-study', testTitle: 'Chosen study' } },
       global: {
-        plugins: [createI18n({ legacy: false, locale: 'en', messages: { en } })],
+        plugins: [
+          createI18n({ legacy: false, locale: 'en', messages: { en } }),
+        ],
         renderStubDefaultSlot: true,
         stubs: {
           VBtn: {
             name: 'VBtn',
             props: ['disabled', 'loading'],
             emits: ['click'],
-            template: '<button :disabled="disabled" @click="$emit(\'click\', $event)"><slot /></button>',
+            template:
+              '<button :disabled="disabled" @click="$emit(\'click\', $event)"><slot /></button>',
           },
           VDialog: {
             props: ['modelValue'],
@@ -43,20 +46,28 @@ describe('Superadmin study deletion', () => {
           VCardActions: true,
           VSpacer: true,
           VAlert: true,
+          VTooltip: {
+            template: '<span><slot name="activator" :props="{}" /></span>',
+          },
         },
       },
     })
   }
-  const openDialog = () => wrapper.find('[aria-label="Delete study"]').trigger('click')
-  const confirmButton = () => wrapper.findAll('button').find((button) => button.text() === 'Delete')
+  const openDialog = () =>
+    wrapper.find('[aria-label="Delete study"]').trigger('click')
+  const confirmButton = () =>
+    wrapper.findAll('button').find((button) => button.text() === 'Delete')
 
-  it.each([1, 2, null])('does not expose this action for access level %s', (accessLevel) => {
-    store.getters.user = accessLevel === null ? null : { accessLevel }
-    mountButton()
+  it.each([1, 2, null])(
+    'does not expose this action for access level %s',
+    (accessLevel) => {
+      store.getters.user = accessLevel === null ? null : { accessLevel }
+      mountButton()
 
-    expect(wrapper.find('[aria-label="Delete study"]').exists()).toBe(false)
-    expect(store.dispatch).not.toHaveBeenCalled()
-  })
+      expect(wrapper.find('[aria-label="Delete study"]').exists()).toBe(false)
+      expect(store.dispatch).not.toHaveBeenCalled()
+    },
+  )
 
   it('requires confirmation naming the chosen study before deletion', async () => {
     mountButton()
@@ -70,7 +81,8 @@ describe('Superadmin study deletion', () => {
     await flushPromises()
 
     expect(store.dispatch).toHaveBeenCalledWith('deleteStudy', {
-      id: 'chosen-study', testTitle: 'Chosen study',
+      id: 'chosen-study',
+      testTitle: 'Chosen study',
     })
     expect(wrapper.emitted('deleted')).toEqual([['chosen-study']])
   })
@@ -78,7 +90,10 @@ describe('Superadmin study deletion', () => {
   it('allows cancellation without deleting anything', async () => {
     mountButton()
     await openDialog()
-    await wrapper.findAll('button').find((button) => button.text() === 'Cancel').trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Cancel')
+      .trigger('click')
 
     expect(store.dispatch).not.toHaveBeenCalled()
     expect(wrapper.emitted('deleted')).toBeUndefined()
@@ -102,8 +117,10 @@ describe('Superadmin study deletion', () => {
     await openDialog()
     store.getters.user.accessLevel = 1
     await wrapper.vm.$nextTick()
-    wrapper.findAllComponents({ name: 'VBtn' })
-      .find((button) => button.text() === 'Delete').vm.$emit('click')
+    wrapper
+      .findAllComponents({ name: 'VBtn' })
+      .find((button) => button.text() === 'Delete')
+      .vm.$emit('click')
     await flushPromises()
 
     expect(store.dispatch).not.toHaveBeenCalled()
@@ -112,10 +129,17 @@ describe('Superadmin study deletion', () => {
 
   it('prevents duplicate submissions while deletion is pending', async () => {
     let finish
-    store.dispatch.mockImplementation(() => new Promise((resolve) => { finish = resolve }))
+    store.dispatch.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve
+        }),
+    )
     mountButton()
     await openDialog()
-    const confirm = wrapper.findAllComponents({ name: 'VBtn' }).find((button) => button.text() === 'Delete')
+    const confirm = wrapper
+      .findAllComponents({ name: 'VBtn' })
+      .find((button) => button.text() === 'Delete')
     confirm.vm.$emit('click')
     confirm.vm.$emit('click')
     expect(store.dispatch).toHaveBeenCalledTimes(1)

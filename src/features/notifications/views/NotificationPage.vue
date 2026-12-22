@@ -184,7 +184,10 @@ import NotificationItem from '@/features/notifications/components/NotificationIt
 import { matchesSearch } from '@/shared/utils/searchUtils'
 import { getInviteAcceptanceDestination } from '@/shared/utils/studyNavigation'
 import { showError } from '@/shared/utils/toast'
-import { NOTIFICATION_TYPES } from '../utils/notificationUtils'
+import {
+  NOTIFICATION_TYPES,
+  getNotificationPath,
+} from '../utils/notificationUtils'
 
 const store = useStore()
 const router = useRouter()
@@ -364,7 +367,7 @@ const goToNotificationRedirect = async (notification) => {
   if (!notification?.redirectsTo) return
 
   invite.value = null
-  let redirectTo = notification.redirectsTo
+  const redirectTo = getNotificationPath(notification.redirectsTo)
   let acceptedInvite = false
   let acceptedStudy = null
 
@@ -446,17 +449,10 @@ const goToNotificationRedirect = async (notification) => {
     return
   }
 
-  let url = redirectTo
-
-  if (!url.startsWith('http')) {
-    const baseUrl = globalThis.location.origin
-    const path = url.startsWith('/') ? url : `/${url}`
-
-    url = baseUrl + path
-  }
+  if (!redirectTo) return
 
   try {
-    globalThis.open(url, '_blank')
+    globalThis.open(`${globalThis.location.origin}${redirectTo}`, '_blank')
   } catch {
     // Ignore browser popup errors for ordinary notifications.
   }
