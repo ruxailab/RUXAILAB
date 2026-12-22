@@ -340,28 +340,52 @@
 
                 <template #[`item.actions`]="{ item }">
                   <div class="row-actions">
-                    <v-btn
-                      icon="mdi-code-json"
-                      size="small"
-                      variant="text"
-                      :aria-label="$t('superAdminDashboard.viewRawData')"
-                      @click.stop="openRawData('users', item.id)"
-                    />
-                    <v-btn
-                      icon="mdi-pencil-outline"
-                      size="small"
-                      variant="text"
-                      :aria-label="$t('superAdminDashboard.editUser')"
-                      @click.stop="editUser(item)"
-                    />
-                    <v-btn
-                      icon="mdi-trash-can-outline"
-                      size="small"
-                      variant="text"
-                      color="error"
-                      :aria-label="$t('superAdminDashboard.deleteUser')"
-                      @click.stop="confirmDelete(item)"
-                    />
+                    <v-tooltip
+                      location="top"
+                      :text="$t('superAdminDashboard.viewRawData')"
+                    >
+                      <template #activator="{ props: tooltipProps }">
+                        <v-btn
+                          v-bind="tooltipProps"
+                          icon="mdi-code-json"
+                          size="small"
+                          variant="text"
+                          :aria-label="$t('superAdminDashboard.viewRawData')"
+                          @click.stop="openRawData('users', item.id)"
+                        />
+                      </template>
+                    </v-tooltip>
+                    <v-tooltip
+                      location="top"
+                      :text="$t('superAdminDashboard.editUser')"
+                    >
+                      <template #activator="{ props: tooltipProps }">
+                        <v-btn
+                          v-bind="tooltipProps"
+                          icon="mdi-pencil-outline"
+                          size="small"
+                          variant="text"
+                          :aria-label="$t('superAdminDashboard.editUser')"
+                          @click.stop="editUser(item)"
+                        />
+                      </template>
+                    </v-tooltip>
+                    <v-tooltip
+                      location="top"
+                      :text="$t('superAdminDashboard.deleteUser')"
+                    >
+                      <template #activator="{ props: tooltipProps }">
+                        <v-btn
+                          v-bind="tooltipProps"
+                          icon="mdi-trash-can-outline"
+                          size="small"
+                          variant="text"
+                          color="error"
+                          :aria-label="$t('superAdminDashboard.deleteUser')"
+                          @click.stop="confirmDelete(item)"
+                        />
+                      </template>
+                    </v-tooltip>
                   </div>
                 </template>
 
@@ -506,35 +530,97 @@
 
                 <template #[`item.actions`]="{ item }">
                   <div class="row-actions">
-                    <v-btn
-                      icon="mdi-code-json"
-                      size="small"
-                      variant="text"
-                      :aria-label="$t('superAdminDashboard.viewRawData')"
-                      @click="openRawData('tests', item.id)"
-                    />
-                    <v-btn
-                      icon="mdi-information-outline"
-                      size="small"
-                      variant="text"
-                      :aria-label="$t('superAdminDashboard.studyDetails')"
-                      @click="openStudyDetails(item)"
-                    />
-                    <v-btn
-                      icon="mdi-calendar-clock"
-                      size="small"
-                      variant="text"
-                      :disabled="!item.responseCount"
-                      :aria-label="$t('superAdminDashboard.viewResponseDates')"
-                      @click="openResponseDates(item)"
-                    />
-                    <v-btn
-                      icon="mdi-arrow-top-right"
-                      size="small"
-                      variant="text"
-                      :aria-label="$t('superAdminDashboard.openStudy')"
-                      @click="openManager(item)"
-                    />
+                    <v-tooltip
+                      location="top"
+                      :text="$t('superAdminDashboard.viewAnswersDocument')"
+                    >
+                      <template #activator="{ props: tooltipProps }">
+                        <span
+                          v-bind="tooltipProps"
+                          class="row-action-tooltip-target"
+                        >
+                          <v-btn
+                            icon="mdi-text-box-search-outline"
+                            size="small"
+                            variant="text"
+                            :disabled="!item.answersDocId"
+                            :aria-label="
+                              $t('superAdminDashboard.viewAnswersDocument')
+                            "
+                            @click.stop="
+                              openRawData('answers', item.answersDocId)
+                            "
+                          />
+                        </span>
+                      </template>
+                    </v-tooltip>
+                    <v-tooltip
+                      location="top"
+                      :text="$t('superAdminDashboard.viewRawData')"
+                    >
+                      <template #activator="{ props: tooltipProps }">
+                        <v-btn
+                          v-bind="tooltipProps"
+                          icon="mdi-code-json"
+                          size="small"
+                          variant="text"
+                          :aria-label="$t('superAdminDashboard.viewRawData')"
+                          @click="openRawData('tests', item.id)"
+                        />
+                      </template>
+                    </v-tooltip>
+                    <v-tooltip
+                      location="top"
+                      :text="$t('superAdminDashboard.studyDetails')"
+                    >
+                      <template #activator="{ props: tooltipProps }">
+                        <v-btn
+                          v-bind="tooltipProps"
+                          icon="mdi-information-outline"
+                          size="small"
+                          variant="text"
+                          :aria-label="$t('superAdminDashboard.studyDetails')"
+                          @click="openStudyDetails(item)"
+                        />
+                      </template>
+                    </v-tooltip>
+                    <v-tooltip
+                      location="top"
+                      :text="$t('superAdminDashboard.viewResponseDates')"
+                    >
+                      <template #activator="{ props: tooltipProps }">
+                        <span
+                          v-bind="tooltipProps"
+                          class="row-action-tooltip-target"
+                        >
+                          <v-btn
+                            icon="mdi-calendar-clock"
+                            size="small"
+                            variant="text"
+                            :disabled="!item.responseCount"
+                            :aria-label="
+                              $t('superAdminDashboard.viewResponseDates')
+                            "
+                            @click="openResponseDates(item)"
+                          />
+                        </span>
+                      </template>
+                    </v-tooltip>
+                    <v-tooltip
+                      location="top"
+                      :text="$t('superAdminDashboard.openStudy')"
+                    >
+                      <template #activator="{ props: tooltipProps }">
+                        <v-btn
+                          v-bind="tooltipProps"
+                          icon="mdi-arrow-top-right"
+                          size="small"
+                          variant="text"
+                          :aria-label="$t('superAdminDashboard.openStudy')"
+                          @click="openManager(item)"
+                        />
+                      </template>
+                    </v-tooltip>
                     <DeleteStudyButton :study="item" @deleted="loadDashboard" />
                   </div>
                 </template>
@@ -2184,6 +2270,10 @@ onMounted(loadDashboard)
   display: flex;
   justify-content: flex-end;
   gap: 2px;
+}
+
+.row-action-tooltip-target {
+  display: inline-flex;
 }
 
 .user-detail-link {
