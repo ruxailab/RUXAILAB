@@ -15,6 +15,7 @@ export default class TaskAnswer {
     moderatorAudioURL,
     screenRecordURL,
     webcamRecordURL,
+    browserTrackingURL,
     irisTrackingData,
     postAnswer,
     susAnswers,
@@ -22,9 +23,12 @@ export default class TaskAnswer {
     tamAnswers,
     sartAnswers,
     sentimentDocId,
+    multimodalSentimentDocId,
     screenSize,
     audioSize,
     webcamSize,
+    browserTrackingSize,
+    browserTrackingSummary,
     markers,
     segments,
     syncedStart,
@@ -43,6 +47,7 @@ export default class TaskAnswer {
     this.moderatorAudioURL = moderatorAudioURL ?? null
     this.screenRecordURL = screenRecordURL ?? null
     this.webcamRecordURL = webcamRecordURL ?? null
+    this.browserTrackingURL = browserTrackingURL ?? null
     this.postAnswer = postAnswer ?? null
     this.irisTrackingData = irisTrackingData ?? []
     this.susAnswers = susAnswers ?? []
@@ -58,9 +63,12 @@ export default class TaskAnswer {
       this.sartAnswers = new SartAnswer()
     }
     this.sentimentDocId = sentimentDocId ?? null
+    this.multimodalSentimentDocId = multimodalSentimentDocId ?? null
     this.screenSize = screenSize ?? null
     this.audioSize = audioSize ?? null
     this.webcamSize = webcamSize ?? null
+    this.browserTrackingSize = browserTrackingSize ?? null
+    this.browserTrackingSummary = browserTrackingSummary ?? null
     this.markers = markers ?? []
     this.segments = segments ?? []
     this.syncedStart = syncedStart ?? false
@@ -73,6 +81,31 @@ export default class TaskAnswer {
 
   static toModel(data) {
     return new TaskAnswer(data)
+  }
+
+  /**
+   * Keep server-written browser tracking artifacts when the local task never
+   * loaded them (ingest runs out-of-band from the study client).
+   *
+   * @param {TaskAnswer|object} local
+   * @param {TaskAnswer|object|null|undefined} server
+   * @returns {TaskAnswer}
+   */
+  static withPreservedBrowserTracking(local, server) {
+    const task =
+      local instanceof TaskAnswer ? local : TaskAnswer.toModel(local || {})
+    if (!server || task.browserTrackingURL) return task
+    const saved =
+      server instanceof TaskAnswer ? server : TaskAnswer.toModel(server)
+    if (!saved.browserTrackingURL) return task
+    task.browserTrackingURL = saved.browserTrackingURL
+    if (task.browserTrackingSize == null) {
+      task.browserTrackingSize = saved.browserTrackingSize ?? null
+    }
+    if (task.browserTrackingSummary == null) {
+      task.browserTrackingSummary = saved.browserTrackingSummary ?? null
+    }
+    return task
   }
 
   toFirestore() {
@@ -114,6 +147,7 @@ export default class TaskAnswer {
           ? this.sartAnswers.toFirestore()
           : this.sartAnswers,
       sentimentDocId: this.sentimentDocId,
+      multimodalSentimentDocId: this.multimodalSentimentDocId,
       screenSize: this.screenSize,
       audioSize: this.audioSize,
       webcamSize: this.webcamSize,
@@ -128,6 +162,16 @@ export default class TaskAnswer {
     if (this.endedAt != null) payload.endedAt = this.endedAt
     if (this.participationMode != null) {
       payload.participationMode = this.participationMode
+    }
+    // Same for browser-tracking ingest: never clobber server values with null.
+    if (this.browserTrackingURL != null) {
+      payload.browserTrackingURL = this.browserTrackingURL
+    }
+    if (this.browserTrackingSize != null) {
+      payload.browserTrackingSize = this.browserTrackingSize
+    }
+    if (this.browserTrackingSummary != null) {
+      payload.browserTrackingSummary = this.browserTrackingSummary
     }
     return payload
   }

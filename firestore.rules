@@ -186,6 +186,11 @@ service cloud.firestore {
         allow write: if false;
       }
 
+      // Short-lived browser-signal capture sessions. Admin SDK only.
+      match /browserSignalSessions/{sessionId} {
+        allow read, write: if false;
+      }
+
     }
 
     match /answers/{answerId} {
@@ -281,6 +286,12 @@ service cloud.firestore {
     }
     match /transcriptions/{document=**} {
       allow read, write: if signedIn();
+    }
+    // Per-task Architecture B result shown in the unmoderated session view.
+    // The client loads one document by id. Cloud Functions persist and delete it.
+    match /multimodalSentiment/{document=**} {
+      allow get: if signedIn();
+      allow list, write: if false;
     }
     match /jobs/{jobId} {
       // A queued job names the participant, the study and the answers

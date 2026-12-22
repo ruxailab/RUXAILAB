@@ -28,6 +28,7 @@ const TASK_EVENTS = new Set([
   'TASK_STARTED',
   'TASK_ATTEMPT_FINISHED',
   'MEDIA_RECORDING_OUTCOME',
+  'BROWSER_SIGNAL_CAPTURE_ATTACHED',
 ])
 const STAGES = ['preTest', 'postTest']
 
@@ -134,6 +135,9 @@ const taskSummary = (events) => {
     if (event.eventType !== 'MEDIA_RECORDING_OUTCOME') continue
     recordings[event.details?.mediaType] = event.details?.outcome
   }
+  const browserSignal = events
+    .filter((event) => event.eventType === 'BROWSER_SIGNAL_CAPTURE_ATTACHED')
+    .at(-1)
   const typed = events.find((event) => event.details?.taskType)
   return {
     started: events.some((event) => event.eventType === 'TASK_STARTED'),
@@ -147,6 +151,7 @@ const taskSummary = (events) => {
       .flatMap((event) => event.details?.items || [])
       .reduce((total, item) => total + (Number(item?.changes) || 0), 0),
     recordings,
+    browserSignalOutcome: browserSignal?.details?.outcome || null,
   }
 }
 

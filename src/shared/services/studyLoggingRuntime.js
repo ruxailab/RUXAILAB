@@ -322,6 +322,14 @@ export const createStudyLoggingRuntime = ({
         return null
       }
     },
+    async browserSignalCaptureAttached(details) {
+      if (!ownerUid || !studyId) return null
+      try {
+        return await record('BROWSER_SIGNAL_CAPTURE_ATTACHED', details)
+      } catch {
+        return null
+      }
+    },
     async taskStarted(taskIndex, occurredAt) {
       if (
         !ownerUid ||

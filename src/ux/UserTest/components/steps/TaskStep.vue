@@ -734,6 +734,11 @@ import TamForm2 from '@/ux/UserTest/components/TamForm2.vue'
 import TamForm3 from '@/ux/UserTest/components/TamForm3.vue'
 import sartForm from '@/ux/UserTest/components/sartForm.vue'
 import { isReturnToTaskOnlyType } from '@/ux/UserTest/utils/mobileTaskPageState'
+import { mintBrowserSignalToken } from '@/ux/UserTest/services/browserSignalCaptureClient'
+import {
+  browserSignalCaptureBaseUrl,
+  buildBrowserSignalCaptureOpenUrl,
+} from '@/ux/UserTest/utils/browserSignalCaptureUrl'
 
 const { t } = useI18n()
 
@@ -754,6 +759,7 @@ const props = defineProps({
   sartAnswers: Object,
   testId: String,
   userDocId: String,
+  answersDocId: { type: String, default: '' },
   taskIndex: Number,
   submitted: Boolean,
   doneTaskDisabled: Boolean,
@@ -766,7 +772,60 @@ const props = defineProps({
   resumeAtStageThree: { type: Boolean, default: false },
   activateMobileTask: { type: Function, default: null },
   submitMobileOutcome: { type: Function, default: null },
+  reportBrowserSignalCapture: { type: Function, default: null },
 })
+
+// Prepare the capture session while the participant is reading the task
+// instructions. This keeps the token request out of the click-to-open path in
+// the common case, so the task tab can be opened directly at its final URL.
+const captureAuth = ref(null)
+let captureAuthPromise = null
+let captureAuthRequestKey = ''
+
+function captureRequestKey() {
+  return [
+    props.preview,
+    props.task?.hasMouseTracking,
+    props.testId,
+    props.answersDocId,
+    props.taskIndex,
+    props.task?.id,
+  ].join(':')
+}
+
+watch(
+  captureRequestKey,
+  (requestKey) => {
+    captureAuth.value = null
+    captureAuthPromise = null
+    captureAuthRequestKey = requestKey
+
+    if (
+      props.preview ||
+      !props.task?.hasMouseTracking ||
+      !props.testId ||
+      !props.answersDocId ||
+      !Number.isInteger(props.taskIndex) ||
+      !browserSignalCaptureBaseUrl()
+    ) {
+      return
+    }
+
+    captureAuthPromise = mintBrowserSignalToken({
+      studyId: props.testId,
+      answerId: props.answersDocId,
+      taskIndex: props.taskIndex,
+      taskId: props.task?.id,
+    })
+      .then((auth) => {
+        if (captureAuthRequestKey === requestKey) captureAuth.value = auth
+        return auth
+      })
+      .catch(() => null)
+  },
+  { immediate: true },
+)
+
 const emit = defineEmits([
   'done',
   'couldNotFinish',
@@ -1102,6 +1161,44 @@ function taskLinkUrl() {
     : `https://${link}`
 }
 
+function resolveTaskOpenUrl(captureAuth = null) {
+  return buildBrowserSignalCaptureOpenUrl({
+    taskLinkUrl: taskLinkUrl(),
+    hasMouseTracking: !!props.task?.hasMouseTracking,
+    preview: props.preview,
+    token: captureAuth?.token || '',
+    captureSessionId: captureAuth?.captureSessionId || '',
+    studyId: props.testId || '',
+    taskIndex: props.taskIndex,
+  })
+}
+
+async function mintCaptureAuthIfNeeded() {
+  if (
+    props.preview ||
+    !props.task?.hasMouseTracking ||
+    !props.testId ||
+    !props.answersDocId ||
+    !Number.isInteger(props.taskIndex)
+  ) {
+    return null
+  }
+  if (captureAuth.value) return captureAuth.value
+  if (captureAuthRequestKey === captureRequestKey() && captureAuthPromise) {
+    return captureAuthPromise
+  }
+  return null
+}
+
+function reportCaptureSkipped() {
+  if (typeof props.reportBrowserSignalCapture !== 'function') return
+  if (!Number.isInteger(props.taskIndex)) return
+  props.reportBrowserSignalCapture({
+    taskRef: `task:${props.taskIndex}`,
+    outcome: 'skipped',
+  })
+}
+
 function releaseTaskWindow() {
   const opened = taskToolWindow
   if (postFormUsesTaskWindow) {
@@ -1134,19 +1231,58 @@ function shouldAutoOpenTaskPage() {
   return props.autoOpenTaskLink || mobileSession
 }
 
-function openTaskPageWindow() {
-  const url = taskLinkUrl()
-  if (!url) return null
-  const opened = window.open(url, '_blank')
-  if (!opened) return null
+async function openTaskPageWindow() {
+  const needsCapture =
+    !!props.task?.hasMouseTracking && !!browserSignalCaptureNeedsHost()
+  // Open synchronously so the browser keeps the user-gesture popup allowance
+  // while we mint the short-lived token.
+  const placeholderUrl = needsCapture ? 'about:blank' : resolveTaskOpenUrl(null)
+  if (!placeholderUrl && !needsCapture) return null
+
+  const opened = window.open(
+    needsCapture ? 'about:blank' : placeholderUrl,
+    '_blank',
+  )
+  if (!opened) {
+    if (needsCapture && !props.preview) reportCaptureSkipped()
+    return null
+  }
+
   hasOpenedTool.value = true
   if (props.mobileInstructionsEnabled) taskToolWindow = opened
+
+  if (needsCapture) {
+    const captureAuth = await mintCaptureAuthIfNeeded()
+    if (!props.preview && !captureAuth?.token) {
+      reportCaptureSkipped()
+    }
+    const url = resolveTaskOpenUrl(captureAuth)
+    if (!url) {
+      try {
+        opened.close()
+      } catch {
+        /* best-effort */
+      }
+      return null
+    }
+    try {
+      opened.location.href = url
+    } catch {
+      if (!props.preview) reportCaptureSkipped()
+      return null
+    }
+  }
+
   return opened
 }
 
-function openTaskPage() {
+function browserSignalCaptureNeedsHost() {
+  return Boolean(browserSignalCaptureBaseUrl())
+}
+
+async function openTaskPage() {
   if (!shouldAutoOpenTaskPage()) return
-  openTaskPageWindow()
+  await openTaskPageWindow()
 }
 
 async function notifyMobileActivation() {
@@ -1225,7 +1361,7 @@ async function proceedWithTaskStart({ skipScreen = false } = {}) {
     return false
   }
   // Sharing prompts finish first. The task page opens only after that.
-  openTaskPage()
+  await openTaskPage()
   await notifyMobileActivation()
   return true
 }
@@ -1275,8 +1411,8 @@ function openPostFormIfNeeded() {
   }
 }
 
-function openTool() {
-  openTaskPageWindow()
+async function openTool() {
+  await openTaskPageWindow()
 }
 
 const showPostForm = ref({ userCompleted: undefined })

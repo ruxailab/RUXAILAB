@@ -99,6 +99,19 @@ export function canRunTranscription(task) {
   return Boolean(task?.audioRecordURL || task?.moderatorAudioURL)
 }
 
+export function canRunMultimodalSentiment(task) {
+  return Boolean(
+    webcamMediaUrl(task) ||
+      mediaUrl(task?.audioRecordURL) ||
+      mediaUrl(task?.screenRecordURL) ||
+      mediaUrl(task?.browserTrackingURL),
+  )
+}
+
+export function hasMultimodalSentimentResult(task) {
+  return Boolean(task?.multimodalSentimentDocId)
+}
+
 export function hasFacialSentimentResult(task, contribution) {
   if (hasNumericSignal(contribution?.facial, [
     'Happy',
