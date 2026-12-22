@@ -74,7 +74,7 @@
     "wavesurfer.js": "^7.12.12"
   },
   "devDependencies": {
-    "@babel/core": "^7.29.19",
+    "@babel/core": "^7.29.21",
     "@babel/eslint-parser": "^7.29.9",
     "@babel/plugin-proposal-optional-chaining": "^7.21.0",
     "@firebase/rules-unit-testing": "^5.0.2",
@@ -100,7 +100,7 @@
     "husky": "^9.1.7",
     "jsonc-eslint-parser": "^3.3.2",
     "lint-staged": "^17.7.0",
-    "prettier": "^3.10.2",
+    "prettier": "^3.10.3",
     "sass": "~1.32.6",
     "sass-loader": "~8.0.0",
     "unplugin-vue-components": "^32.1.0",
