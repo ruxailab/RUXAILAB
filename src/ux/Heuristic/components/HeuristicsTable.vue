@@ -40,25 +40,27 @@
     <!-- Heuristics Cards -->
     <v-row>
       <v-col
-        v-for="(heuristic, index) in filteredHeuristics"
+        v-for="heuristic in filteredHeuristics"
         :key="heuristic.id"
         cols="12"
       >
         <v-card
           elevation="2"
           class="heuristic-card"
-          :class="{ expanded: itemSelect === index }"
+          :class="{ expanded: itemSelect === getRealIndex(heuristic) }"
         >
           <!-- Heuristic Header -->
           <v-card-title class="d-flex pa-4 heuristic-header">
             <v-btn
               :icon="
-                itemSelect === index ? 'mdi-chevron-up' : 'mdi-chevron-down'
+                itemSelect === getRealIndex(heuristic)
+                  ? 'mdi-chevron-up'
+                  : 'mdi-chevron-down'
               "
               variant="text"
               size="small"
               class="me-3 toggle-btn"
-              @click="toggleHeuristic(index)"
+              @click="toggleHeuristic(heuristic)"
             />
             <div class="heuristic-info">
               <h3
@@ -84,10 +86,13 @@
                 size="small"
                 color="accent"
                 :disabled="
-                  index === 0 || props.isTemplate || testAnswerDocLength > 0
+                  isSearchActive ||
+                  getRealIndex(heuristic) <= 0 ||
+                  props.isTemplate ||
+                  testAnswerDocLength > 0
                 "
                 class="action-btn"
-                @click="moveItemUp(index)"
+                @click="moveItemUp(heuristic)"
               >
                 <v-icon>mdi-arrow-up</v-icon>
                 <v-tooltip activator="parent" location="top">
@@ -100,12 +105,13 @@
                 size="small"
                 color="accent"
                 :disabled="
-                  index === filteredHeuristics.length - 1 ||
+                  isSearchActive ||
+                  getRealIndex(heuristic) >= heuristics.length - 1 ||
                   props.isTemplate ||
                   testAnswerDocLength > 0
                 "
                 class="action-btn"
-                @click="moveItemDown(index)"
+                @click="moveItemDown(heuristic)"
               >
                 <v-icon>mdi-arrow-down</v-icon>
                 <v-tooltip activator="parent" location="top">
@@ -119,7 +125,7 @@
                 color="accent"
                 :disabled="props.isTemplate || testAnswerDocLength > 0"
                 class="action-btn"
-                @click="setupQuestion(index)"
+                @click="setupQuestion(heuristic)"
               >
                 <v-icon>mdi-plus</v-icon>
                 <v-tooltip activator="parent" location="top">
@@ -155,7 +161,7 @@
                   color="error"
                   :disabled="props.isTemplate || testAnswerDocLength > 0"
                   class="action-btn"
-                  @click="deleteHeuristic(index)"
+                  @click="deleteHeuristic(heuristic)"
                 >
                   <v-icon>mdi-delete</v-icon>
                 </v-btn>
@@ -173,7 +179,7 @@
 
           <!-- Expanded Content -->
           <v-expand-transition>
-            <div v-if="itemSelect === index">
+            <div v-if="itemSelect === getRealIndex(heuristic)">
               <v-divider />
               <v-card-text class="pa-4">
                 <!-- Updated Questions Header - Matches heuristic header style -->
@@ -276,7 +282,12 @@
                               <!-- Updated Add Description Button -->
                               <AddDescBtn
                                 v-if="!isTemplate"
-                                :ref="(el) => (descBtn[index] = el)"
+                                :ref="
+                                  (el) => {
+                                    const i = getRealIndex(heuristic)
+                                    if (i !== -1) descBtn[i] = el
+                                  }
+                                "
                                 :question-index="questionSelect"
                                 :heuristic-index="itemSelect"
                                 class="add-desc-btn"
@@ -431,7 +442,7 @@
                     variant="outlined"
                     prepend-icon="mdi-plus"
                     :disabled="props.isTemplate || testAnswerDocLength > 0"
-                    @click="setupQuestion(index)"
+                    @click="setupQuestion(heuristic)"
                   >
                     {{ $t('HeuristicsTable.titles.addNewQuestion') }}
                   </v-btn>
@@ -592,7 +603,11 @@
               rows="3"
               auto-grow
             />
-            <v-alert v-else-if="dialogEdit" type="error" class="mt-4">
+            <v-alert
+              v-if="dialogEdit && !itemEdit && !isDialogClosing"
+              type="error"
+              class="mt-4"
+            >
               {{ $t('HeuristicsTable.errors.failedToLoadEditForm') }}
             </v-alert>
           </v-form>
@@ -715,11 +730,14 @@ const headers = ref([
   },
 ])
 
+const hasRequiredText = (v) =>
+  typeof v === 'string' ? v.trim().length > 0 : Boolean(v)
+
 const nameRequired = ref([
-  (v) => !!v || t('HeuristicsTable.validation.nameRequired'),
+  (v) => hasRequiredText(v) || t('HeuristicsTable.validation.nameRequired'),
 ])
 const questionRequired = ref([
-  (v) => !!v || t('HeuristicsTable.validation.questionRequired'),
+  (v) => hasRequiredText(v) || t('HeuristicsTable.validation.questionRequired'),
 ])
 
 const test = computed(() => store.getters.test)
@@ -830,12 +848,20 @@ onMounted(() => {
   heuristicForm.value.total = heuristicForm.value.questions.length
 })
 
-const toggleHeuristic = (index) => {
+const isSearchActive = computed(() => Boolean((search.value ?? '').trim()))
+
+const getRealIndex = (heuristic) =>
+  heuristics.value.findIndex((h) => h.id === heuristic?.id)
+
+const toggleHeuristic = (heuristic) => {
+  const index = getRealIndex(heuristic)
+  if (index === -1) return
   itemSelect.value = itemSelect.value === index ? null : index
 }
 
-const moveItemUp = (index) => {
-  if (props.isTemplate) return
+const moveItemUp = (heuristic) => {
+  if (props.isTemplate || isSearchActive.value) return
+  const index = getRealIndex(heuristic)
   if (index > 0) {
     const newHeuristics = [...heuristics.value]
     const itemToMove = newHeuristics[index]
@@ -853,9 +879,10 @@ const moveItemUp = (index) => {
   }
 }
 
-const moveItemDown = (index) => {
-  if (props.isTemplate) return
-  if (index < filteredHeuristics.value.length - 1) {
+const moveItemDown = (heuristic) => {
+  if (props.isTemplate || isSearchActive.value) return
+  const index = getRealIndex(heuristic)
+  if (index !== -1 && index < heuristics.value.length - 1) {
     const newHeuristics = [...heuristics.value]
     const itemToMove = newHeuristics[index]
     const itemBelow = newHeuristics[index + 1]
@@ -872,8 +899,10 @@ const moveItemDown = (index) => {
   }
 }
 
-const deleteHeuristic = (index) => {
+const deleteHeuristic = (heuristic) => {
   if (props.isTemplate) return
+  const index = getRealIndex(heuristic)
+  if (index === -1) return
   deleteMessage.value = `${t('alerts.deleteHeuristic')} "${
     heuristics.value[index].title
   }"?`
@@ -962,9 +991,10 @@ const editDescription = (desc) => {
   }
 }
 
-const setupQuestion = (heuristicIndex) => {
+const setupQuestion = (heuristic) => {
   if (props.isTemplate) return
-  if (!heuristics.value[heuristicIndex]) {
+  const heuristicIndex = getRealIndex(heuristic)
+  if (heuristicIndex === -1 || !heuristics.value[heuristicIndex]) {
     showError('HeuristicsTable.errors.invalidHeuristic')
     return
   }
@@ -1000,36 +1030,43 @@ const deleteItem = (item) => {
   dialogDelete.value = true
 }
 
-const addHeuris = () => {
+/** Validates a Vuetify 3 async form ref and returns whether all rules passed. */
+const isFormValid = async (formRef) => {
+  if (!formRef) return false
+  const result = await formRef.validate()
+  return Boolean(result?.valid)
+}
+
+const addHeuris = async () => {
   if (props.isTemplate) return
-  if (formHeurisRef.value.validate()) {
-    dialogHeuris.value = false
-    const questionTitle = heuristicForm.value.questionTitle.trim()
-    const questions = questionTitle
-      ? [
-          {
-            id: 0,
-            title: questionTitle,
-            comparison: [],
-            descriptions: [],
-          },
-        ]
-      : []
-    const newHeuristics = [
-      ...heuristics.value,
-      {
-        id: heuristicForm.value.id,
-        title: heuristicForm.value.title,
-        description: heuristicForm.value.description,
-        total: questions.length,
-        questions,
-      },
-    ]
-    store.dispatch('setHeuristics', newHeuristics)
-    itemSelect.value = newHeuristics.length - 1
-    formHeurisRef.value.resetValidation()
-    emit('change')
-  }
+  if (!(await isFormValid(formHeurisRef.value))) return
+
+  const questionTitle = (heuristicForm.value.questionTitle || '').trim()
+  const questions = questionTitle
+    ? [
+        {
+          id: 0,
+          title: questionTitle,
+          comparison: [],
+          descriptions: [],
+        },
+      ]
+    : []
+  const newHeuristics = [
+    ...heuristics.value,
+    {
+      id: heuristicForm.value.id,
+      title: (heuristicForm.value.title || '').trim(),
+      description: heuristicForm.value.description || '',
+      total: questions.length,
+      questions,
+    },
+  ]
+  dialogHeuris.value = false
+  store.dispatch('setHeuristics', newHeuristics)
+  itemSelect.value = newHeuristics.length - 1
+  formHeurisRef.value.resetValidation()
+  emit('change')
 }
 
 const closeDialog = (dialogName) => {
@@ -1064,30 +1101,31 @@ const closeDialog = (dialogName) => {
   }
 }
 
-const addQuestion = () => {
+const addQuestion = async () => {
   if (props.isTemplate) return
   if (!newQuestion.value || questionHeuristicIndex.value === null) {
     showError('HeuristicsTable.errors.invalidHeuristic')
     return
   }
-  if (formQuestionRef.value.validate()) {
-    try {
-      const newHeuristics = [...heuristics.value]
-      newHeuristics[questionHeuristicIndex.value].questions.push({
-        ...newQuestion.value,
-      })
-      newHeuristics[questionHeuristicIndex.value].total =
-        newHeuristics[questionHeuristicIndex.value].questions.length
-      store.dispatch('setHeuristics', newHeuristics)
-      closeDialog('dialogQuestion')
-      emit('change')
-    } catch {
-      showError('HeuristicsTable.errors.failedToLoadQuestionForm')
-    }
+  if (!(await isFormValid(formQuestionRef.value))) return
+
+  try {
+    const newHeuristics = [...heuristics.value]
+    newHeuristics[questionHeuristicIndex.value].questions.push({
+      ...newQuestion.value,
+      title: (newQuestion.value.title || '').trim(),
+    })
+    newHeuristics[questionHeuristicIndex.value].total =
+      newHeuristics[questionHeuristicIndex.value].questions.length
+    store.dispatch('setHeuristics', newHeuristics)
+    closeDialog('dialogQuestion')
+    emit('change')
+  } catch {
+    showError('HeuristicsTable.errors.failedToLoadQuestionForm')
   }
 }
 
-const validateEdit = () => {
+const validateEdit = async () => {
   if (props.isTemplate) return
   if (isProcessing.value) {
     return
@@ -1103,10 +1141,16 @@ const validateEdit = () => {
   }
   isProcessing.value = true
 
-  if (formEditRef.value.validate()) {
+  try {
+    if (!(await isFormValid(formEditRef.value))) {
+      isProcessing.value = false
+      return
+    }
+
     const newHeuristics = [...heuristics.value]
+    const trimmedTitle = (itemEdit.value.titleEdit || '').trim()
     if (itemEdit.value.title === t('HeuristicsTable.titles.editHeuristic')) {
-      newHeuristics[itemSelect.value].title = itemEdit.value.titleEdit
+      newHeuristics[itemSelect.value].title = trimmedTitle
       newHeuristics[itemSelect.value].description =
         itemEdit.value.descriptionEdit || ''
     } else {
@@ -1115,7 +1159,7 @@ const validateEdit = () => {
       )
       if (questionIndex !== -1) {
         newHeuristics[itemSelect.value].questions[questionIndex].title =
-          itemEdit.value.titleEdit
+          trimmedTitle
       } else {
         showError('HeuristicsTable.errors.invalidQuestion')
       }
@@ -1127,7 +1171,7 @@ const validateEdit = () => {
       dialogEdit.value = false
       isProcessing.value = false
     })
-  } else {
+  } catch {
     isProcessing.value = false
   }
 }

@@ -121,6 +121,7 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
+import { getStudyRouteBase } from '@/shared/utils/studyNavigation'
 
 const props = defineProps({
   test: {
@@ -155,9 +156,7 @@ const overallCompletionRate = computed(() => {
     })
   })
 
-  return totalTasks > 0
-    ? Math.round((completedTasks / totalTasks) * 100)
-    : 0
+  return totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0
 })
 
 const taskSuccessRate = computed(() => {
@@ -175,9 +174,7 @@ const taskSuccessRate = computed(() => {
     })
   })
 
-  return totalTasks > 0
-    ? Math.round((successfulTasks / totalTasks) * 100)
-    : 0
+  return totalTasks > 0 ? Math.round((successfulTasks / totalTasks) * 100) : 0
 })
 
 const averageTaskDuration = computed(() => {
@@ -227,9 +224,8 @@ const getTaskTypeColor = (type) => {
 }
 
 const viewTasks = () => {
-  const testType =
-    props.test?.testType === 'USER_MODERATED' ? 'moderated' : 'unmoderated'
-  router.push(`/userTest/${testType}/results/${props.test.id}#tasks`)
+  const routeBase = getStudyRouteBase(props.test) || 'userTest/unmoderated'
+  router.push(`/${routeBase}/results/${props.test.id}#tasks`)
 }
 </script>
 

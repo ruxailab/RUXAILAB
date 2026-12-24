@@ -9,3 +9,4 @@ export {
   assertStudyAccess,
   canViewStudyLogs,
 } from './studyAccess.js'
+export { requireSuperAdmin } from './requireSuperAdmin.js'

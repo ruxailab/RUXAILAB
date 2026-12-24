@@ -173,8 +173,10 @@ describe('buildStudyQueueRows', () => {
       'newer',
       'older',
       'missing:textSentiment|user-1|0',
+      'missing:multimodalSentiment|user-1|0',
       'missing:transcription|user-1|1',
       'missing:textSentiment|user-1|1',
+      'missing:multimodalSentiment|user-1|1',
     ])
   })
 })

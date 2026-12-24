@@ -431,6 +431,9 @@
               :pre-test="test.testStructure.preTest"
               :pre-test-answer="localTestAnswer.preTestAnswer"
               :pre-test-completed="localTestAnswer.preTestCompleted"
+              @update:pre-test-answer="
+                (val) => (localTestAnswer.preTestAnswer = val)
+              "
               @selection-changed="handleStructuredSelectionChanged"
               @done="completeStep(taskIndex, 'preTest')"
             />
@@ -524,6 +527,9 @@
               :post-test="test.testStructure.postTest"
               :post-test-answer="localTestAnswer.postTestAnswer"
               :post-test-completed="localTestAnswer.postTestCompleted"
+              @update:post-test-answer="
+                (val) => (localTestAnswer.postTestAnswer = val)
+              "
               @selection-changed="handleStructuredSelectionChanged"
               @done="
                 async () => {

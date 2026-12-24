@@ -1,6 +1,8 @@
 import {
+  canRunMultimodalSentiment,
   countPendingSentiment,
   countPendingTranscriptions,
+  hasMultimodalSentimentResult,
   listPendingSentiment,
 } from '@/app/services/jobs/pendingAnalysis'
 
@@ -147,6 +149,20 @@ describe('pendingAnalysis', () => {
         taskId: '0',
       }).total,
     ).toBe(0)
+  })
+
+  it('detects multimodal media and stored Architecture B results', () => {
+    expect(
+      canRunMultimodalSentiment({ webcamRecordURL: 'https://cam' }),
+    ).toBe(true)
+    expect(
+      canRunMultimodalSentiment({ browserTrackingURL: 'https://mouse' }),
+    ).toBe(true)
+    expect(canRunMultimodalSentiment({})).toBe(false)
+    expect(
+      hasMultimodalSentimentResult({ multimodalSentimentDocId: 'ms-1' }),
+    ).toBe(true)
+    expect(hasMultimodalSentimentResult({})).toBe(false)
   })
 
   it('still counts a task whose previous job failed', () => {

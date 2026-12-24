@@ -2,6 +2,7 @@ const UI_TYPE = {
   transcription: 'transcription',
   facial: 'facialSentiment',
   text: 'textSentiment',
+  multimodal: 'multimodalSentiment',
 }
 
 const EXPECTED = [
@@ -16,6 +17,17 @@ const EXPECTED = [
   {
     type: 'textSentiment',
     when: (task) => Boolean(task?.audioRecordURL || task?.moderatorAudioURL),
+  },
+  {
+    type: 'multimodalSentiment',
+    when: (task) =>
+      Boolean(
+        task?.webcamRecordURL ||
+          task?.videoRecordURL ||
+          task?.audioRecordURL ||
+          task?.screenRecordURL ||
+          task?.browserTrackingURL,
+      ),
   },
 ]
 

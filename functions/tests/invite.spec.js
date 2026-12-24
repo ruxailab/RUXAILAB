@@ -145,27 +145,30 @@ describe('accepted invitation retries', () => {
   })
 
   describe('resolveInvite', () => {
+    const mockInviteDoc = (overrides = {}) => ({
+      empty: false,
+      docs: [
+        {
+          id: 'invite-1',
+          ref: { id: 'invite-1', update: updateMock },
+          data: () => ({
+            studyId: 'study-1',
+            studyTitle: 'Test Study',
+            email: 'victim@example.com',
+            isPublic: false,
+            requiredLogin: false,
+            membershipType: 'participant',
+            acceptedAt: null,
+            acceptedBy: null,
+            ...overrides,
+          }),
+        },
+      ],
+    })
+
     beforeEach(() => {
       jest.clearAllMocks()
-      getMock.mockResolvedValue({
-        empty: false,
-        docs: [
-          {
-            id: 'invite-1',
-            ref: { id: 'invite-1', update: updateMock },
-            data: () => ({
-              studyId: 'study-1',
-              studyTitle: 'Test Study',
-              email: 'victim@example.com',
-              isPublic: false,
-              requiredLogin: false,
-              membershipType: 'participant',
-              acceptedAt: null,
-              acceptedBy: null,
-            }),
-          },
-        ],
-      })
+      getMock.mockResolvedValue(mockInviteDoc())
     })
 
     it('rejects missing token with invalid-argument', async () => {
@@ -282,6 +285,52 @@ describe('accepted invitation retries', () => {
           auth: { uid: 'other-uid', token: { email: 'invitee@example.com' } },
         }),
       ).rejects.toMatchObject({ code: 'failed-precondition' })
+    })
+
+    it('rejects unauthenticated caller supplying a body uid on a cooperator invite', async () => {
+      getMock.mockResolvedValueOnce(
+        mockInviteDoc({ membershipType: 'cooperator' }),
+      )
+      userGetMock.mockResolvedValueOnce({
+        exists: true,
+        data: () => ({ email: 'victim@example.com' }),
+      })
+
+      await expect(
+        resolveInvite({
+          data: { token: 'valid-token', uid: 'victim-uid' },
+        }),
+      ).rejects.toMatchObject({ code: 'unauthenticated' })
+
+      expect(updateMock).not.toHaveBeenCalled()
+    })
+
+    it('rejects unauthenticated caller without uid on a private !requiredLogin invite', async () => {
+      await expect(
+        resolveInvite({
+          data: { token: 'valid-token' },
+        }),
+      ).rejects.toMatchObject({ code: 'unauthenticated' })
+
+      expect(updateMock).not.toHaveBeenCalled()
+    })
+
+    it('rejects unauthenticated caller on an already-accepted private invite with unauthenticated', async () => {
+      getMock.mockResolvedValueOnce(
+        mockInviteDoc({
+          isPublic: false,
+          acceptedAt: { toMillis: () => Date.now() },
+          acceptedBy: 'invitee-uid',
+        }),
+      )
+
+      await expect(
+        resolveInvite({
+          data: { token: 'valid-token' },
+        }),
+      ).rejects.toMatchObject({ code: 'unauthenticated' })
+
+      expect(updateMock).not.toHaveBeenCalled()
     })
   })
 

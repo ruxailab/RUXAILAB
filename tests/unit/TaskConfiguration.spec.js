@@ -60,6 +60,18 @@ const pressKey = (input, key, keyCode) => {
 }
 
 describe('TaskConfiguration estimated time', () => {
+  it.each(['post-test', 'text-area'])(
+    'shows the post question field for %s tasks',
+    (taskType) => {
+      const wrapper = mountConfiguration({
+        taskType,
+        estimatedTime: '1.5',
+      })
+
+      expect(wrapper.findAllComponents(TextFieldStub)).toHaveLength(3)
+    },
+  )
+
   it('accepts decimal minutes such as 1.5', () => {
     const rules = findTimeField(mountConfiguration()).props('rules')
 

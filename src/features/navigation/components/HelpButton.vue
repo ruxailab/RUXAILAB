@@ -1,10 +1,11 @@
 <template>
-  <div class="d-none d-md-flex">
+  <div :class="route.name === 'Admin' ? 'd-flex' : 'd-none d-md-flex'">
     <v-btn
       v-if="!isHelp"
       size="small"
       icon
       class="mr-1"
+      data-dashboard-tour="help"
       :aria-label="$t('navigation.helpButton')"
       @click="$router.push('/help')"
     >

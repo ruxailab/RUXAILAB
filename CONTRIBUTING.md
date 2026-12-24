@@ -445,15 +445,21 @@ Pre-commit hooks are set up automatically when you run:
 npm install
 ```
 
-This installs Husky and sets up the `.husky/pre-commit` hook.
+npm runs the `prepare` script after installing, which runs `husky` and points Git at the `.husky/` hooks. Check it with:
+
+```bash
+git config core.hooksPath   # prints .husky/_
+```
 
 ### If Hooks Don't Run
 
-If pre-commit hooks aren't running, initialize Husky:
+If pre-commit hooks aren't running, for example in a clone made before `prepare` existed, set them up once:
 
 ```bash
-npx husky install
+npx husky
 ```
+
+Husky 9 skips this step automatically where there is no `.git` folder (such as the Docker build), and `HUSKY=0` turns it off.
 
 ### Skipping Pre-commit Hooks (Not Recommended)
 

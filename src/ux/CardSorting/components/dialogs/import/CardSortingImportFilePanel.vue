@@ -59,6 +59,7 @@ import { useI18n } from 'vue-i18n'
 import {
   buildImportExampleCsv,
   isAllowedImportFile,
+  normalizeImportFileText,
 } from '../../../utils/parseImportLines'
 
 const props = defineProps({
@@ -114,7 +115,8 @@ const applyFile = async (file) => {
 
   fileName.value = file.name
   try {
-    emit('update:modelValue', await readFileText(file))
+    const text = await readFileText(file)
+    emit('update:modelValue', normalizeImportFileText(text, file.name))
   } catch {
     emit('update:modelValue', '')
     fileError.value = t('CardSorting.importFileReadError')
@@ -162,7 +164,9 @@ defineExpose({ applyFile, resetFileState })
 .file-drop {
   background: #f8fafc;
   border: 1px dashed #cbd5e1;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
 }
 
 .file-drop--active {

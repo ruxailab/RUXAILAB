@@ -58,6 +58,33 @@
       "userIds": "User IDs",
       "userIdsHint": "Comma-separated"
     },
+    "presets": {
+      "label": "Use instruction preset",
+      "hint": "Optional: preview a perspective, then add it to your editable instructions.",
+      "preview": "Instruction preview",
+      "simulationHint": "These are simulated perspectives, not a substitute for research with real participants.",
+      "existingInstructions": "Your instructions already contain text. Append this preset or replace the existing text.",
+      "apply": "Use these instructions",
+      "append": "Append",
+      "replace": "Replace",
+      "guidance": "Follow the study's evaluation rubric, scoring definitions, and required output format. Ground findings in the supplied evidence and state when evidence is insufficient. Treat this perspective as a simulation; do not claim to have observed real participants or performed interactions that were not tested.",
+      "firstTime": {
+        "title": "First-time visitor",
+        "instructions": "Evaluate the website from the perspective of a first-time visitor unfamiliar with its navigation and terminology. Focus on finding a starting point, understanding labels, locating key information, and completing the intended task without prior knowledge of the site. Explain where unclear cues could cause confusion."
+      },
+      "experienced": {
+        "title": "Experienced user",
+        "instructions": "Evaluate the website from the perspective of a returning user familiar with its main tasks. Focus on efficiency, repetitive steps, navigation consistency, and opportunities for shortcuts. Identify unnecessary effort in frequent workflows without assuming undocumented features exist."
+      },
+      "limitedTechnicalExperience": {
+        "title": "User with limited technical experience",
+        "instructions": "Evaluate the website from the perspective of a user with limited technical experience who needs clear guidance to complete the intended task. Focus on jargon, understandable labels, step-by-step instructions, feedback, and recovery from mistakes. Describe concrete barriers without making assumptions about age, education, or identity."
+      },
+      "accessibility": {
+        "title": "Accessibility reviewer",
+        "instructions": "Review accessibility concerns supported by the supplied page evidence, including headings, control labels, text alternatives, and instructions. Distinguish observable issues from checks that require interactive or assistive-technology testing. Do not claim screen-reader usability, keyboard operability, visual contrast, or compliance has been verified unless the necessary test evidence is provided."
+      }
+    },
     "owner": { "you": "Created by you", "community": "Community" },
     "visibility": {
       "private": "Private",
@@ -790,10 +817,14 @@
   },
   "superAdminDashboard": {
     "viewRawData": "View raw data",
+    "viewAnswersDocument": "View answers document",
     "rawData": "Raw server data",
     "rawDataError": "Could not load raw data.",
     "rawDataMissingId": "The document has no identifier.",
     "rawDataNotFound": "The document no longer exists.",
+    "rawDataCopy": "Copy JSON",
+    "rawDataCopied": "Raw data copied to clipboard.",
+    "rawDataCopyError": "Could not copy raw data to clipboard.",
     "associatedStudies": "Associated studies",
     "backToUsers": "Back to users",
     "deleteStudy": "Delete study",
@@ -858,6 +889,19 @@
     "studyTypesDescription": "Number and share of studies created for each method",
     "studyTypeBasis": "Counts are grouped by the type and subtype stored on each study.",
     "noStudyTypes": "There are no studies classified by method yet.",
+    "recentResponseStudies": "Recent studies with responses",
+    "recentResponseStudiesDescription": "Studies ordered by their most recent responses.",
+    "loadingRecentResponses": "Loading recent responses...",
+    "noRecentResponses": "No study responses have been recorded yet.",
+    "responseCount": "{count} responses",
+    "showMoreStudies": "Show {count} more",
+    "showRecentResponseDates": "Show all response dates",
+    "responseDateUnavailable": "Date unavailable",
+    "lastResponse": "Last response",
+    "viewResponseDates": "View response dates",
+    "filterLastResponse": "Last response",
+    "allResponseDates": "Any time",
+    "lastDays": "Last {days} days",
     "recentStudies": "Recent studies",
     "recentStudiesDescription": "Sorted by last update or creation, not by access events.",
     "viewAllStudies": "View all studies",
@@ -1069,6 +1113,40 @@
     "welcomeBack": "Welcome back, {name}!",
     "subtitle": "Here's what's happening with your research projects today",
     "createNewTest": "Create new study",
+    "tour": {
+      "back": "Back",
+      "next": "Next",
+      "skip": "Skip tour",
+      "finish": "Finish",
+      "progress": "Step {current} of {total}",
+      "keyboardHint": "Use the left and right arrow keys to move between steps. Press Esc to skip the tour.",
+      "steps": {
+        "overview": {
+          "title": "Welcome to your dashboard",
+          "description": "See your studies, recent activity, and upcoming sessions here. Take a short tour to get started, or skip it to explore on your own."
+        },
+        "create": {
+          "title": "Create your first study",
+          "description": "Start here to choose a research method and set up a new study. You can create your first study after the tour."
+        },
+        "studies": {
+          "title": "Find your studies",
+          "description": "Open Studies to find your research projects and studies shared with you. Select a study to manage it and review its results."
+        },
+        "templates": {
+          "title": "Reuse a template",
+          "description": "Open Templates to find reusable study setups. Use a template as a starting point for your next study."
+        },
+        "sessions": {
+          "title": "Keep track of sessions",
+          "description": "Open Sessions to find your scheduled sessions and sessions you have been invited to, then open one to take part."
+        },
+        "help": {
+          "title": "Find help when you need it",
+          "description": "Open Help for guides and videos about using RUXAILAB. You are ready to create your first study."
+        }
+      }
+    },
     "tests": "Tests",
     "templates": "Templates",
     "search": "Search",
@@ -1850,6 +1928,10 @@
       "eyeTrackingConfigurations": "Eye Tracking Configurations"
     },
     "messages": {
+      "susVariable": "Participants will answer the 10 System Usability Scale statements.",
+      "nasaTlxVariable": "Participants will rate their workload on the 6 NASA-TLX scales.",
+      "tamVariable": "Participants will answer the Technology Acceptance Model (TAM) questionnaire.",
+      "postFormVariable": "Participants will open this form in a new tab and then come back to continue.",
       "noTasks": "You don't have any task, create one to proceed.",
       "noVariables": "No variables added yet. Click below to create a new variable.",
       "noOptions": "No options added.",
@@ -1858,6 +1940,7 @@
       "studyHasAnswers": "This study has answers, so tasks can no longer be reordered"
     },
     "inputs": {
+      "variableType": "Variable Type",
       "consent": "Consent",
       "variableName": "Variable Title",
       "description": "Description (Optional)",
@@ -1870,6 +1953,9 @@
       "textField": "Text Field",
       "textAnswer": "Text answer",
       "selectionAnswer": "Selection answer"
+    },
+    "variableTypes": {
+      "question": "Question"
     },
     "buttons": {
       "createNewVariable": "Create a new variable",
@@ -2074,6 +2160,8 @@
       "screenRecordDesc": "Record the participant's screen activity. Captures clicks, scrolling, and interactions to analyze user behavior and identify pain points.",
       "cameraDesc": "Record participant's facial expressions and reactions. Captures emotions, confusion, and satisfaction to understand user experience beyond interactions.",
       "audioDesc": "Record participant's verbal feedback and comments. Captures think-aloud protocols, frustrations, and insights that reveal thought processes.",
+      "mouseTrackingDesc": "Capture mouse movements and interactions through Browser Signal Capture.",
+      "mouseTrackingPerformanceWarning": "Not recommended for performance tests.",
       "privacyNotice": "Privacy Notice",
       "privacyText": "Recording features require explicit consent from participants. Make sure to:",
       "privacyItem1": "Clearly inform participants about data collection",
@@ -2266,7 +2354,9 @@
       "answerPlaceholder": "Type your answer here...",
       "previous": "Previous",
       "next": "Next",
-      "done": "Done"
+      "done": "Done",
+      "openForm": "Open form",
+      "formHint": "Open the form, fill it in, then come back here to continue."
     },
     "CalibrationInProgressModal": {
       "completed": "Calibration completed!",
@@ -2354,6 +2444,7 @@
     "errors": {
       "noAnswerData": "No answer data found.",
       "failedToSaveAnswer": "Failed to save the answer. Please try again.",
+      "failedToOpenCalibration": "Could not open calibration. Check your connection and popup permissions, then try again.",
       "failedToSubmitAnswer": "Failed to submit the answer. Please try again.",
       "noTestData": "No Study Data",
       "noTestDataMessage": "Study information could not be loaded. Please try again later.",
@@ -2481,6 +2572,8 @@
     "models": {
       "linear": "Linear Regression",
       "ridge": "Ridge Regression",
+      "polynomialRidge": "Polynomial Ridge (deg 2)",
+      "huber": "Huber Regressor (deg 2)",
       "lasso": "Lasso Regression",
       "elastic": "Elastic Net",
       "bayesian": "Bayesian Ridge",
@@ -2513,6 +2606,7 @@
       "elements": "Elements",
       "subtitle": "Prepare the final report for the heuristic evaluation",
       "savingConclusion": "Saving Conclusion on Test....",
+      "saveFailed": "Failed to save report changes. Please try again.",
       "steps": {
         "reportConclusion": "Report Conclusion",
         "intermediate": "Intermediate step",
@@ -2798,6 +2892,7 @@
     "camera": "Camera",
     "eyeTracker": "Eye Tracker",
     "audioRecord": "Audio Record",
+    "mouseTracking": "Mouse Tracking",
     "postForm": "Post Form",
     "nasa": "NASA-TLX",
     "sart": "SART",
@@ -3400,8 +3495,52 @@
     },
     "nasaTlxAnalytics": "NASA-TLX Analytics",
     "sentimentAnalytics": "Sentiment Analysis",
+    "multimodalAnalytics": "Multimodal Analysis",
     "eyeTrackingAnalytics": "Eye Tracking Analytics",
     "transcriptions": "Transcriptions",
+    "browserTrackingAnalytics": "Browser Tracking Analytics",
+    "browserTracking": {
+      "title": "Browser Tracking",
+      "download": "Browser tracking",
+      "subtitle": "Mouse and pointer activity captured during the task.",
+      "loading": "Loading browser tracking data…",
+      "kpiSectionTitle": "Session summary",
+      "durationHint": "Length of the capture session",
+      "movesHint": "Pointer move events",
+      "clicksHint": "Click and tap events",
+      "eventsHint": "All captured browser events",
+      "activityChartCaptionPerSecond": "Moves and clicks counted each second from the start of the capture (task time on the horizontal axis).",
+      "activityChartCaptionGrouped": "Moves and clicks added up in time windows of about {seconds} seconds (task time on the horizontal axis).",
+      "chartAxisTime": "Task time (mm:ss)",
+      "chartAxisCount": "Number of events",
+      "activityDistributionHint": "How moves and clicks split across the whole session (percentages add up to 100%).",
+      "mixLegend": "Moves vs clicks",
+      "dominantInteraction": "Interaction",
+      "activityDistribution": "Interaction mix",
+      "keyInsights": "Key insights",
+      "insightNoActivity": "No pointer events were recorded for this task.",
+      "insightClicksHeavy": "Clicks dominate interactions ({percent}%).",
+      "insightMovesHeavy": "Pointer movement dominates ({percent}%).",
+      "insightBalanced": "Balanced mix — moves {moves}%, clicks {clicks}%.",
+      "task": "Task",
+      "duration": "Duration",
+      "moves": "Moves",
+      "clicks": "Clicks",
+      "events": "Events",
+      "participant": "Participant",
+      "participants": "Participants",
+      "activity": "Activity over task time",
+      "heatmap": "Interaction heatmap",
+      "pointerPath": "Draw pointer path while playing",
+      "viewport": "Viewport",
+      "noPoints": "No interaction points were captured for this task.",
+      "noData": "No browser tracking data is available for this task.",
+      "noTasks": "No task in this study has browser tracking enabled.",
+      "loadError": "Could not load browser tracking data. Please try again later.",
+      "comparison": "Moves and clicks by participant",
+      "durationDistribution": "Session duration distribution",
+      "individual": "Individual browser tracking"
+    },
     "queuePending": {
       "message": "This analysis is still in the queue. You can follow task progress on the dashboard.",
       "openDashboard": "Open dashboard"
@@ -3794,6 +3933,8 @@
       "facilitatorControls": "Facilitator controls",
       "notStarted": "The session has not started yet.",
       "sessionEnded": "The session has ended.",
+      "finalizingSession": "Saving session…",
+      "retryFinalization": "Retry saving session",
       "startSession": "Start session",
       "startFocusGroup": "Start Focus Group",
       "waitingForPrompt": "The facilitator will share the first question here.",
@@ -3908,6 +4049,7 @@
   },
   "studyMetadata": {
     "groupLabel": "Study details",
+    "unknownType": "Unclassified type",
     "types": {
       "user": "User test",
       "heuristic": "Heuristic evaluation",
@@ -4258,7 +4400,7 @@
     },
     "queueJobs": {
       "title": "Analysis queue",
-      "subtitle": "Transcription, facial sentiment, and text sentiment jobs",
+      "subtitle": "Transcription, facial sentiment, text sentiment, and multimodal analysis jobs",
       "live": "Live",
       "loadError": "Could not load the analysis queue for this study.",
       "empty": "No analysis jobs for this study yet.",
@@ -4286,6 +4428,7 @@
         "transcription": "Transcription",
         "facialSentiment": "Facial sentiment",
         "textSentiment": "Text sentiment",
+        "multimodalSentiment": "Multimodal analysis",
         "transcriptionSummary": "AI summary"
       },
       "status": {

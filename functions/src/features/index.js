@@ -17,6 +17,12 @@ export {
   textSentimentTaskWorker,
   textSentimentDelete,
 } from '../features/textSentiment/index.js'
+export {
+  multimodalSentimentTask,
+  multimodalSentimentTaskWorker,
+  multimodalSentimentDelete,
+  multimodalSentimentDeleteByUser,
+} from '../features/multimodalSentiment/index.js'
 export { cancelQueuedJob } from '../features/jobs/index.js'
 export { exportStudyLogs } from '../features/logExport/index.js'
 export {
@@ -27,6 +33,12 @@ export {
   completeMobileTaskPhase,
   endMobileTaskCompanion,
 } from '../features/mobileTaskCompanion/index.js'
+export {
+  mintBrowserSignalToken,
+  ingestBrowserSignals,
+  browserSignalDeleteByUser,
+  getBrowserSignals,
+} from '../features/browserSignalCapture/index.js'
 export {
   removeStudyReport,
   setStudyReportHidden,

@@ -64,7 +64,9 @@ export default {
     },
     REMOVE_STUDY(state, studyId) {
       state.tests = state.tests.filter((study) => study.id !== studyId)
-      state.publicTests = state.publicTests.filter((study) => study.id !== studyId)
+      state.publicTests = state.publicTests.filter(
+        (study) => study.id !== studyId,
+      )
       if (state.Test?.id === studyId) state.Test = null
     },
     SET_PUBLIC_TESTS(state, payload) {
@@ -133,8 +135,8 @@ export default {
     },
   },
   actions: {
-    subscribeToCalibration(_, { authId, onCreated }) {
-      return studyController.subscribeToCalibration(authId, onCreated)
+    subscribeToCalibration(_, { authId, studyId, onCreated }) {
+      return studyController.subscribeToCalibration(authId, studyId, onCreated)
     },
 
     async createStudy({ commit }, payload) {
@@ -331,6 +333,21 @@ export default {
       commit('setLoading', true)
       try {
         return await studyController.getStudyAdminDetails(payload)
+      } catch (err) {
+        commit('setError', {
+          errorCode: 'studyDetailsError',
+          message: err,
+        })
+        throw err
+      } finally {
+        commit('setLoading', false)
+      }
+    },
+
+    async getStudyResponseSummaries({ commit }, studies) {
+      commit('setLoading', true)
+      try {
+        return await studyController.getStudyResponseSummaries(studies)
       } catch (err) {
         commit('setError', {
           errorCode: 'studyDetailsError',

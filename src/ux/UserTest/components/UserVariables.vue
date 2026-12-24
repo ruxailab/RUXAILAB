@@ -51,6 +51,15 @@
                   >
                     mdi-alert-circle
                   </v-icon>
+                  <v-chip
+                    v-if="isFormType(item)"
+                    size="small"
+                    color="primary"
+                    variant="tonal"
+                    class="ml-2"
+                  >
+                    {{ typeLabel(item.type) }}
+                  </v-chip>
                 </div>
               </v-expansion-panel-title>
               <v-expansion-panel-text class="pa-md-4">
@@ -74,6 +83,30 @@
                     color="primary"
                     rows="3"
                     class="mb-4"
+                    :disabled="isTemplate"
+                    @update:model-value="markDirty"
+                  />
+                  <v-alert
+                    v-if="typeMessage(item.type)"
+                    type="info"
+                    variant="tonal"
+                    density="compact"
+                    class="mb-2"
+                    :text="typeMessage(item.type)"
+                  />
+                  <v-text-field
+                    v-if="item.type === 'post-form'"
+                    v-model="item.postForm"
+                    :label="$t('CreateTask.selectItems.googleFormsLink')"
+                    :placeholder="
+                      $t('CreateTask.configuration.postFormPlaceholder')
+                    "
+                    prepend-inner-icon="mdi-form-select"
+                    variant="outlined"
+                    density="comfortable"
+                    color="primary"
+                    class="mt-2"
+                    :rules="urlRules"
                     :disabled="isTemplate"
                     @update:model-value="markDirty"
                   />
@@ -130,7 +163,7 @@
                     </div>
                   </div>
                   <v-row align="center" class="mt-2">
-                    <v-col cols="12" sm="5">
+                    <v-col v-if="!isFormType(item)" cols="12" sm="5">
                       <v-checkbox
                         v-model="item.selectionField"
                         :label="$t('UserTestTable.checkboxes.selectionField')"
@@ -139,7 +172,7 @@
                         @update:model-value="(selectField(i), markDirty())"
                       />
                     </v-col>
-                    <v-col cols="12" sm="5">
+                    <v-col v-if="!isFormType(item)" cols="12" sm="5">
                       <v-checkbox
                         v-model="item.textField"
                         :label="$t('UserTestTable.checkboxes.textField')"
@@ -148,6 +181,7 @@
                         @update:model-value="(selectText(i), markDirty())"
                       />
                     </v-col>
+                    <v-spacer v-if="isFormType(item)" />
                     <v-col cols="12" sm="auto" class="text-right">
                       <v-btn
                         icon
@@ -221,6 +255,30 @@
             color="primary"
             :disabled="isTemplate"
             @update:model-value="markDirty"
+          />
+          <v-select
+            v-if="type === 'post-test'"
+            v-model="newItemType"
+            :items="variableTypes"
+            item-title="label"
+            item-value="value"
+            :label="$t('UserTestTable.inputs.variableType')"
+            variant="outlined"
+            density="comfortable"
+            color="primary"
+            :disabled="isTemplate"
+          />
+          <v-text-field
+            v-if="type === 'post-test' && newItemType === 'post-form'"
+            v-model="newItemLink"
+            :label="$t('CreateTask.selectItems.googleFormsLink')"
+            :placeholder="$t('CreateTask.configuration.postFormPlaceholder')"
+            prepend-inner-icon="mdi-form-select"
+            variant="outlined"
+            density="comfortable"
+            color="primary"
+            :rules="urlRules"
+            :disabled="isTemplate"
           />
         </v-form>
       </v-card-text>
@@ -299,6 +357,7 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useStore } from 'vuex'
 import { useI18n } from 'vue-i18n'
+import { usePostTestVariableTypes } from '@/shared/composables/usePostTestVariableTypes'
 
 const emit = defineEmits(['update', 'change'])
 
@@ -317,6 +376,8 @@ const store = useStore()
 const { t } = useI18n()
 
 const newItem = ref('')
+const newItemType = ref('question')
+const newItemLink = ref('')
 const items = ref([])
 const show = ref(false)
 const valid = ref(false)
@@ -332,6 +393,15 @@ const pendingDeleteOptionIndices = ref({
 })
 
 const test = computed(() => store.getters.test)
+
+const {
+  variableTypes,
+  urlRules,
+  isFormType,
+  typeLabel,
+  typeMessage,
+  buildVariable,
+} = usePostTestVariableTypes()
 
 const allItemsValid = computed(() => {
   return items.value.every((item) => item.title && item.title.trim())
@@ -357,6 +427,8 @@ const showModal = () => {
   if (props.isTemplate) return
   show.value = true
   newItem.value = ''
+  newItemType.value = 'question'
+  newItemLink.value = ''
   form.value?.resetValidation()
 }
 
@@ -436,14 +508,14 @@ const saveNewItem = async () => {
 
   try {
     isSaving.value = true
-    items.value.push({
-      answer: '',
-      title: newItem.value.trim(),
-      description: '',
-      selectionFields: [],
-      selectionField: false,
-      textField: true,
-    })
+    items.value.push(
+      buildVariable({
+        title: newItem.value,
+        type: newItemType.value,
+        link: newItemLink.value,
+        isPostTest: props.type === 'post-test',
+      }),
+    )
     newItem.value = ''
     show.value = false
     form.value?.resetValidation()

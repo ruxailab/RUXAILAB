@@ -41,7 +41,7 @@ export default {
           errorCode: 'Error',
           message: 'createTemplate failed',
         })
-        return e
+        throw e
       } finally {
         commit('setLoading', false)
       }
@@ -77,7 +77,7 @@ export default {
         commit('setLoading', true)
         await templateController.deleteTemplate(payload)
       } catch (e) {
-        return e
+        throw e
       } finally {
         commit('setLoading', false)
       }
@@ -102,7 +102,7 @@ export default {
         commit('SET_CURRENT_TEMPLATE', template)
         return template
       } catch (e) {
-        return e
+        throw e
       } finally {
         commit('setLoading', false)
       }

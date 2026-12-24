@@ -125,13 +125,21 @@
       }
     },
 
+    // Video-call rooms and their signaling. Every client that joins a call is
+    // signed in (anonymous participants included), so anonymous web visitors
+    // get nothing. Rules sit on each room rather than on the parent, so a
+    // client can open a room it knows but cannot list every room.
     "rooms": {
-      ".read": true,
-      ".write": true
+      "$roomId": {
+        ".read": "auth != null",
+        ".write": "auth != null"
+      }
     },
     "calls": {
-      ".read": true,
-      ".write": true
+      "$roomId": {
+        ".read": "auth != null",
+        ".write": "auth != null"
+      }
     }
   }
 }

@@ -51,13 +51,16 @@ const emit = defineEmits(['update:dialog', 'update:task', 'addTask'])
 // Make a local copy of task
 const localTask = reactive(Task.fromJson({ ...props.task }))
 
-// Sync props.task -> localTask whenever dialog opens
+// Sync props.task -> localTask whenever dialog opens, and reset when closed
 watch(
   () => props.dialog,
   (val) => {
     if (val) {
       Object.assign(localTask, Task.fromJson({}))
       Object.assign(localTask, Task.fromJson({ ...props.task }))
+      form.value?.resetVal()
+    } else {
+      reset()
     }
   },
 )
@@ -67,7 +70,7 @@ const form = ref(null)
 
 // Emit validated task on submit
 const submit = (task) => {
-  emit('addTask', task)
+  emit('addTask', Task.fromJson({ ...task }))
   emit('update:dialog', false)
   reset()
 }

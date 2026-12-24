@@ -50,6 +50,32 @@ export default class UserStudyEvaluatorAnswer {
     })
   }
 
+  /**
+   * Prefer current task payloads, but keep browser-tracking artifacts that only
+   * exist on the server copy (written by ingestBrowserSignals).
+   *
+   * @param {object} savedTasks
+   * @param {object} currentTasks
+   * @returns {object}
+   */
+  static mergeTasksPreservingBrowserTracking(savedTasks = {}, currentTasks = {}) {
+    const saved = savedTasks || {}
+    const current = currentTasks || {}
+    const keys = new Set([...Object.keys(saved), ...Object.keys(current)])
+    const tasks = {}
+    for (const key of keys) {
+      if (current[key] == null) {
+        tasks[key] = saved[key]
+        continue
+      }
+      tasks[key] = TaskAnswer.withPreservedBrowserTracking(
+        current[key],
+        saved[key],
+      )
+    }
+    return tasks
+  }
+
   static mergeProgress(saved = {}, current = {}) {
     return UserStudyEvaluatorAnswer.toModel({
       ...saved,
@@ -68,10 +94,10 @@ export default class UserStudyEvaluatorAnswer {
       fullName: current.fullName,
       userDocId: current.userDocId ?? saved.userDocId,
       invited: current.invited || saved.invited,
-      tasks: {
-        ...(saved.tasks || {}),
-        ...(current.tasks || {}),
-      },
+      tasks: UserStudyEvaluatorAnswer.mergeTasksPreservingBrowserTracking(
+        saved.tasks,
+        current.tasks,
+      ),
     })
   }
 

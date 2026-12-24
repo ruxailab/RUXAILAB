@@ -11,6 +11,7 @@ export default class Task {
     hasScreenRecord = false,
     hasCamRecord = false,
     hasEye = false,
+    hasMouseTracking = false,
     estimatedTime = null,
   } = {}) {
     this.taskName = taskName;
@@ -24,6 +25,7 @@ export default class Task {
     this.hasScreenRecord = hasScreenRecord;
     this.hasCamRecord = hasCamRecord;
     this.hasEye = hasEye;
+    this.hasMouseTracking = hasMouseTracking;
     this.estimatedTime = estimatedTime;
   }
 
@@ -40,6 +42,7 @@ export default class Task {
       hasScreenRecord: json.hasScreenRecord,
       hasCamRecord: json.hasCamRecord,
       hasEye: json.hasEye,
+      hasMouseTracking: json.hasMouseTracking ?? false,
       estimatedTime: json.estimatedTime,
     });
   }
@@ -57,6 +60,7 @@ export default class Task {
     if (this.hasScreenRecord !== null) json.hasScreenRecord = this.hasScreenRecord;
     if (this.hasCamRecord !== null) json.hasCamRecord = this.hasCamRecord;
     if (this.hasEye !== null) json.hasEye = this.hasEye;
+    if (this.hasMouseTracking !== null) json.hasMouseTracking = this.hasMouseTracking;
     if (this.estimatedTime !== null) json.estimatedTime = this.estimatedTime;
     return json;
   }

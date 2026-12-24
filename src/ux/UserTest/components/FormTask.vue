@@ -116,7 +116,7 @@
 </template>
 
 <script setup>
-import { ref, computed, nextTick } from 'vue'
+import { ref, computed, nextTick, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import TaskBasicInfo from './task-steps/TaskBasicInfo.vue'
 import TaskConfiguration from './task-steps/TaskConfiguration.vue'
@@ -146,7 +146,14 @@ const emit = defineEmits([
 ])
 
 const step = ref('1')
-const localTask = ref({ ...props.task })
+const localTask = ref(Task.fromJson({ ...props.task }))
+
+watch(
+  () => props.task,
+  (newTask) => {
+    localTask.value = Task.fromJson({ ...newTask })
+  },
+)
 
 // Required props for the step components - using computed for i18n reactivity
 const selectItems = computed(() => [
@@ -247,7 +254,7 @@ const valida = (shouldEmit = true) => {
 
 const resetVal = () => {
   step.value = '1'
-  localTask.value = { ...props.task }
+  localTask.value = Task.fromJson({ ...props.task })
 }
 
 defineExpose({ valida, resetVal })

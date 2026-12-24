@@ -1,6 +1,8 @@
 import { STUDY_TYPES, normalizeStudyType } from '../constants/methodDefinitions'
 import { deleteTranscriptionsByUser } from '@/app/services/transcription/TranscriptionService'
 import { deleteSentimentsByUser } from '@/app/services/facialSentiment/FacialSentimentService'
+import { deleteMultimodalSentimentsByUser } from '@/app/services/multimodalSentiment/MultimodalSentimentService'
+import { deleteBrowserSignalsByUser } from '@/ux/UserTest/services/browserSignalCaptureClient'
 import { FirebaseFunctionsController } from '@/app/plugins/firebase/FirebaseFunctionsService'
 
 const callStudyReportFunction = async (name, payload) => {
@@ -39,7 +41,8 @@ export default class ReportController {
 
   /**
    * Remove a participant report from the answers document.
-   * For USER studies, also deletes associated transcription and sentiment documents.
+   * For USER studies, also deletes associated transcription, sentiment,
+   * multimodal sentiment, and browser-tracking artifacts.
    *
    * @param {Object} params
    * @param {Object} params.report - The report to remove.
@@ -63,6 +66,8 @@ export default class ReportController {
         await Promise.all([
           deleteTranscriptionsByUser(cascadePayload),
           deleteSentimentsByUser(cascadePayload),
+          deleteMultimodalSentimentsByUser(cascadePayload),
+          deleteBrowserSignalsByUser(cascadePayload),
         ])
       }
 

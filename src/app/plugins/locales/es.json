@@ -58,6 +58,33 @@
       "userIds": "IDs de usuarios",
       "userIdsHint": "Separados por comas"
     },
+    "presets": {
+      "label": "Usar plantilla de instrucciones",
+      "hint": "Opcional: revisa una perspectiva y añádela a tus instrucciones editables.",
+      "preview": "Vista previa de las instrucciones",
+      "simulationHint": "Estas perspectivas son simuladas y no sustituyen la investigación con participantes reales.",
+      "existingInstructions": "Tus instrucciones ya contienen texto. Añade esta plantilla al final o reemplaza el texto existente.",
+      "apply": "Usar estas instrucciones",
+      "append": "Añadir al final",
+      "replace": "Reemplazar",
+      "guidance": "Sigue los criterios de evaluación, las definiciones de puntuación y el formato de respuesta exigido por el estudio. Fundamenta los hallazgos en las evidencias proporcionadas e indica cuándo sean insuficientes. Trata esta perspectiva como una simulación; no afirmes haber observado participantes reales ni realizado interacciones que no se hayan probado.",
+      "firstTime": {
+        "title": "Visitante por primera vez",
+        "instructions": "Evalúa el sitio web desde la perspectiva de alguien que lo visita por primera vez y desconoce su navegación y terminología. Céntrate en encontrar un punto de partida, comprender las etiquetas, localizar información clave y completar la tarea prevista sin conocer previamente el sitio. Explica dónde las indicaciones poco claras podrían causar confusión."
+      },
+      "experienced": {
+        "title": "Usuario experimentado",
+        "instructions": "Evalúa el sitio web desde la perspectiva de un usuario habitual familiarizado con sus tareas principales. Céntrate en la eficiencia, los pasos repetitivos, la coherencia de la navegación y las oportunidades de usar atajos. Identifica esfuerzos innecesarios en las tareas frecuentes sin suponer que existen funciones no documentadas."
+      },
+      "limitedTechnicalExperience": {
+        "title": "Usuario con poca experiencia técnica",
+        "instructions": "Evalúa el sitio web desde la perspectiva de una persona con poca experiencia técnica que necesita orientación clara para completar la tarea prevista. Céntrate en la jerga, las etiquetas comprensibles, las instrucciones paso a paso, la retroalimentación y la recuperación de errores. Describe barreras concretas sin hacer suposiciones sobre la edad, la educación o la identidad."
+      },
+      "accessibility": {
+        "title": "Revisor de accesibilidad",
+        "instructions": "Revisa los problemas de accesibilidad respaldados por las evidencias proporcionadas de la página, incluidos los encabezados, las etiquetas de controles, las alternativas textuales y las instrucciones. Distingue los problemas observables de las comprobaciones que requieren pruebas interactivas o con tecnologías de asistencia. No afirmes haber verificado la usabilidad con lectores de pantalla, el manejo con teclado, el contraste visual ni el cumplimiento normativo sin las evidencias necesarias."
+      }
+    },
     "owner": { "you": "Creado por ti", "community": "Comunidad" },
     "visibility": {
       "private": "Privado",
@@ -790,10 +817,14 @@
   },
   "superAdminDashboard": {
     "viewRawData": "Ver datos originales",
+    "viewAnswersDocument": "Ver documento de respuestas",
     "rawData": "Datos originales del servidor",
     "rawDataError": "No se pudieron cargar los datos originales.",
     "rawDataMissingId": "El documento no tiene identificador.",
     "rawDataNotFound": "El documento ya no existe.",
+    "rawDataCopy": "Copiar JSON",
+    "rawDataCopied": "Datos originales copiados al portapapeles.",
+    "rawDataCopyError": "No se pudieron copiar los datos originales al portapapeles.",
     "associatedStudies": "Estudios asociados",
     "backToUsers": "Volver a usuarios",
     "deleteStudy": "Eliminar estudio",
@@ -858,6 +889,19 @@
     "studyTypesDescription": "Cantidad y proporción de estudios creados por método",
     "studyTypeBasis": "El recuento agrupa por tipo y subtipo guardados en cada estudio.",
     "noStudyTypes": "Todavía no hay estudios clasificados por método.",
+    "recentResponseStudies": "Estudios con respuestas recientes",
+    "recentResponseStudiesDescription": "Estudios ordenados por sus respuestas más recientes.",
+    "loadingRecentResponses": "Cargando respuestas recientes...",
+    "noRecentResponses": "Todavía no hay respuestas registradas en estudios.",
+    "responseCount": "{count} respuestas",
+    "showMoreStudies": "Mostrar {count} más",
+    "showRecentResponseDates": "Ver las fechas de todas las respuestas",
+    "responseDateUnavailable": "Fecha no disponible",
+    "lastResponse": "Última respuesta",
+    "viewResponseDates": "Ver fechas de respuestas",
+    "filterLastResponse": "Última respuesta",
+    "allResponseDates": "Cualquier fecha",
+    "lastDays": "Últimos {days} días",
     "recentStudies": "Estudios recientes",
     "recentStudiesDescription": "Ordenados por última modificación o creación, no por accesos.",
     "viewAllStudies": "Ver todos los estudios",
@@ -1068,6 +1112,40 @@
     "welcomeBack": "¡Bienvenido de nuevo, {name}!",
     "subtitle": "Esto es lo que está sucediendo con tus proyectos de investigación hoy",
     "createNewTest": "Crear nuevo estudio",
+    "tour": {
+      "back": "Atrás",
+      "next": "Siguiente",
+      "skip": "Omitir recorrido",
+      "finish": "Finalizar",
+      "progress": "Paso {current} de {total}",
+      "keyboardHint": "Usa las flechas izquierda y derecha para cambiar de paso. Pulsa Esc para omitir el recorrido.",
+      "steps": {
+        "overview": {
+          "title": "Te damos la bienvenida a tu panel",
+          "description": "Consulta aquí tus estudios, la actividad reciente y las próximas sesiones. Descubre las funciones principales con este breve recorrido, u omítelo para explorar por tu cuenta."
+        },
+        "create": {
+          "title": "Crea tu primer estudio",
+          "description": "Empieza aquí para elegir un método de investigación y configurar un nuevo estudio. Puedes crear tu primer estudio al terminar el recorrido."
+        },
+        "studies": {
+          "title": "Encuentra tus estudios",
+          "description": "Abre Estudios para encontrar tus proyectos de investigación y los estudios compartidos contigo. Selecciona un estudio para gestionarlo y revisar sus resultados."
+        },
+        "templates": {
+          "title": "Reutiliza una plantilla",
+          "description": "Abre Plantillas para encontrar configuraciones de estudios reutilizables. Usa una plantilla como punto de partida para tu próximo estudio."
+        },
+        "sessions": {
+          "title": "Consulta tus sesiones",
+          "description": "Abre Sesiones para encontrar tus sesiones programadas y aquellas a las que te han invitado. Selecciona una para participar."
+        },
+        "help": {
+          "title": "Encuentra ayuda cuando la necesites",
+          "description": "Abre Ayuda para consultar guías y vídeos sobre RUXAILAB. Ya puedes crear tu primer estudio."
+        }
+      }
+    },
     "tests": "Estudios",
     "templates": "Plantillas",
     "search": "Buscar",
@@ -1796,6 +1874,10 @@
       "testConfiguration": "Configuración del estudio"
     },
     "messages": {
+      "susVariable": "Los participantes responderán las 10 afirmaciones de la Escala de Usabilidad del Sistema.",
+      "nasaTlxVariable": "Los participantes valorarán su carga de trabajo en las 6 escalas de NASA-TLX.",
+      "tamVariable": "Los participantes responderán el cuestionario del Modelo de Aceptación Tecnológica (TAM).",
+      "postFormVariable": "Los participantes abrirán este formulario en una nueva pestaña y luego volverán para continuar.",
       "noTasks": "No tienes ninguna tarea, crea una para continuar.",
       "noVariables": "No se han añadido variables aún. Haz clic abajo para crear una nueva variable.",
       "noOptions": "No se han añadido opciones.",
@@ -1804,6 +1886,7 @@
       "studyHasAnswers": "Este estudio ya tiene respuestas, por lo que las tareas ya no se pueden reordenar"
     },
     "inputs": {
+      "variableType": "Tipo de variable",
       "consent": "Consentimiento",
       "variableName": "Título de la Variable",
       "description": "Descripción (Opcional)",
@@ -1816,6 +1899,9 @@
       "textField": "Campo de texto",
       "textAnswer": "Respuesta de texto",
       "selectionAnswer": "Respuesta de selección"
+    },
+    "variableTypes": {
+      "question": "Pregunta"
     },
     "buttons": {
       "createNewVariable": "Crear una nueva variable",
@@ -2017,6 +2103,8 @@
       "screenRecordDesc": "Grabe la actividad de pantalla del participante.",
       "cameraDesc": "Grabe las expresiones faciales y reacciones del participante.",
       "audioDesc": "Grabe los comentarios verbales del participante.",
+      "mouseTrackingDesc": "Captura movimientos e interacciones del mouse a través de Browser Signal Capture.",
+      "mouseTrackingPerformanceWarning": "No recomendado para pruebas de rendimiento.",
       "privacyNotice": "Aviso de Privacidad",
       "privacyText": "Las funciones de grabación requieren consentimiento explícito de los participantes.",
       "privacyItem1": "Informe claramente a los participantes sobre la recopilación de datos",
@@ -2209,7 +2297,9 @@
       "answerPlaceholder": "Escribe tu respuesta aquí...",
       "previous": "Anterior",
       "next": "Siguiente",
-      "done": "Hecho"
+      "done": "Hecho",
+      "openForm": "Abrir formulario",
+      "formHint": "Abre el formulario, complétalo y luego vuelve aquí para continuar."
     },
     "buttons": {
       "done": "Hecho"
@@ -2226,6 +2316,7 @@
     "errors": {
       "noAnswerData": "No se encontraron datos de respuesta.",
       "failedToSaveAnswer": "Error al guardar la respuesta. Por favor, inténtalo de nuevo.",
+      "failedToOpenCalibration": "No se pudo abrir la calibración. Comprueba tu conexión y los permisos de ventanas emergentes e inténtalo de nuevo.",
       "failedToSubmitAnswer": "Error al enviar la respuesta. Por favor, inténtalo de nuevo.",
       "noTestData": "Sin datos del estudio",
       "noTestDataMessage": "No se pudo cargar la información del estudio. Por favor, inténtalo de nuevo más tarde.",
@@ -2415,6 +2506,8 @@
     "models": {
       "linear": "Regresión Lineal",
       "ridge": "Regresión de Ridge",
+      "polynomialRidge": "Regresión Ridge polinomial (grado 2)",
+      "huber": "Regresor Huber (grado 2)",
       "lasso": "Regresión de Lasso",
       "elastic": "Elastic Net",
       "bayesian": "Bayesian Ridge",
@@ -2447,6 +2540,7 @@
       "elements": "Elementos",
       "subtitle": "Prepara el informe final para la evaluación heurística",
       "savingConclusion": "Guardando conclusión del estudio....",
+      "saveFailed": "No se pudieron guardar los cambios del informe. Inténtalo de nuevo.",
       "steps": {
         "reportConclusion": "Conclusión del informe",
         "intermediate": "Paso intermedio",
@@ -2732,6 +2826,7 @@
     "camera": "Cámara",
     "eyeTracker": "Seguimiento ocular",
     "audioRecord": "Grabación de audio",
+    "mouseTracking": "Seguimiento del mouse",
     "postForm": "Formulario posterior",
     "nasa": "NASA-TLX",
     "sus": "SUS",
@@ -3324,8 +3419,52 @@
     },
     "nasaTlxAnalytics": "Analíticas NASA-TLX",
     "sentimentAnalytics": "Análisis de sentimiento",
+    "multimodalAnalytics": "Análisis multimodal",
     "eyeTrackingAnalytics": "Analíticas de Rastreo Ocular",
     "transcriptions": "Transcripciones",
+    "browserTrackingAnalytics": "Analíticas de Browser Tracking",
+    "browserTracking": {
+      "title": "Browser Tracking",
+      "download": "Browser tracking",
+      "subtitle": "Actividad del puntero capturada durante la tarea.",
+      "loading": "Cargando datos de browser tracking…",
+      "kpiSectionTitle": "Resumen de la sesión",
+      "durationHint": "Duración de la captura",
+      "movesHint": "Eventos de movimiento del puntero",
+      "clicksHint": "Clics y toques",
+      "eventsHint": "Todos los eventos capturados",
+      "activityChartCaptionPerSecond": "Movimientos y clics contados cada segundo desde el inicio de la captura (eje horizontal: tiempo de la tarea).",
+      "activityChartCaptionGrouped": "Movimientos y clics agrupados en ventanas de unos {seconds} segundos (eje horizontal: tiempo de la tarea).",
+      "chartAxisTime": "Tiempo de tarea (mm:ss)",
+      "chartAxisCount": "Número de eventos",
+      "activityDistributionHint": "Reparto de movimientos y clics en toda la sesión (los porcentajes suman 100 %).",
+      "mixLegend": "Movimientos frente a clics",
+      "dominantInteraction": "Interacción dominante",
+      "activityDistribution": "Mezcla de interacciones",
+      "keyInsights": "Ideas clave",
+      "insightNoActivity": "No se registraron eventos del puntero en esta tarea.",
+      "insightClicksHeavy": "Los clics dominan las interacciones ({percent}%).",
+      "insightMovesHeavy": "El movimiento del puntero domina ({percent}%).",
+      "insightBalanced": "Mezcla equilibrada — movimientos {moves}%, clics {clicks}%.",
+      "task": "Tarea",
+      "duration": "Duración",
+      "moves": "Movimientos",
+      "clicks": "Clics",
+      "events": "Eventos",
+      "participant": "Participante",
+      "participants": "Participantes",
+      "activity": "Actividad a lo largo de la tarea",
+      "heatmap": "Mapa de calor de interacción",
+      "pointerPath": "Dibujar el recorrido del puntero al reproducir",
+      "viewport": "Viewport",
+      "noPoints": "No se capturaron puntos de interacción para esta tarea.",
+      "noData": "No hay datos de browser tracking para esta tarea.",
+      "noTasks": "Ninguna tarea de este estudio tiene el browser tracking activado.",
+      "loadError": "No se pudieron cargar los datos de browser tracking. Inténtalo de nuevo más tarde.",
+      "comparison": "Movimientos y clics por participante",
+      "durationDistribution": "Distribución de la duración de la sesión",
+      "individual": "Browser tracking individual"
+    },
     "queuePending": {
       "message": "Este análisis sigue en la cola. Puedes ver el progreso de las tareas en el dashboard.",
       "openDashboard": "Abrir dashboard"
@@ -3719,6 +3858,8 @@
       "facilitatorControls": "Controles del facilitador",
       "notStarted": "La sesión aún no ha comenzado.",
       "sessionEnded": "La sesión ha finalizado.",
+      "finalizingSession": "Guardando la sesión…",
+      "retryFinalization": "Volver a intentar guardar la sesión",
       "startSession": "Iniciar sesión",
       "startFocusGroup": "Iniciar grupo focal",
       "waitingForPrompt": "El facilitador compartirá aquí la primera pregunta.",
@@ -3833,6 +3974,7 @@
   },
   "studyMetadata": {
     "groupLabel": "Detalles del estudio",
+    "unknownType": "Tipo sin clasificar",
     "types": {
       "user": "Prueba con usuarios",
       "heuristic": "Evaluación heurística",
@@ -4179,7 +4321,7 @@
     },
     "queueJobs": {
       "title": "Cola de análisis",
-      "subtitle": "Trabajos de transcripción, sentimiento facial y sentimiento de texto",
+      "subtitle": "Trabajos de transcripción, sentimiento facial, sentimiento de texto y análisis multimodal",
       "live": "En vivo",
       "loadError": "No se pudo cargar la cola de análisis de este estudio.",
       "empty": "Todavía no hay trabajos de análisis en este estudio.",
@@ -4207,6 +4349,7 @@
         "transcription": "Transcripción",
         "facialSentiment": "Sentimiento facial",
         "textSentiment": "Sentimiento de texto",
+        "multimodalSentiment": "Análisis multimodal",
         "transcriptionSummary": "Resumen con IA"
       },
       "status": {

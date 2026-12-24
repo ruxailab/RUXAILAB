@@ -78,10 +78,9 @@ export const getStudyLogPage = async ({
   }
 }
 
-// A session accepts at most 1,000 client events, so one participant's full
-// history is small enough to load for the timeline.
-const MAX_PARTICIPANT_EVENTS = 1000
-
+// A session accepts at most 1,000 client events plus a few verified events
+// (consent, finished tasks, submission) that do not count against that budget,
+// so one participant's full history is small enough to load for the timeline.
 export const getParticipantEvents = async ({
   db,
   studyId,
@@ -99,7 +98,7 @@ export const getParticipantEvents = async ({
     })
     events.push(...page.events)
     after = page.hasNextPage ? page.lastCursor : null
-  } while (after && events.length < MAX_PARTICIPANT_EVENTS)
+  } while (after)
   return events
 }
 

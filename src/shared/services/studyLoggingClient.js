@@ -161,6 +161,46 @@ const sanitizeDetails = (eventType, details) => {
       ...(details.reason !== undefined ? { reason: details.reason } : {}),
     }
   }
+  if (eventType === 'BROWSER_SIGNAL_CAPTURE_ATTACHED') {
+    if (
+      typeof details?.taskRef !== 'string' ||
+      !/^task:(0|[1-9]\d*)$/.test(details.taskRef) ||
+      details?.outcome !== 'skipped'
+    ) {
+      return null
+    }
+    const sanitized = {
+      taskRef: details.taskRef,
+      outcome: 'skipped',
+    }
+    if (
+      details.eventCount !== undefined &&
+      !(
+        Number.isInteger(details.eventCount) &&
+        details.eventCount >= 0 &&
+        details.eventCount <= 1_000_000
+      )
+    ) {
+      return null
+    }
+    if (
+      details.byteSize !== undefined &&
+      !(
+        Number.isInteger(details.byteSize) &&
+        details.byteSize >= 0 &&
+        details.byteSize <= 50_000_000
+      )
+    ) {
+      return null
+    }
+    if (details.eventCount !== undefined) {
+      sanitized.eventCount = details.eventCount
+    }
+    if (details.byteSize !== undefined) {
+      sanitized.byteSize = details.byteSize
+    }
+    return sanitized
+  }
   if (eventType === 'STRUCTURED_RESPONSE_ACTIVITY') {
     const keys = Object.keys(details || {}).sort(compareStrings)
     const scopeRef = details?.scopeRef

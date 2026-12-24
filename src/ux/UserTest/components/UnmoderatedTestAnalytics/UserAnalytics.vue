@@ -590,6 +590,12 @@
                           size="x-small"
                           color="info"
                           variant="tonal"
+                          :href="recording.href || undefined"
+                          :target="recording.href ? '_blank' : undefined"
+                          :rel="
+                            recording.href ? 'noopener noreferrer' : undefined
+                          "
+                          :tag="recording.href ? 'a' : 'span'"
                         >
                           <v-icon size="13" start>{{ recording.icon }}</v-icon>
                           {{ recording.label }}
@@ -864,12 +870,13 @@ const getQuestionnairePreview = (taskAnswer, taskType) => {
 const getTaskAnswerPreview = (taskAnswer, taskDefinition) => {
   if (!taskAnswer) return '-'
 
-  if (taskDefinition?.postQuestion) {
-    return taskAnswer.postAnswer || '-'
-  }
-
+  // Paragraph answers are saved in taskAnswer even when the task has a question.
   if (taskDefinition?.taskType === 'text-area') {
     return taskAnswer.taskAnswer || '-'
+  }
+
+  if (taskDefinition?.postQuestion) {
+    return taskAnswer.postAnswer || '-'
   }
 
   if (
@@ -927,6 +934,13 @@ const getTaskRecordings = (taskAnswer, taskDefinition) => {
       label: 'Transcript',
       icon: 'mdi-text-to-speech',
       active: !!taskAnswer?.transcriptionDocId,
+    },
+    {
+      key: 'browserTracking',
+      label: t('analytics.browserTracking.download'),
+      icon: 'mdi-crosshairs',
+      active: !!taskAnswer?.browserTrackingURL,
+      href: taskAnswer?.browserTrackingURL || '',
     },
   ]
 

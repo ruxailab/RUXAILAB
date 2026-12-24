@@ -61,6 +61,7 @@ describe('email.js -> sendEmail', () => {
 
   it('should send an invite email correctly', async () => {
     const data = {
+      auth: { uid: 'admin-1' },
       data: {
         template: 'invite',
         to: 'user@test.com',
@@ -83,6 +84,7 @@ describe('email.js -> sendEmail', () => {
 
   it('uses the study invitation link in invite emails', async () => {
     await sendEmail({
+      auth: { uid: 'admin-1' },
       data: {
         template: 'invite',
         to: 'user@test.com',
@@ -173,6 +175,7 @@ describe('email.js -> sendEmail', () => {
     })
 
     const data = {
+      auth: { uid: 'admin-1' },
       data: {
         template: 'invite',
         to: 'user@test.com',
@@ -200,6 +203,7 @@ describe('email.js -> sendEmail', () => {
     })
 
     const data = {
+      auth: { uid: 'admin-1' },
       data: {
         template: 'invite',
         to: 'user@test.com',
@@ -213,4 +217,63 @@ describe('email.js -> sendEmail', () => {
       message: 'Permission denied',
     })
   })
+
+  it.each(['invite', 'session-invite', 'message'])(
+    'rejects unauthenticated %s emails',
+    async (template) => {
+      await expect(
+        sendEmail({
+          data: {
+            template,
+            to: 'user@test.com',
+            subject: 'Test',
+            data: {},
+          },
+        }),
+      ).rejects.toMatchObject({
+        code: 'unauthenticated',
+      })
+      expect(nodemailerMock.default.createTransport).not.toHaveBeenCalled()
+    },
+  )
+
+  it('rejects anonymous users for authenticated templates', async () => {
+    await expect(
+      sendEmail({
+        auth: {
+          uid: 'anon-1',
+          token: { firebase: { sign_in_provider: 'anonymous' } },
+        },
+        data: {
+          template: 'invite',
+          to: 'user@test.com',
+          subject: 'You are invited',
+          data: {},
+        },
+      }),
+    ).rejects.toMatchObject({
+      code: 'permission-denied',
+    })
+    expect(nodemailerMock.default.createTransport).not.toHaveBeenCalled()
+  })
+
+  it.each([undefined, '', 'unknown'])(
+    'rejects unsupported template %s',
+    async (template) => {
+      await expect(
+        sendEmail({
+          auth: { uid: 'admin-1' },
+          data: {
+            template,
+            to: 'user@test.com',
+            subject: 'Test',
+            data: {},
+          },
+        }),
+      ).rejects.toMatchObject({
+        code: 'invalid-argument',
+      })
+      expect(nodemailerMock.default.createTransport).not.toHaveBeenCalled()
+    },
+  )
 })

@@ -28,6 +28,7 @@ const TASK_EVENTS = new Set([
   'TASK_STARTED',
   'TASK_ATTEMPT_FINISHED',
   'MEDIA_RECORDING_OUTCOME',
+  'BROWSER_SIGNAL_CAPTURE_ATTACHED',
 ])
 const STAGES = ['preTest', 'postTest']
 
@@ -134,6 +135,9 @@ const taskSummary = (events) => {
     if (event.eventType !== 'MEDIA_RECORDING_OUTCOME') continue
     recordings[event.details?.mediaType] = event.details?.outcome
   }
+  const browserSignal = events
+    .filter((event) => event.eventType === 'BROWSER_SIGNAL_CAPTURE_ATTACHED')
+    .at(-1)
   const typed = events.find((event) => event.details?.taskType)
   return {
     started: events.some((event) => event.eventType === 'TASK_STARTED'),
@@ -147,6 +151,7 @@ const taskSummary = (events) => {
       .flatMap((event) => event.details?.items || [])
       .reduce((total, item) => total + (Number(item?.changes) || 0), 0),
     recordings,
+    browserSignalOutcome: browserSignal?.details?.outcome || null,
   }
 }
 
@@ -195,44 +200,36 @@ const byFirstActivity = (left, right) => {
 export const buildParticipantTimeline = (events = []) => {
   const ordered = events
     .map((event) => ({ event, at: toMillis(event.occurredAt) }))
-    .sort((left, right) => (left.at ?? 0) - (right.at ?? 0))
+    .sort(
+      (left, right) =>
+        (left.at ?? 0) - (right.at ?? 0) ||
+        Number(isOpen(left.event)) - Number(isOpen(right.event)),
+    )
   const groups = new Map()
+  let current
   for (const { event, at } of ordered) {
-    if (isOpen(event)) continue
-    const key = stepKeyFor(event)
-    if (!groups.has(key)) groups.set(key, { key, events: [], times: [] })
-    groups.get(key).events.push(event)
-    if (at !== null) groups.get(key).times.push(at)
-  }
-
-  // With a consent step, "Study opened" is only logged when the participant
-  // comes back after consenting, so it belongs to the step in progress then.
-  // An open before any other activity (no consent step) stays its own step.
-  const sortedGroups = [...groups.values()].sort(byFirstActivity)
-  for (const { event, at } of ordered) {
-    if (!isOpen(event)) continue
-    const current = sortedGroups
-      .filter(
-        (group) =>
-          group.key !== 'session' &&
-          group.times.length &&
-          at !== null &&
-          Math.min(...group.times) <= at,
-      )
-      .pop()
-    if (current) {
+    // A reopened study belongs to the most recently observed step, not the
+    // step that first started most recently (participants can go back).
+    if (isOpen(event) && at !== null && current) {
       current.events.push(event)
       current.returns = (current.returns || 0) + 1
       continue
     }
-    if (!groups.has('session')) {
-      const session = { key: 'session', events: [], times: [] }
-      groups.set('session', session)
-      sortedGroups.unshift(session)
+
+    const key = stepKeyFor(event)
+    if (!groups.has(key)) groups.set(key, { key, events: [], times: [] })
+    const group = groups.get(key)
+    group.events.push(event)
+    if (at !== null) {
+      group.times.push(at)
+      if (key !== 'session') current = group
     }
-    groups.get('session').events.push(event)
-    if (at !== null) groups.get('session').times.push(at)
   }
+
+  const sortedGroups = [...groups.values()]
+    .filter((group) => group.key !== 'session')
+    .sort(byFirstActivity)
+  if (groups.has('session')) sortedGroups.unshift(groups.get('session'))
 
   const steps = sortedGroups.map(
     ({ key, events: stepEvents, times, returns = 0 }) => {

@@ -246,6 +246,42 @@ describe('moderated answers', () => {
       instability: 3,
     })
   })
+
+  it('saves the pre-test answers sent by the pre-test step', async () => {
+    wrapper = await mountModerated()
+    await goToStep(2)
+
+    const preTest = wrapper.findComponent({ name: 'PreTestStep' })
+    preTest.vm.$emit('update:preTestAnswer', [{ answer: 'Yes' }])
+    preTest.vm.$emit('done')
+    await flushPromises()
+
+    const saved = mockStore.dispatch.mock.calls
+      .filter(([action]) => action === 'saveTestAnswer')
+      .pop()
+    expect(saved[1].data.preTestAnswer).toEqual([{ answer: 'Yes' }])
+  })
+
+  it('saves the post-test answers sent by the post-test step', async () => {
+    wrapper = await mountModerated()
+    await goToStep(5)
+
+    const postTest = wrapper.findComponent({ name: 'PostTestStep' })
+    postTest.vm.$emit('update:postTestAnswer', [
+      { answer: 'Very easy' },
+      { answer: 'Yes' },
+    ])
+    postTest.vm.$emit('done')
+    await flushPromises()
+
+    const saved = mockStore.dispatch.mock.calls
+      .filter(([action]) => action === 'saveTestAnswer')
+      .pop()
+    expect(saved[1].data.postTestAnswer).toEqual([
+      { answer: 'Very easy' },
+      { answer: 'Yes' },
+    ])
+  })
 })
 
 describe('moderated session', () => {

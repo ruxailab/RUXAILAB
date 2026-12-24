@@ -34,6 +34,7 @@
 
         <v-list-item
           v-else
+          :data-dashboard-tour="item.id"
           :title="$t(item.title)"
           :prepend-icon="item.icon"
           :active="activeSection === item.id"
@@ -54,6 +55,7 @@
         rounded="lg"
         elevation="1"
         class="create-button"
+        data-dashboard-tour="create"
         @click="$emit('create-test')"
       >
         {{ $t('Dashboard.createNewTest') }}

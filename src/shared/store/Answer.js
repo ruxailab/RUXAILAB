@@ -161,7 +161,18 @@ export default {
                 return preTestAnswer
               })(),
               consent: rootState.test.testStructure.consent || false,
-              postTestAnswer: rootState.test.testStructure.postTest || [],
+              postTestAnswer: (() => {
+                const postTestAnswer = []
+                const postTestLength =
+                  rootState.test.testStructure.postTest?.length || 0
+                for (let i = 0; i < postTestLength; i++) {
+                  postTestAnswer[i] = {
+                    postTestAnswerId: i,
+                    answer: '',
+                  }
+                }
+                return postTestAnswer
+              })(),
               preTestCompleted: false,
               consentCompleted: false,
               fullName: '',
@@ -300,7 +311,11 @@ export default {
             task.screenSize = size
           } else if (mediaType === 'audioRecordURL') {
             task.audioSize = size
-          } else if (mediaType === 'webcamRecordURL') task.webcamSize = size
+          } else if (mediaType === 'webcamRecordURL') {
+            task.webcamSize = size
+          } else if (mediaType === 'browserTrackingURL') {
+            task.browserTrackingSize = size
+          }
         } else {
           console.warn(
             '[Mutation] Could not find task document to update size',

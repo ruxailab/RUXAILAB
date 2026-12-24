@@ -753,6 +753,114 @@ describe('StudyController', () => {
         condition: '==',
       })
     })
+
+    it('summarizes response counts and latest timestamps for studies', async () => {
+      spies.readOne.mockImplementation(async () => ({
+        exists: () => true,
+        data: () => ({
+          taskAnswers: {
+            participant1: { lastUpdate: new Date(2000) },
+            participant2: { lastUpdate: new Date(1000) },
+          },
+        }),
+      }))
+      const querySpy = jest.spyOn(
+        Object.getPrototypeOf(Object.getPrototypeOf(studyController)),
+        'query',
+      )
+      extraSpies.push(querySpy)
+      querySpy.mockResolvedValue({
+        docs: [
+          {
+            data: () => ({
+              heuristicAnswers: {
+                evaluator1: { lastUpdate: new Date(3000) },
+              },
+            }),
+          },
+        ],
+      })
+
+      const summaries = await studyController.getStudyResponseSummaries([
+        {
+          id: 'user-study',
+          answersDocId: 'answers-1',
+          testType: 'USER',
+        },
+        {
+          id: 'heuristic-study',
+          testType: 'HEURISTIC',
+        },
+      ])
+
+      expect(summaries).toEqual([
+        {
+          studyId: 'user-study',
+          responseCount: 2,
+          latestResponseTimestamp: 2000,
+          responseTimestamps: [2000, 1000],
+        },
+        {
+          studyId: 'heuristic-study',
+          responseCount: 1,
+          latestResponseTimestamp: 3000,
+          responseTimestamps: [3000],
+        },
+      ])
+      expect(spies.readOne).toHaveBeenCalledWith('answers', 'answers-1')
+      expect(querySpy).toHaveBeenCalledWith('answers', {
+        field: 'studyId',
+        value: 'heuristic-study',
+        condition: '==',
+      })
+    })
+
+    it('returns all response dates in descending order and represents missing dates', async () => {
+      spies.readOne
+        .mockResolvedValueOnce({
+          exists: () => true,
+          data: () => ({
+            cardSortingAnswers: {
+              a: { lastUpdate: new Date(1000) },
+              b: { lastUpdate: new Date(6000) },
+              c: { lastUpdate: new Date(3000) },
+              d: { lastUpdate: new Date(5000) },
+              e: { lastUpdate: new Date(2000) },
+              f: { lastUpdate: new Date(4000) },
+              g: { lastUpdate: 0 },
+            },
+          }),
+        })
+        .mockResolvedValueOnce({
+          exists: () => true,
+          data: () => ({
+            sessions: {
+              one: { startedAt: new Date(1000), endedAt: new Date(2000) },
+              two: {},
+            },
+          }),
+        })
+
+      const summaries = await studyController.getStudyResponseSummaries([
+        { id: 'cards', answersDocId: 'cards-answer', testType: 'CARD_SORTING' },
+        { id: 'group', answersDocId: 'group-answer', testType: 'FOCUS_GROUP' },
+      ])
+
+      expect(summaries).toEqual([
+        {
+          studyId: 'cards',
+          responseCount: 7,
+          latestResponseTimestamp: 6000,
+          responseTimestamps: [6000, 5000, 4000, 3000, 2000, 1000, null],
+        },
+        {
+          studyId: 'group',
+          responseCount: 2,
+          latestResponseTimestamp: 2000,
+          responseTimestamps: [2000, null],
+        },
+      ])
+    })
   })
 
   describe('subscribeToStudy', () => {

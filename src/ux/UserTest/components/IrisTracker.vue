@@ -3,7 +3,7 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted, onBeforeUnmount, toRaw, computed } from 'vue'
+import { ref, watch, onMounted, onBeforeUnmount, toRaw } from 'vue'
 import { useStore } from 'vuex'
 
 let tf
@@ -39,86 +39,108 @@ const props = defineProps({
 const emit = defineEmits(['faceData', 'screenRecording'])
 
 const store = useStore()
-const currentUserTestAnswer = computed(
-  () => store.getters.currentUserTestAnswer,
-)
-
 const videoRef = ref(null)
 const mediaStream = ref(null)
 const model = ref(null)
 let trackingLoop = null
+let trackingRun = 0
 
 watch(
   () => props.isRunning,
-  async (val) => {
+  (val) => {
     if (val) {
-      await startIrisTracking()
+      void startIrisTracking(++trackingRun)
     } else {
+      trackingRun++
       stopTracking()
       stopWebcam()
     }
   },
 )
 
-onBeforeUnmount(() => {
-  stopTracking()
-  if (mediaStream.value)
-    mediaStream.value.getTracks().forEach((track) => track.stop())
+onMounted(() => {
+  if (props.isRunning) void startIrisTracking(++trackingRun)
 })
 
-const startIrisTracking = async () => {
-  if (model.value || mediaStream.value) return
+onBeforeUnmount(() => {
+  trackingRun++
+  stopTracking()
+  stopWebcam()
+})
 
-  const loaded = await loadDependencies(store)
-  if (!loaded) return
+const startIrisTracking = async (run) => {
+  const isCurrentRun = () => run === trackingRun && props.isRunning
+  try {
+    const loaded = await loadDependencies(store)
+    if (!loaded || !isCurrentRun()) return
 
-  await tf.setBackend('webgl')
-  await tf.ready()
+    await tf.setBackend('webgl')
+    await tf.ready()
+    if (!isCurrentRun()) return
 
-  await initWebcam()
-  await waitForVideoReady()
-  await loadModel()
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { width: 640, height: 480 },
+      audio: false,
+    })
+    if (!isCurrentRun()) {
+      stream.getTracks().forEach((track) => track.stop())
+      return
+    }
+    mediaStream.value = stream
+    if (videoRef.value) videoRef.value.srcObject = stream
 
-  startTracking()
+    const ready = await new Promise((resolve) => {
+      const check = () => {
+        if (!isCurrentRun()) resolve(false)
+        else if (videoRef.value?.readyState >= 3) resolve(true)
+        else requestAnimationFrame(check)
+      }
+      check()
+    })
+    if (!ready) return
+
+    if (!model.value) {
+      const detector = await faceLandmarksDetection.createDetector(
+        faceLandmarksDetection.SupportedModels.MediaPipeFaceMesh,
+        {
+          runtime: 'mediapipe',
+          solutionPath: 'https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh',
+          refineLandmarks: true,
+          maxFaces: 1,
+        },
+      )
+      if (!isCurrentRun()) {
+        detector.dispose()
+        return
+      }
+      model.value = detector
+    }
+
+    startTracking(run)
+  } catch (error) {
+    if (!isCurrentRun()) return
+    stopWebcam()
+    console.error('Failed to start eye tracking:', error)
+    store.commit('SET_TOAST', {
+      type: 'error',
+      message: 'Failed to start eye tracking.',
+    })
+  }
 }
 
-const initWebcam = async () => {
-  mediaStream.value = await navigator.mediaDevices.getUserMedia({
-    video: { width: 640, height: 480 },
-    audio: false,
-  })
-  if (videoRef.value) videoRef.value.srcObject = mediaStream.value
-}
-
-const waitForVideoReady = () =>
-  new Promise((resolve) => {
-    const check = () =>
-      videoRef.value?.readyState >= 3 ? resolve() : requestAnimationFrame(check)
-    check()
-  })
-
-const loadModel = async () => {
-  model.value = await faceLandmarksDetection.createDetector(
-    faceLandmarksDetection.SupportedModels.MediaPipeFaceMesh,
-    {
-      runtime: 'mediapipe',
-      solutionPath: 'https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh',
-      refineLandmarks: true,
-      maxFaces: 1,
-    },
-  )
-}
-
-const startTracking = async () => {
+const startTracking = async (run) => {
   if (!model.value) return
+  const isCurrentRun = () => run === trackingRun && props.isRunning
   const loop = async () => {
-    if (!props.isRunning) return
+    if (!isCurrentRun()) return
     try {
       await tf.ready()
+      if (!isCurrentRun()) return
       const rawModel = toRaw(model.value)
       const predictions = await rawModel.estimateFaces(videoRef.value, {
         flipHorizontal: false,
       })
+      if (!isCurrentRun()) return
       if (predictions.length > 0) {
         const keypoints = predictions[0].keypoints
         emit('faceData', {
@@ -132,7 +154,7 @@ const startTracking = async () => {
     } catch (err) {
       console.error('Erro durante rastreamento:', err)
     }
-    trackingLoop = setTimeout(loop, props.msPerCapture)
+    if (isCurrentRun()) trackingLoop = setTimeout(loop, props.msPerCapture)
   }
   loop()
 }

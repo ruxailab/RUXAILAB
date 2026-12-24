@@ -271,9 +271,7 @@
 
                   <template #item.performance="{ item }">
                     <v-chip
-                      :color="
-                        getPerformanceColor(item.nasaTlxAnswers.performance)
-                      "
+                      :color="getWorkloadColor(item.nasaTlxAnswers.performance)"
                       size="small"
                       class="font-weight-bold"
                     >
@@ -402,17 +400,9 @@
                         </div>
                         <v-chip
                           :color="
-                            dimension.key === 'performance'
-                              ? getPerformanceColor(
-                                  selectedResponse.nasaTlxAnswers[
-                                    dimension.key
-                                  ],
-                                )
-                              : getWorkloadColor(
-                                  selectedResponse.nasaTlxAnswers[
-                                    dimension.key
-                                  ],
-                                )
+                            getWorkloadColor(
+                              selectedResponse.nasaTlxAnswers[dimension.key],
+                            )
                           "
                           size="small"
                         >
@@ -594,13 +584,6 @@ function getWorkloadColor(score) {
   if (score >= 60) return 'warning'
   if (score >= 40) return 'info'
   return 'success'
-}
-
-function getPerformanceColor(score) {
-  if (score >= 80) return 'success'
-  if (score >= 60) return 'info'
-  if (score >= 40) return 'warning'
-  return 'error'
 }
 
 function getWorkloadLevel(score) {

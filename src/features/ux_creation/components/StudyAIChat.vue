@@ -81,7 +81,7 @@
     <form class="study-ai-chat__composer" @submit.prevent="onSubmit">
       <v-textarea
         v-model="draft"
-        :disabled="loading || composerDisabled"
+        :disabled="composerDisabled"
         :placeholder="$t('studyCreation.ai.placeholder')"
         rows="2"
         auto-grow

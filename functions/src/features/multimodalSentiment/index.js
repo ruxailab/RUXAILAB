@@ -1,0 +1,8 @@
+export { multimodalSentimentTask } from './interface/multimodalSentimentTask.js'
+export { multimodalSentimentTaskWorker } from './interface/multimodalSentimentTaskWorker.js'
+export { multimodalSentimentDelete } from './interface/multimodalSentimentDelete.js'
+export { multimodalSentimentDeleteByUser } from './interface/multimodalSentimentDeleteByUser.js'
+export { MultimodalSentiment } from './models/MultimodalSentiment.js'
+export { AnalyzeMultimodalSentimentTaskService } from './service/AnalyzeMultimodalSentimentTaskService.js'
+export { DeleteMultimodalSentimentService } from './service/DeleteMultimodalSentimentService.js'
+export { DeleteUserMultimodalSentimentsService } from './service/DeleteUserMultimodalSentimentsService.js'

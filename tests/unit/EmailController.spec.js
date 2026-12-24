@@ -1,7 +1,11 @@
 import EmailController from '@/shared/controllers/EmailController'
-import axios from 'axios'
+import { FirebaseFunctionsController } from '@/app/plugins/firebase/FirebaseFunctionsService'
 
-jest.mock('axios')
+jest.mock('@/app/plugins/firebase/FirebaseFunctionsService', () => ({
+  FirebaseFunctionsController: {
+    callHttpsCallableFunction: jest.fn(),
+  },
+}))
 
 describe('EmailController', () => {
   let emailController
@@ -11,7 +15,6 @@ describe('EmailController', () => {
     jest.clearAllMocks()
     emailController = new EmailController()
     consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
-    process.env.VUE_APP_CLOUD_FUNCTIONS_URL = 'http://localhost'
   })
 
   afterEach(() => {
@@ -25,8 +28,10 @@ describe('EmailController', () => {
   })
 
   describe('send', () => {
-    it('should call axios.post with correct url and payload', async () => {
-      axios.post.mockResolvedValue({ data: {} })
+    it('should call FirebaseFunctionsController with sendEmail and payload', async () => {
+      FirebaseFunctionsController.callHttpsCallableFunction.mockResolvedValue({
+        data: {},
+      })
 
       const payload = {
         to: 'test@example.com',
@@ -37,13 +42,15 @@ describe('EmailController', () => {
 
       await emailController.send(payload)
 
-      expect(axios.post).toHaveBeenCalledWith('http://localhost/sendEmail', {
-        data: payload,
-      })
+      expect(
+        FirebaseFunctionsController.callHttpsCallableFunction,
+      ).toHaveBeenCalledWith('sendEmail', payload)
     })
 
     it('should return success response when email is sent successfully', async () => {
-      axios.post.mockResolvedValue({ data: {} })
+      FirebaseFunctionsController.callHttpsCallableFunction.mockResolvedValue({
+        data: {},
+      })
 
       const payload = {
         to: 'test@example.com',
@@ -61,7 +68,9 @@ describe('EmailController', () => {
 
     it('should return error response when request fails', async () => {
       const mockError = new Error('Network error')
-      axios.post.mockRejectedValue(mockError)
+      FirebaseFunctionsController.callHttpsCallableFunction.mockRejectedValue(
+        mockError,
+      )
 
       const payload = {
         to: 'test@example.com',
@@ -79,7 +88,9 @@ describe('EmailController', () => {
 
     it('should handle server error responses', async () => {
       const mockError = new Error('Internal Server Error')
-      axios.post.mockRejectedValue(mockError)
+      FirebaseFunctionsController.callHttpsCallableFunction.mockRejectedValue(
+        mockError,
+      )
 
       const result = await emailController.send({
         to: 'invalid@test.com',
