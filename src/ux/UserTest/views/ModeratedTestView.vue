@@ -413,6 +413,7 @@
               :test-title="test.testTitle"
               :pre-test-title="$t('UserTestView.titles.preTest')"
               :consent-text="test.testStructure.consent"
+              show-ai-notice
               :full-name-model="fullName"
               :consent-completed-model="localTestAnswer.consentCompleted"
               @update:full-name-model="(val) => (fullName = val)"

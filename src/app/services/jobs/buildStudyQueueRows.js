@@ -43,6 +43,7 @@ function taskEntries(tasks) {
 }
 
 function taskMeta(taskId, userTasks) {
+  if (taskId === '') return { taskLabel: null, taskNumber: null }
   const list = Array.isArray(userTasks) ? userTasks : []
   const id = String(taskId)
   const byId = list.find(

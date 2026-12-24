@@ -5,9 +5,9 @@ import ConsentStep from '@/shared/components/steps/ConsentStep.vue'
 import en from '@/app/plugins/locales/en.json'
 import es from '@/app/plugins/locales/es.json'
 
-const mountStep = (locale) =>
+const mountStep = (locale, props = {}) =>
   mount(ConsentStep, {
-    props: { testTitle: 'Checkout study', consentText: '<p>Terms</p>' },
+    props: { testTitle: 'Checkout study', consentText: '<p>Terms</p>', ...props },
     global: {
       plugins: [
         createI18n({
@@ -40,6 +40,7 @@ const mountStep = (locale) =>
         'v-card-title': { template: '<div><slot /></div>' },
         'v-card-text': { template: '<div><slot /></div>' },
         'v-card-actions': { template: '<div><slot /></div>' },
+        'v-alert': { template: '<div class="alert"><slot /></div>' },
         'v-spacer': true,
         'v-icon': true,
       },
@@ -79,4 +80,19 @@ it('keeps the English text in English', () => {
   expect(text).toContain('Full Name')
   expect(text).toContain('I accept the consent terms')
   expect(text).toContain('Continue')
+})
+
+it.each([
+  ['en', en],
+  ['es', es],
+])('tells participants about the external AI service in %s', (locale, messages) => {
+  const wrapper = mountStep(locale, { showAiNotice: true })
+
+  expect(wrapper.find('.ai-notice').text()).toBe(
+    messages.UserTestView.ConsentStep.aiNotice,
+  )
+})
+
+it('leaves the AI notice out of studies that do not use it', () => {
+  expect(mountStep('en').find('.ai-notice').exists()).toBe(false)
 })

@@ -2277,6 +2277,7 @@
       "declinedMessage2": "Si confirmas esta acción, el estudio se terminará inmediatamente ya que tu participación requiere consentimiento explícito para proceder. Tus datos no serán recopilados ni almacenados.",
       "declinedConfirm": "¿Estás seguro de que quieres finalizar el estudio sin participar?",
       "goBack": "Volver",
+      "aiNotice": "La transcripción de lo que digas, que puede incluir tu nombre, puede enviarse a un servicio externo de IA para generar un resumen de este estudio.",
       "endTest": "Sí, finalizar estudio"
     },
     "PreTestStep": {
@@ -3470,6 +3471,42 @@
       "openDashboard": "Abrir dashboard"
     },
     "queuedNotice": "Las tareas se enviaron a la cola de ejecución y se procesarán en breve. Para verlas, abre el dashboard.",
+    "aiSummary": {
+      "title": "Resumen de sesión con IA",
+      "scopeStudy": "Todos los participantes · todas las tareas",
+      "scopeParticipant": "{name} · todas las tareas",
+      "generate": "Generar resumen",
+      "regenerate": "Regenerar",
+      "generating": "Generando el resumen. Los estudios grandes pueden tardar unos minutos.",
+      "empty": "Resume lo que dijeron los participantes mientras realizaban las tareas: dónde tuvieron dificultades, qué les gustó y qué sugirieron.",
+      "noTranscriptions": "Primero ejecuta las transcripciones. El resumen se genera a partir de las grabaciones transcritas de las tareas.",
+      "stale": "Las transcripciones cambiaron después de generar este resumen. Regenéralo para incluir los cambios.",
+      "staleLanguage": "Este resumen se escribió en otro idioma. Regenéralo para obtenerlo en el idioma actual.",
+      "failed": "No se pudo generar el resumen. Inténtalo de nuevo o revisa la cola de análisis en el dashboard.",
+      "loadError": "No se pudo cargar el resumen con IA.",
+      "generatedMeta": "Generado {date} con {model}",
+      "justNow": "ahora mismo",
+      "coversAllTasks": "El resumen abarca todas las tareas, sea cual sea el filtro de tarea.",
+      "limitations": "Limitaciones",
+      "disclaimer": "Análisis generado por IA: revísalo con la evidencia del video y la transcripción antes de sacar conclusiones finales.",
+      "unknownParticipant": "Participante",
+      "taskFallback": "Tarea {number}",
+      "quote": "«{text}»",
+      "categories": {
+        "pain_point": "Problema",
+        "confusion": "Confusión",
+        "positive": "Positivo",
+        "suggestion": "Sugerencia",
+        "other": "Otro"
+      },
+      "errors": {
+        "permissionDenied": "No tienes permiso para generar resúmenes en este estudio.",
+        "incompatibleStudy": "Los resúmenes con IA solo están disponibles para estudios de usuario.",
+        "modelNotConfigured": "El modelo de IA para los resúmenes no está configurado. Contacta con tu administrador.",
+        "noTranscriptions": "Todavía no hay transcripciones para resumir.",
+        "generic": "No se pudo iniciar el resumen. Inténtalo de nuevo."
+      }
+    },
     "user": "Usuario",
     "summary": "Resumen",
     "invite": "Invitar",
@@ -4294,6 +4331,8 @@
       "empty": "Todavía no hay trabajos de análisis en este estudio.",
       "unknownParticipant": "Participante desconocido",
       "unknownTask": "Tarea desconocida",
+      "allParticipants": "Todos los participantes",
+      "allTasks": "Todas las tareas",
       "taskFallback": "Tarea {number}",
       "overall": "Trabajos finalizados",
       "settledCount": "{settled} de {total} trabajos finalizados",
@@ -4314,7 +4353,8 @@
         "transcription": "Transcripción",
         "facialSentiment": "Sentimiento facial",
         "textSentiment": "Sentimiento de texto",
-        "multimodalSentiment": "Análisis multimodal"
+        "multimodalSentiment": "Análisis multimodal",
+        "transcriptionSummary": "Resumen con IA"
       },
       "status": {
         "queued": "En cola",
