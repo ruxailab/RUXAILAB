@@ -74,13 +74,13 @@
       </v-alert>
 
       <v-alert
-        v-if="isStale && !isGenerating"
+        v-if="staleMessage && !isGenerating"
         type="warning"
         variant="tonal"
         density="comfortable"
         class="mb-4 text-body-2"
       >
-        {{ t('analytics.aiSummary.stale') }}
+        {{ staleMessage }}
       </v-alert>
 
       <template v-if="summary">
@@ -173,6 +173,12 @@ import { isPendingJob } from '@/app/services/jobs/useStudyAnalysisQueue'
 const SUMMARY_JOB_TYPE = 'transcriptionSummary'
 const TRANSCRIPTION_JOB_TYPE = 'transcription'
 const SETTLED_STATUSES = new Set(['done', 'failed', 'cancelled'])
+const ERROR_REASONS = new Set([
+  'noTranscriptions',
+  'incompatibleStudy',
+  'permissionDenied',
+  'modelNotConfigured',
+])
 // Matches the server, which starts a new job once a pending one is this old.
 const STALLED_JOB_MS = 30 * 60 * 1000
 
@@ -318,8 +324,7 @@ const hasNewerTranscription = computed(() => {
   )
 })
 
-const isStale = computed(() => {
-  if (!summary.value) return false
+const hasChangedTranscriptions = computed(() => {
   const stored = new Set((summary.value.transcriptionIds || []).map(String))
   const current = new Set(props.transcriptionIds.map(String))
   return (
@@ -327,6 +332,17 @@ const isStale = computed(() => {
     [...current].some((id) => !stored.has(id)) ||
     hasNewerTranscription.value
   )
+})
+
+const isOtherLanguage = computed(() => {
+  const language = locale.value.toLowerCase().split(/[-_]/)[0]
+  return Boolean(summary.value?.locale) && summary.value.locale !== language
+})
+
+const staleMessage = computed(() => {
+  if (!summary.value) return ''
+  if (hasChangedTranscriptions.value) return t('analytics.aiSummary.stale')
+  return isOtherLanguage.value ? t('analytics.aiSummary.staleLanguage') : ''
 })
 
 const participantName = (userDocId) =>
@@ -381,12 +397,10 @@ const generatedMeta = computed(() => {
 })
 
 const requestErrorMessage = (error) => {
-  const code = String(error?.code || '').replace(/^functions\//, '')
-  if (code === 'permission-denied') return t('analytics.aiSummary.errors.permission')
-  if (code === 'failed-precondition') {
-    return t('analytics.aiSummary.errors.noTranscriptions')
-  }
-  return t('analytics.aiSummary.errors.generic')
+  const reason = error?.details?.reason
+  return t(
+    `analytics.aiSummary.errors.${ERROR_REASONS.has(reason) ? reason : 'generic'}`,
+  )
 }
 
 const generate = async () => {

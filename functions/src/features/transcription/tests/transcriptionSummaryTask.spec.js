@@ -14,6 +14,7 @@ const mockEnqueue = jest.fn()
 const mockTaskQueue = jest.fn(() => ({ enqueue: mockEnqueue }))
 const mockComplete = jest.fn()
 const mockCreateClient = jest.fn()
+const mockReadConfig = jest.fn()
 
 const jobRef = (id) => ({
   id,
@@ -76,7 +77,7 @@ jest.unstable_mockModule('firebase-admin/functions', () => ({
 }))
 
 jest.unstable_mockModule('../service/openRouterSummaryClient.js', () => ({
-  readSummaryModelConfig: jest.fn(() => ({ apiKey: 'test-key', model: 'test/model' })),
+  readSummaryModelConfig: mockReadConfig,
   createOpenRouterSummaryClient: mockCreateClient,
 }))
 
@@ -100,9 +101,10 @@ jest.unstable_mockModule('../../../core/firebase/f.firebase.js', () => ({
     onTaskDispatched: jest.fn(({ handler }) => handler),
     https: {
       HttpsError: class HttpsError extends Error {
-        constructor(code, message) {
+        constructor(code, message, details) {
           super(message)
           this.code = code
+          this.details = details
         }
       },
     },
@@ -235,6 +237,7 @@ describe('transcriptionSummaryTask', () => {
       ],
       limitations: 'One participant.',
     })
+    mockReadConfig.mockReturnValue({ apiKey: 'test-key', model: 'test/model' })
     mockCreateClient.mockReturnValue({ model: 'test/model', complete: mockComplete })
   })
 
@@ -260,8 +263,25 @@ describe('transcriptionSummaryTask', () => {
         transcriptionSummaryTask(
           request('stranger', { answersDocId: 'answer-1', studyId: 'study-1' }),
         ),
-      ).rejects.toMatchObject({ code: 'permission-denied' })
+      ).rejects.toMatchObject({
+        code: 'permission-denied',
+        details: { reason: 'permissionDenied' },
+      })
       expect(mockEnqueue).not.toHaveBeenCalled()
+    })
+
+    it('sends the cause to the client when no model is configured', async () => {
+      mockReadConfig.mockReturnValue({ apiKey: null, model: 'test/model' })
+
+      await expect(
+        transcriptionSummaryTask(
+          request('owner', { answersDocId: 'answer-1', studyId: 'study-1' }),
+        ),
+      ).rejects.toMatchObject({
+        code: 'failed-precondition',
+        details: { reason: 'modelNotConfigured' },
+      })
+      expect(mockJobSet).not.toHaveBeenCalled()
     })
 
     it('queues the job on the summary worker', async () => {

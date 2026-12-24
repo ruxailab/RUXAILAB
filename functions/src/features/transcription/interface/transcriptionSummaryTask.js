@@ -14,6 +14,7 @@ import {
 } from '../../../shared/repositories/index.js'
 import { FirestoreTranscriptionRepository } from '../repositories/FirestoreTranscriptionRepository.js'
 import { EnqueueTranscriptionSummaryService } from '../service/EnqueueTranscriptionSummaryService.js'
+import { readSummaryModelConfig } from '../service/openRouterSummaryClient.js'
 import { transcriptionSummaryTaskValidator } from '../validators/transcriptionSummaryTaskValidator.js'
 
 /**
@@ -37,6 +38,7 @@ export const transcriptionSummaryTask = functions.onCall({
       jobRepository: new FirestoreJobRepository(db),
       taskQueue: taskQueue('transcriptionSummaryTaskWorker'),
       FieldValue: admin.firestore.FieldValue,
+      modelConfigured: Boolean(readSummaryModelConfig(process.env).apiKey),
     })
 
     return service.execute({

@@ -3,6 +3,7 @@ import { enqueueTaskJob } from '../../../core/tasks/index.js'
 import { toMillis } from '../../../core/utils/index.js'
 import { transcriptionSummaryDocId } from '../repositories/FirestoreTranscriptionSummaryRepository.js'
 import { resolveSummaryContext } from './resolveSummaryContext.js'
+import { SUMMARY_ERROR_REASON } from './summaryErrorReasons.js'
 import { loadSummaryParticipants } from './transcriptSummaryInput.js'
 import { resolveSummaryLocale } from './transcriptSummaryPrompt.js'
 
@@ -24,6 +25,7 @@ export class EnqueueTranscriptionSummaryService {
    * @param {{ set: Function, update: Function, listByStudyAndType: Function }} deps.jobRepository
    * @param {{ enqueue: (data: object, options?: object) => Promise<void> }} deps.taskQueue
    * @param {{ serverTimestamp: Function }} deps.FieldValue
+   * @param {boolean} deps.modelConfigured
    * @param {() => number} [deps.now]
    */
   constructor({
@@ -34,6 +36,7 @@ export class EnqueueTranscriptionSummaryService {
     jobRepository,
     taskQueue,
     FieldValue,
+    modelConfigured,
     now = () => Date.now(),
   }) {
     this.answerRepository = answerRepository
@@ -43,6 +46,7 @@ export class EnqueueTranscriptionSummaryService {
     this.jobRepository = jobRepository
     this.taskQueue = taskQueue
     this.FieldValue = FieldValue
+    this.modelConfigured = modelConfigured
     this.now = now
   }
 
@@ -80,7 +84,14 @@ export class EnqueueTranscriptionSummaryService {
         Promise.all(ids.map((id) => this.transcriptionRepository.get(id))),
     })
     if (participants.length === 0) {
-      fail('failed-precondition', 'There are no transcriptions to summarise')
+      fail('failed-precondition', 'There are no transcriptions to summarise', {
+        reason: SUMMARY_ERROR_REASON.NO_TRANSCRIPTIONS,
+      })
+    }
+    if (!this.modelConfigured) {
+      fail('failed-precondition', 'The transcription summary model is not configured', {
+        reason: SUMMARY_ERROR_REASON.MODEL_NOT_CONFIGURED,
+      })
     }
 
     const pending = await this.findPendingJob({

@@ -2334,6 +2334,7 @@
       "declinedMessage2": "If you confirm this action, the study will be terminated immediately as your participation requires explicit consent to proceed. Your data will not be collected or stored.",
       "declinedConfirm": "Are you sure you want to end the study without participating?",
       "goBack": "Go Back",
+      "aiNotice": "Your transcribed speech, which may include your name, may be sent to an external AI service to generate a summary of this study.",
       "endTest": "Yes, End Study"
     },
     "PreTestStep": {
@@ -3556,6 +3557,7 @@
       "empty": "Summarise what participants said while working on the tasks: where they struggled, what they liked and what they suggested.",
       "noTranscriptions": "Run transcriptions first. The summary is built from transcribed task recordings.",
       "stale": "The transcriptions changed after this summary was generated. Regenerate it to include the changes.",
+      "staleLanguage": "This summary was written in another language. Regenerate it to get it in the current one.",
       "failed": "The summary could not be generated. Try again, or check the analysis queue on the dashboard.",
       "loadError": "Could not load the AI summary.",
       "generatedMeta": "Generated {date} with {model}",
@@ -3574,7 +3576,9 @@
         "other": "Other"
       },
       "errors": {
-        "permission": "You do not have permission to generate summaries for this study.",
+        "permissionDenied": "You do not have permission to generate summaries for this study.",
+        "incompatibleStudy": "AI summaries are only available for user studies.",
+        "modelNotConfigured": "The AI model for summaries is not configured. Contact your administrator.",
         "noTranscriptions": "There are no transcriptions to summarise yet.",
         "generic": "Could not start the summary. Try again."
       }

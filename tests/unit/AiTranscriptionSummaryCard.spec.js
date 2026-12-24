@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import en from '@/app/plugins/locales/en.json'
+import es from '@/app/plugins/locales/es.json'
 import AiTranscriptionSummaryCard from '@/ux/UserTest/components/UnmoderatedTestAnalytics/AiTranscriptionSummaryCard.vue'
 import { requestTranscriptionSummary } from '@/app/services/transcription/TranscriptionService'
 import { watchTranscriptionSummary } from '@/ai/transcriptions/watchTranscriptionSummary'
@@ -65,7 +66,7 @@ let emitSummary
 let emitError
 let unsubscribe
 
-const mountCard = async (props = {}) => {
+const mountCard = async (props = {}, locale = 'en') => {
   const wrapper = mount(AiTranscriptionSummaryCard, {
     props: {
       answersDocId: 'answers-1',
@@ -79,7 +80,7 @@ const mountCard = async (props = {}) => {
     },
     global: {
       plugins: [
-        createI18n({ legacy: false, locale: 'en', messages: { en } }),
+        createI18n({ legacy: false, locale, messages: { en, es } }),
       ],
       stubs: {
         'v-card': slot,
@@ -307,6 +308,26 @@ describe('AiTranscriptionSummaryCard', () => {
       expect(alertTexts(wrapper, 'warning')).toEqual([])
     })
 
+    it('is flagged when it was written in another language', async () => {
+      const wrapper = await loadSummary(
+        await mountCard({}, 'es'),
+        summaryDoc({ locale: 'en' }),
+      )
+
+      expect(alertTexts(wrapper, 'warning')).toEqual([
+        es.analytics.aiSummary.staleLanguage,
+      ])
+    })
+
+    it.each(['es', 'es-ES'])('is not flagged when the UI language is %s too', async (locale) => {
+      const wrapper = await loadSummary(
+        await mountCard({}, locale),
+        summaryDoc({ locale: 'es' }),
+      )
+
+      expect(alertTexts(wrapper, 'warning')).toEqual([])
+    })
+
     it('is not flagged while a new summary is being generated', async () => {
       const wrapper = await loadSummary(
         await mountCard({
@@ -348,12 +369,18 @@ describe('AiTranscriptionSummaryCard', () => {
     })
 
     it.each([
-      ['permission-denied', copy.errors.permission],
-      ['functions/failed-precondition', copy.errors.noTranscriptions],
-      ['internal', copy.errors.generic],
-    ])('explains the %s error code when requesting a summary', async (code, message) => {
+      ['noTranscriptions', copy.errors.noTranscriptions],
+      ['incompatibleStudy', copy.errors.incompatibleStudy],
+      ['permissionDenied', copy.errors.permissionDenied],
+      ['modelNotConfigured', copy.errors.modelNotConfigured],
+      ['somethingNew', copy.errors.generic],
+      [undefined, copy.errors.generic],
+    ])('explains the cause %s when requesting a summary', async (reason, message) => {
       requestTranscriptionSummary.mockRejectedValue(
-        Object.assign(new Error('request failed'), { code }),
+        Object.assign(new Error('request failed'), {
+          code: 'functions/failed-precondition',
+          ...(reason ? { details: { reason } } : {}),
+        }),
       )
       const wrapper = await loadSummary(await mountCard(), null)
 

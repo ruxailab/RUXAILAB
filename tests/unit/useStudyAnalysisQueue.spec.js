@@ -37,6 +37,7 @@ describe('useStudyAnalysisQueue', () => {
         facial: false,
         text: false,
         transcription: false,
+        multimodal: false,
         transcriptionSummary: true,
       })
     },

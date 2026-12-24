@@ -2277,6 +2277,7 @@
       "declinedMessage2": "Si confirmas esta acción, el estudio se terminará inmediatamente ya que tu participación requiere consentimiento explícito para proceder. Tus datos no serán recopilados ni almacenados.",
       "declinedConfirm": "¿Estás seguro de que quieres finalizar el estudio sin participar?",
       "goBack": "Volver",
+      "aiNotice": "La transcripción de lo que digas, que puede incluir tu nombre, puede enviarse a un servicio externo de IA para generar un resumen de este estudio.",
       "endTest": "Sí, finalizar estudio"
     },
     "PreTestStep": {
@@ -3480,6 +3481,7 @@
       "empty": "Resume lo que dijeron los participantes mientras realizaban las tareas: dónde tuvieron dificultades, qué les gustó y qué sugirieron.",
       "noTranscriptions": "Primero ejecuta las transcripciones. El resumen se genera a partir de las grabaciones transcritas de las tareas.",
       "stale": "Las transcripciones cambiaron después de generar este resumen. Regenéralo para incluir los cambios.",
+      "staleLanguage": "Este resumen se escribió en otro idioma. Regenéralo para obtenerlo en el idioma actual.",
       "failed": "No se pudo generar el resumen. Inténtalo de nuevo o revisa la cola de análisis en el dashboard.",
       "loadError": "No se pudo cargar el resumen con IA.",
       "generatedMeta": "Generado {date} con {model}",
@@ -3498,7 +3500,9 @@
         "other": "Otro"
       },
       "errors": {
-        "permission": "No tienes permiso para generar resúmenes en este estudio.",
+        "permissionDenied": "No tienes permiso para generar resúmenes en este estudio.",
+        "incompatibleStudy": "Los resúmenes con IA solo están disponibles para estudios de usuario.",
+        "modelNotConfigured": "El modelo de IA para los resúmenes no está configurado. Contacta con tu administrador.",
         "noTranscriptions": "Todavía no hay transcripciones para resumir.",
         "generic": "No se pudo iniciar el resumen. Inténtalo de nuevo."
       }

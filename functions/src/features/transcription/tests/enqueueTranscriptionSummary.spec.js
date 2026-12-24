@@ -48,7 +48,12 @@ const pendingJob = (overrides = {}) => ({
   ...overrides,
 })
 
-const setup = ({ jobs = [], answerDoc = answer } = {}) => {
+const setup = ({
+  jobs = [],
+  answerDoc = answer,
+  studyDoc = study,
+  modelConfigured = true,
+} = {}) => {
   const jobRepository = {
     listByStudyAndType: jest.fn(async () => jobs),
     set: jest.fn(async () => {}),
@@ -59,8 +64,8 @@ const setup = ({ jobs = [], answerDoc = answer } = {}) => {
     answerRepository: { get: jest.fn(async () => answerDoc) },
     userRepository: { isSuperAdmin: jest.fn(async () => false) },
     studyRepository: {
-      get: jest.fn(async () => study),
-      findByAnswersDocId: jest.fn(async () => study),
+      get: jest.fn(async () => studyDoc),
+      findByAnswersDocId: jest.fn(async () => studyDoc),
     },
     transcriptionRepository: {
       get: jest.fn(async (id) => transcriptions.get(id) || null),
@@ -68,6 +73,7 @@ const setup = ({ jobs = [], answerDoc = answer } = {}) => {
     jobRepository,
     taskQueue,
     FieldValue: { serverTimestamp: () => 'server-ts' },
+    modelConfigured,
     now: () => NOW,
   })
   return { service, jobRepository, taskQueue }
@@ -202,6 +208,34 @@ describe('EnqueueTranscriptionSummaryService', () => {
     })
 
     await expect(run(service)).rejects.toMatchObject({ code: 'invalid-argument' })
+    expect(taskQueue.enqueue).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [
+      'noTranscriptions',
+      'failed-precondition',
+      { input: { userDocId: 'user-silent' } },
+    ],
+    [
+      'incompatibleStudy',
+      'failed-precondition',
+      { options: { studyDoc: { ...study, testType: 'CARD_SORTING' } } },
+    ],
+    ['permissionDenied', 'permission-denied', { uid: 'observer' }],
+    [
+      'modelNotConfigured',
+      'failed-precondition',
+      { options: { modelConfigured: false } },
+    ],
+  ])('reports the cause %s', async (reason, code, { options, input, uid }) => {
+    const { service, taskQueue, jobRepository } = setup(options)
+
+    await expect(run(service, input, uid)).rejects.toMatchObject({
+      code,
+      details: { reason },
+    })
+    expect(jobRepository.set).not.toHaveBeenCalled()
     expect(taskQueue.enqueue).not.toHaveBeenCalled()
   })
 

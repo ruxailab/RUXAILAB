@@ -1,9 +1,10 @@
 import { fail } from '../../../core/errors.js'
 import {
   ROLE,
-  assertStudyAccess,
+  hasStudyRole,
   normalizeStudyType,
 } from '../../../shared/auth/index.js'
+import { SUMMARY_ERROR_REASON } from './summaryErrorReasons.js'
 
 /**
  * Load and authorise the study behind a summary request.
@@ -49,13 +50,18 @@ export async function resolveSummaryContext(
     fail('invalid-argument', 'studyId does not match answersDocId')
   }
 
-  assertStudyAccess(study, uid, isSuperAdmin, {
-    allowedRoles: [ROLE.ADMIN, ROLE.MANAGER],
-    message: 'Transcription summary is not permitted',
-  })
+  if (!hasStudyRole(study, uid, isSuperAdmin, [ROLE.ADMIN, ROLE.MANAGER])) {
+    fail('permission-denied', 'Transcription summary is not permitted', {
+      reason: SUMMARY_ERROR_REASON.PERMISSION_DENIED,
+    })
+  }
 
   if (normalizeStudyType(study.testType) !== 'USER') {
-    fail('failed-precondition', 'Transcription summaries are only available for user studies')
+    fail(
+      'failed-precondition',
+      'Transcription summaries are only available for user studies',
+      { reason: SUMMARY_ERROR_REASON.INCOMPATIBLE_STUDY },
+    )
   }
 
   if (userDocId) {
