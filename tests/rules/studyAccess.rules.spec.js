@@ -282,6 +282,32 @@ describe('Firestore study RBAC', () => {
     )
   })
 
+  it('allows an admin to override a participant task completion', async () => {
+    await testEnv.withSecurityRulesDisabled((adminContext) =>
+      updateDoc(doc(adminContext.firestore(), 'answers/answers-1'), {
+        'taskAnswers.user': {
+          progress: 100,
+          submitted: true,
+          tasks: { 0: { completed: true, attempted: true } },
+        },
+      }),
+    )
+
+    await assertSucceeds(
+      updateDoc(doc(context('owner').firestore(), 'answers/answers-1'), {
+        'taskAnswers.user.tasks.0.completed': false,
+        'taskAnswers.user.tasks.0.attempted': true,
+        'taskAnswers.user.tasks.0.participantCompleted': true,
+        'taskAnswers.user.tasks.0.completedOverridden': true,
+      }),
+    )
+    await assertFails(
+      updateDoc(doc(context('manager').firestore(), 'answers/answers-1'), {
+        'taskAnswers.user.tasks.0.completed': true,
+      }),
+    )
+  })
+
   it('allows a Card Sorting owner to update answers under other user IDs', async () => {
     await testEnv.withSecurityRulesDisabled(async (adminContext) => {
       const db = adminContext.firestore()

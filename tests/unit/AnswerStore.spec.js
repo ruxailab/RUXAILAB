@@ -201,3 +201,36 @@ describe('currentUserTestAnswer getter', () => {
     expect(answer.postTestAnswer).not.toBe(postTest)
   })
 })
+
+describe('Answer store completion override', () => {
+  it('updates the local task after an admin changes completion', () => {
+    const state = {
+      testAnswerDocument: {
+        taskAnswers: {
+          u1: {
+            tasks: {
+              0: { completed: true, attempted: true },
+            },
+          },
+        },
+      },
+    }
+
+    AnswerStore.mutations.SET_TASK_COMPLETION_OVERRIDE(state, {
+      userId: 'u1',
+      taskId: '0',
+      fields: {
+        completed: false,
+        attempted: true,
+        participantCompleted: true,
+        completedOverridden: true,
+      },
+    })
+
+    expect(state.testAnswerDocument.taskAnswers.u1.tasks[0]).toMatchObject({
+      completed: false,
+      participantCompleted: true,
+      completedOverridden: true,
+    })
+  })
+})

@@ -143,6 +143,11 @@ const mountDialog = (props = {}) =>
         'v-list-item-title': slot,
         'v-list-item-subtitle': slot,
         SessionTimeline: timelineStub,
+        TaskCompletionEditor: {
+          props: ['statusLabel'],
+          template:
+            '<span class="chip" data-testid="task-completion-editor">{{ statusLabel }}</span>',
+        },
         EyeTrackingStats: true,
         FacialSentimentPanel: true,
         TextSentimentPanel: true,

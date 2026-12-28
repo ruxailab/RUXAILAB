@@ -58,7 +58,10 @@ export default class UserStudyEvaluatorAnswer {
    * @param {object} currentTasks
    * @returns {object}
    */
-  static mergeTasksPreservingBrowserTracking(savedTasks = {}, currentTasks = {}) {
+  static mergeTasksPreservingBrowserTracking(
+    savedTasks = {},
+    currentTasks = {},
+  ) {
     const saved = savedTasks || {}
     const current = currentTasks || {}
     const keys = new Set([...Object.keys(saved), ...Object.keys(current)])
@@ -68,8 +71,8 @@ export default class UserStudyEvaluatorAnswer {
         tasks[key] = saved[key]
         continue
       }
-      tasks[key] = TaskAnswer.withPreservedBrowserTracking(
-        current[key],
+      tasks[key] = TaskAnswer.withPreservedAdminCompletionOverride(
+        TaskAnswer.withPreservedBrowserTracking(current[key], saved[key]),
         saved[key],
       )
     }

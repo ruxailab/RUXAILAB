@@ -164,6 +164,16 @@
                     : $t('analytics.notStarted')
               }}
             </v-chip>
+            <v-chip
+              v-if="item[`task_${i}`]?.completedOverridden"
+              size="x-small"
+              color="warning"
+              variant="tonal"
+              class="mt-1"
+              prepend-icon="mdi-pencil-outline"
+            >
+              {{ $t('analytics.completionOverride.changed') }}
+            </v-chip>
             <div class="task-time-cell d-flex flex-column align-center">
               <div class="task-time-line">
                 <span class="text-caption text-medium-emphasis">
@@ -543,20 +553,28 @@
                     </template>
 
                     <template #item.statusLabel="{ item }">
-                      <v-chip
-                        size="small"
-                        variant="tonal"
-                        :color="item.statusColor"
-                      >
-                        <v-icon size="14" start>
-                          {{
-                            item.completed
-                              ? 'mdi-check-circle'
-                              : 'mdi-progress-close'
-                          }}
-                        </v-icon>
-                        {{ item.statusLabel }}
-                      </v-chip>
+                      <TaskCompletionEditor
+                        :completed="item.completed"
+                        :attempted="item.attempted"
+                        :overridden="item.completedOverridden"
+                        :participant-completed="item.participantCompleted"
+                        :status-label="item.statusLabel"
+                        :status-color="item.statusColor"
+                        :editable="
+                          canEditTaskCompletion &&
+                          (item.attempted || item.completed)
+                        "
+                        :saving="
+                          isSavingTaskCompletion(
+                            dialogItem.userDocId,
+                            item.taskId,
+                          )
+                        "
+                        @change="
+                          (completed) =>
+                            onTaskCompletionChange(item.taskId, completed)
+                        "
+                      />
                     </template>
 
                     <template #item.answerPreview="{ item }">
@@ -679,7 +697,10 @@ import { useStore } from 'vuex'
 import { useRoute, useRouter } from 'vue-router'
 import { formatTime } from '@/shared/utils/timeUtils'
 import TaskDetailsModal from './TaskDetailsModal.vue'
+import TaskCompletionEditor from './TaskCompletionEditor.vue'
 import SessionAnalyticsDialog from '../dialogs/SessionAnalyticsDialog.vue'
+import { useTaskCompletionOverride } from '../../composables/useTaskCompletionOverride'
+import { wasTaskCompletionOverridden } from '../../utils/taskCompletionOverride'
 import { useI18n } from 'vue-i18n'
 import { useFilterDefinitions } from './useFilterDefinitions'
 import {
@@ -690,6 +711,8 @@ import {
 const { t } = useI18n()
 
 const store = useStore()
+const { canEditTaskCompletion, updateTaskCompletion, isSavingTaskCompletion } =
+  useTaskCompletionOverride()
 const testStructure = computed(() => store.state.Tests.Test.testStructure || {})
 const answers = computed(() => store.getters.visibleUserAnswers || {})
 const answersDocId = computed(
@@ -957,6 +980,11 @@ const taskSummaryRows = computed(() => {
     const observationText = getTaskObservationPreview(taskAnswer)
     const completed = !!taskAnswer?.completed
     const attempted = !!taskAnswer?.attempted
+    const completedOverridden = wasTaskCompletionOverridden(taskAnswer)
+    const participantCompleted =
+      taskAnswer?.participantCompleted == null
+        ? null
+        : taskAnswer.participantCompleted === true
     const taskTimeSeconds = Math.floor((taskAnswer?.taskTime || 0) / 1000)
     const estimatedMinutes = Number(taskDefinition?.estimatedTime)
     const estimatedTimeSeconds =
@@ -992,6 +1020,8 @@ const taskSummaryRows = computed(() => {
       recordings: getTaskRecordings(taskAnswer, taskDefinition),
       completed,
       attempted,
+      completedOverridden,
+      participantCompleted,
       statusLabel: completed
         ? t('analytics.completed')
         : attempted
@@ -1067,6 +1097,7 @@ const tableData = computed(() => {
         {}
       const completed = !!task.completed
       const attempted = !!task.attempted
+      const completedOverridden = wasTaskCompletionOverridden(task)
       const timeMs = task.taskTime || 0
       const timeSeconds = Math.floor(timeMs / 1000)
       const estimatedMinutes = Number(userTasks[i]?.estimatedTime)
@@ -1090,6 +1121,7 @@ const tableData = computed(() => {
       row[`task_${i}`] = {
         completed,
         attempted,
+        completedOverridden,
         timeSeconds,
         estimatedTimeSeconds,
         timeComparison:
@@ -1146,6 +1178,15 @@ const selectTask = (selectedTaskIndex, openAnalytics = false) => {
 const viewAnswers = (item) => {
   dialogItem.value = item
   showDialog.value = true
+}
+
+const onTaskCompletionChange = async (taskId, completed) => {
+  if (!dialogItem.value?.userDocId) return
+  await updateTaskCompletion({
+    userDocId: dialogItem.value.userDocId,
+    taskId,
+    completed,
+  })
 }
 
 const route = useRoute()
