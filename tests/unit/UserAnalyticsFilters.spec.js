@@ -45,6 +45,10 @@ jest.mock('vue-router', () => ({
   useRouter: () => ({ replace: jest.fn(() => Promise.resolve()) }),
 }))
 jest.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key) => key }) }))
+jest.mock('@/shared/utils/toast', () => ({
+  showError: jest.fn(),
+  showSuccess: jest.fn(),
+}))
 jest.mock(
   '@/ux/UserTest/components/dialogs/SessionAnalyticsDialog.vue',
   () => ({ name: 'SessionAnalyticsDialog', render: () => null }),
@@ -196,5 +200,33 @@ describe('UserAnalytics task answer preview', () => {
 
   it('shows a dash when the paragraph or short answer is empty', () => {
     expect(previews().slice(3)).toEqual(['-', '-'])
+  })
+})
+
+describe('UserAnalytics completion override flag', () => {
+  it('marks a task as changed after an admin override', () => {
+    mockStore.state.Tests.Test.testStructure.userTasks = [{ taskName: 'Task 1' }]
+    mockStore.getters.visibleUserAnswers = {
+      u1: {
+        userDocId: 'u1',
+        fullName: 'Ana',
+        tasks: {
+          0: {
+            completed: false,
+            attempted: true,
+            completedOverridden: true,
+            participantCompleted: true,
+          },
+        },
+      },
+    }
+
+    const wrapper = mountView()
+    expect(wrapper.vm.tableData[0].task_0.completedOverridden).toBe(true)
+
+    wrapper.vm.dialogItem = mockStore.getters.visibleUserAnswers.u1
+    expect(wrapper.vm.taskSummaryRows[0].completedOverridden).toBe(true)
+    expect(wrapper.vm.taskSummaryRows[0].participantCompleted).toBe(true)
+    wrapper.unmount()
   })
 })

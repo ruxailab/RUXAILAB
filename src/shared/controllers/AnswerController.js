@@ -7,6 +7,10 @@ import {
   STUDY_TYPES,
 } from '@/shared/constants/methodDefinitions'
 import UserStudyEvaluatorAnswer from '@/ux/UserTest/models/UserStudyEvaluatorAnswer'
+import {
+  buildTaskCompletionOverride,
+  resolveTaskEntry,
+} from '@/ux/UserTest/utils/taskCompletionOverride'
 const COLLECTION = 'answers'
 
 const userController = new UserController()
@@ -129,6 +133,47 @@ export default class AnswerController extends Controller {
     await super.update(COLLECTION, answersDocId, {
       [fieldPath]: data.toFirestore(),
     })
+  }
+
+  async updateTaskCompletion({
+    answersDocId,
+    userDocId,
+    taskId,
+    completed,
+    adminId,
+  }) {
+    if (
+      !answersDocId ||
+      !userDocId ||
+      taskId == null ||
+      typeof completed !== 'boolean'
+    ) {
+      throw new Error('Invalid task completion update')
+    }
+
+    const existing = await this.getAnswerById(answersDocId)
+    const userAnswer = existing?.taskAnswers?.[userDocId]
+    const { key, task } = resolveTaskEntry(userAnswer?.tasks, taskId)
+    if (!task) {
+      throw new Error('Task answer not found')
+    }
+
+    const fields = buildTaskCompletionOverride({
+      task,
+      completed,
+      adminId,
+    })
+    if (!fields) {
+      return { taskKey: key, fields: null }
+    }
+
+    const base = `taskAnswers.${userDocId}.tasks.${key}`
+    const update = {}
+    Object.entries(fields).forEach(([field, value]) => {
+      update[`${base}.${field}`] = value
+    })
+    await super.update(COLLECTION, answersDocId, update)
+    return { taskKey: key, fields }
   }
 
   async updateTaskTranscriptionMeta({

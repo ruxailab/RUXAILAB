@@ -3478,6 +3478,16 @@
     "notCompleted": "Incompleto",
     "notStarted": "No iniciada",
     "couldNotFinish": "No pudo terminar",
+    "completionOverride": {
+      "changed": "Modificado",
+      "changedByAdmin": "Modificado por el admin",
+      "participantMarked": "El participante marcó: {status}",
+      "markCompleted": "Marcar como completada",
+      "markCouldNotFinish": "Marcar como no finalizada",
+      "updateSuccess": "Finalización de la tarea actualizada",
+      "updateError": "No se pudo actualizar la finalización de la tarea",
+      "editHint": "Cambiar el estado de finalización"
+    },
     "tasks": "tareas",
     "total": "total",
     "timeTaken": "Tiempo empleado",

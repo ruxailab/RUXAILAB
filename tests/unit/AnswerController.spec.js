@@ -342,4 +342,51 @@ describe('AnswerController', () => {
       updateSpy.mockRestore()
     })
   })
+
+  describe('updateTaskCompletion', () => {
+    it('writes the admin override onto the participant task fields', async () => {
+      jest.spyOn(answerController, 'getAnswerById').mockResolvedValue({
+        taskAnswers: {
+          'user-456': {
+            tasks: {
+              0: { completed: true, attempted: true },
+            },
+          },
+        },
+      })
+      const updateSpy = jest
+        .spyOn(
+          Object.getPrototypeOf(Object.getPrototypeOf(answerController)),
+          'update',
+        )
+        .mockResolvedValue()
+
+      const result = await answerController.updateTaskCompletion({
+        answersDocId: 'answer-123',
+        userDocId: 'user-456',
+        taskId: 0,
+        completed: false,
+        adminId: 'admin-1',
+      })
+
+      expect(result.fields).toMatchObject({
+        completed: false,
+        attempted: true,
+        participantCompleted: true,
+        completedOverridden: true,
+        completedOverriddenBy: 'admin-1',
+      })
+      expect(updateSpy).toHaveBeenCalledWith(
+        'answers',
+        'answer-123',
+        expect.objectContaining({
+          'taskAnswers.user-456.tasks.0.completed': false,
+          'taskAnswers.user-456.tasks.0.participantCompleted': true,
+          'taskAnswers.user-456.tasks.0.completedOverridden': true,
+        }),
+      )
+
+      updateSpy.mockRestore()
+    })
+  })
 })

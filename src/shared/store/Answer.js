@@ -279,6 +279,22 @@ export default {
           value
       }
     },
+    SET_TASK_COMPLETION_OVERRIDE(state, { userId, taskId, fields }) {
+      const tasks = state.testAnswerDocument?.taskAnswers?.[userId]?.tasks
+      if (!tasks || !fields) return
+
+      const key =
+        tasks[taskId] != null
+          ? taskId
+          : tasks[String(taskId)] != null
+            ? String(taskId)
+            : Number.isInteger(Number(taskId)) && tasks[Number(taskId)] != null
+              ? Number(taskId)
+              : null
+      if (key == null || !tasks[key]) return
+
+      Object.assign(tasks[key], fields)
+    },
     SET_TASK_MEDIA_URL(state, { taskIndex, mediaType, url, size, userId }) {
       const currentTaskMedia = state.mediaUrls[taskIndex] || {}
 
@@ -293,7 +309,9 @@ export default {
         userId &&
         state.testAnswerDocument?.taskAnswers?.[userId]?.tasks?.[taskIndex]
       ) {
-        state.testAnswerDocument.taskAnswers[userId].tasks[taskIndex].syncedStart = true
+        state.testAnswerDocument.taskAnswers[userId].tasks[
+          taskIndex
+        ].syncedStart = true
       }
 
       if (size) {
@@ -443,6 +461,17 @@ export default {
       } finally {
         commit('setLoading', false)
       }
+    },
+    async updateTaskCompletion({ commit }, payload) {
+      const result = await answerController.updateTaskCompletion(payload)
+      if (result?.fields) {
+        commit('SET_TASK_COMPLETION_OVERRIDE', {
+          userId: payload.userDocId,
+          taskId: result.taskKey,
+          fields: result.fields,
+        })
+      }
+      return result
     },
     async updateTaskAnswer({ commit }, { payload, answersDocId }) {
       commit('setLoading', true)
