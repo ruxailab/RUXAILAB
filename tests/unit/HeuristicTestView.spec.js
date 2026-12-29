@@ -150,7 +150,7 @@ describe('HeuristicTestView', () => {
           mocks: { $t: (key) => key },
           stubs: {
             HeuristicAnswerStep: false,
-            HeuristicInstructionsStep: true,
+            StudyWelcomeStep: true,
             'v-icon': true,
             'v-avatar': { template: '<div><slot /></div>' },
             'v-row': { template: '<div><slot /></div>' },

@@ -25,8 +25,8 @@
     >
       <v-alert-title>{{ $t('Accessibility.viewingMode') }}</v-alert-title>
       {{ $t('Accessibility.viewingAssessmentData') }}
-      <strong>{{ viewingUserId }}</strong
-      >. {{ $t('Accessibility.readOnlyMode') }}
+      <strong>{{ viewingUserId }}</strong>.
+      {{ $t('Accessibility.readOnlyMode') }}
     </v-alert>
 
     <!-- Debug Panel (only show if there are issues) -->
@@ -258,8 +258,7 @@
                           font-family: inherit;
                           line-height: 1.4;
                         "
-                        >{{ crit }}</pre
-                      >
+                        >{{ crit }}</pre>
                     </li>
                   </ul>
                 </v-card-text>
@@ -659,8 +658,7 @@ const error = ref('')
 const selectedCriteria = ref([])
 const user = computed(() => store.getters.user)
 const test = computed(() => store.getters.test)
-// Computed properties from store
-const isLoading = computed(() => store.getters.loading || false)
+const isLoading = ref(false)
 
 // Check if user has admin privileges
 const isAdmin = computed(() => {

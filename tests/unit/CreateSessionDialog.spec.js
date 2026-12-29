@@ -126,7 +126,9 @@ describe('CreateSessionDialog scheduling', () => {
     await wrapper.vm.saveSession()
 
     // Only the warning shows; it already says the session was saved.
-    expect(toast.showWarning).toHaveBeenCalledWith('errors.emailNotSent')
+    expect(toast.showWarning).toHaveBeenCalledWith(
+      'Everything else was saved, but the email could not be sent to: ben@example.test. Please try again later.',
+    )
     expect(toast.showSuccess).not.toHaveBeenCalled()
   })
 

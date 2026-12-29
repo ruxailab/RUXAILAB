@@ -168,8 +168,7 @@
             <span class="text-white">
               <strong>{{
                 $t('HeuristicsTestView.alerts.testAlreadyCompleted')
-              }}</strong
-              ><br />
+              }}</strong><br />
               {{ $t('HeuristicsTestView.alerts.testAlreadyCompletedMessage') }}
             </span>
           </v-alert>
@@ -191,8 +190,7 @@
             <span class="text-white">
               <strong>{{
                 $t('HeuristicsTestView.alerts.testConfigError')
-              }}</strong
-              ><br />
+              }}</strong><br />
               {{ $t('HeuristicsTestView.messages.noHeuristicsConfigured') }}
             </span>
           </v-alert>
@@ -310,10 +308,27 @@
 
           <v-row class="justify-center">
             <v-col cols="12" lg="10" xl="9">
-              <HeuristicInstructionsStep
+              <StudyWelcomeStep
                 v-if="currentPage === TEST_PAGES.instructions"
+                :study="test"
                 :sections="evaluatorInfoSections"
                 :disabled="isStartTestDisabled"
+                :welcome-title="
+                  $t('HeuristicsTestView.InstructionsStep.welcomeTitle')
+                "
+                :description="
+                  $t('HeuristicsTestView.InstructionsStep.defaultDescription')
+                "
+                :how-it-works="
+                  $t('HeuristicsTestView.InstructionsStep.howItWorks')
+                "
+                :phases="$t('HeuristicsTestView.InstructionsStep.phases')"
+                :summary="$t('HeuristicsTestView.InstructionsStep.summary')"
+                :ready="$t('HeuristicsTestView.InstructionsStep.ready')"
+                :start-label="
+                  $t('HeuristicsTestView.InstructionsStep.startButton')
+                "
+                :steps="instructionSteps"
                 @start="navigateToStep(2)"
               />
 
