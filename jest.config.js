@@ -11,7 +11,7 @@ module.exports = {
     '^axios$': '<rootDir>/node_modules/axios/dist/node/axios.cjs',
     '\\.(mp4|webm|jpg|jpeg)$': '<rootDir>/tests/mocks/fileMock.js',
   },
-  setupFilesAfterEnv: ['./tests/mocks/firebase.js'],
+  setupFilesAfterEnv: ['./tests/mocks/firebase.js', './tests/setup/vuetify.js'],
   resetMocks: true,
   clearMocks: true,
 }
