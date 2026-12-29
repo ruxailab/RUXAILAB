@@ -135,7 +135,6 @@ export default class AuthController {
   async resetPassword(email) {
     await this.sendEmailOrThrow({
       to: email,
-      subject: 'Password Reset',
       template: 'passwordReset',
     })
   }
@@ -179,7 +178,6 @@ export default class AuthController {
   async sendVerificationEmail(email, userName) {
     await this.sendEmailOrThrow({
       to: email,
-      subject: 'Verify Your Email Address',
       template: 'emailVerification',
       data: {
         userName: userName || email,

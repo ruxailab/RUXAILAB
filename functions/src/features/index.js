@@ -42,3 +42,4 @@ export {
   setStudyReportHidden,
 } from '../features/studyReports/index.js'
 export { deleteAuth } from '../features/users/index.js'
+export { sendEmail } from '../features/email/index.js'

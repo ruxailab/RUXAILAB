@@ -222,23 +222,21 @@ export default {
 
         const addedMembers = newMembers.filter(
           (member) =>
-            !oldMembers.some(
-              (old) => {
-                const sameUser =
-                  (old.userDocId &&
-                    member.userDocId &&
-                    old.userDocId === member.userDocId) ||
-                  ((old.email || '').trim().toLowerCase() &&
-                    (old.email || '').trim().toLowerCase() ===
-                      (member.email || '').trim().toLowerCase())
+            !oldMembers.some((old) => {
+              const sameUser =
+                (old.userDocId &&
+                  member.userDocId &&
+                  old.userDocId === member.userDocId) ||
+                ((old.email || '').trim().toLowerCase() &&
+                  (old.email || '').trim().toLowerCase() ===
+                    (member.email || '').trim().toLowerCase())
 
-                return (
-                  sameUser &&
+              return (
+                sameUser &&
                 old.membershipType === member.membershipType &&
-                  old.role === member.role
-                )
-              },
-            ),
+                old.role === member.role
+              )
+            }),
         )
 
         let notified = { failedEmails: [] }
@@ -402,9 +400,8 @@ export default {
                 emailController
                   .send({
                     to: member.email,
-                    subject: title,
-                    attachments: [],
                     template: 'message',
+                    studyId: payload.studyId,
                     data: {
                       title,
                       message: payload.message,
@@ -504,9 +501,8 @@ export default {
               emailController
                 .send({
                   to: member.email,
-                  subject: title,
-                  attachments: [],
                   template: 'session-invite',
+                  studyId,
                   data: {
                     title,
                     description,
