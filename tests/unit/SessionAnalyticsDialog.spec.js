@@ -149,6 +149,7 @@ const mountDialog = (props = {}) =>
             '<span class="chip" data-testid="task-completion-editor">{{ statusLabel }}</span>',
         },
         EyeTrackingStats: true,
+        BrowserTrackingStats: true,
         FacialSentimentPanel: true,
         TextSentimentPanel: true,
         MultimodalSentimentPanel: true,
