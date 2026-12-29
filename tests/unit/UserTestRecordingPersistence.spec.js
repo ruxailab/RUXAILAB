@@ -338,6 +338,27 @@ it.each([false, true])(
   },
 )
 
+it.each([
+  ['shows', 'a task records audio', [{}, { hasAudioRecord: true }], true],
+  ['hides', 'no task records', [{}], false],
+  [
+    'hides',
+    'only the screen or camera is recorded',
+    [{ hasScreenRecord: true }, { hasCamRecord: true }],
+    false,
+  ],
+])('%s the AI consent notice when %s', async (_, _when, userTasks, shown) => {
+  mockStore.getters.test.testStructure.userTasks = userTasks
+  const vm = await mountView({ preview: true })
+  vm.start = false
+  vm.globalIndex = 1
+  await nextTick()
+
+  expect(
+    wrapper.findComponent({ name: 'ConsentStep' }).props('showAiNotice'),
+  ).toBe(shown)
+})
+
 it('retains the calibration stage when answering an eye-tracking study normally', async () => {
   mockStore.getters.test.testStructure.userTasks[0].hasEye = true
   const vm = await mountView()

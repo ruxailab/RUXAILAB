@@ -447,7 +447,7 @@
             v-if="globalIndex === 1 && taskIndex === 0"
             :test-title="test.testTitle"
             :consent-text="test.testStructure.consent"
-            show-ai-notice
+            :show-ai-notice="hasAudioRecording"
             :full-name-model="fullName"
             :consent-completed-model="localTestAnswer.consentCompleted"
             @update:full-name-model="(val) => (fullName = val)"
@@ -944,6 +944,12 @@ const hasRecording = computed(() =>
         task.hasAudioRecord ||
         task.hasEye,
     ),
+  ),
+)
+
+const hasAudioRecording = computed(() =>
+  Boolean(
+    test.value?.testStructure?.userTasks?.some((task) => task.hasAudioRecord),
   ),
 )
 
