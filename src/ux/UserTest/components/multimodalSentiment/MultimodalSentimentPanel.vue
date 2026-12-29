@@ -77,8 +77,8 @@
           v-if="!canStartAnalysis"
           class="mt-3 text-body-2 text-grey-darken-1"
         >
-          Webcam, audio, screen recording or mouse tracking, plus session
-          identifiers, are required for this task.
+          Webcam and audio recordings, plus session identifiers, are required
+          for this task.
         </div>
         <v-alert
           v-if="analysisError"

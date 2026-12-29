@@ -33,7 +33,7 @@ export class AnalyzeMultimodalSentimentTaskService {
   }
 
   /**
-   * Authorize the caller and confirm the task has media for Architecture B.
+   * Authorize the caller and confirm the task has webcam and audio for Architecture B.
    *
    * @param {object} params
    * @param {string} params.uid
@@ -107,7 +107,7 @@ export class AnalyzeMultimodalSentimentTaskService {
     if (!hasTaskMedia(task)) {
       fail(
         'failed-precondition',
-        'No webcam, audio, screen, or mouse tracking media available for this task',
+        'Webcam and audio recordings are required for this task',
       )
     }
 
@@ -211,11 +211,11 @@ function mediaUrl(value) {
 }
 
 function hasTaskMedia(task) {
-  return Boolean(
-    mediaUrl(task?.webcamRecordURL) ||
-      mediaUrl(task?.videoRecordURL) ||
-      mediaUrl(task?.audioRecordURL) ||
-      mediaUrl(task?.screenRecordURL) ||
-      mediaUrl(task?.browserTrackingURL),
+  const hasWebcam = Boolean(
+    mediaUrl(task?.webcamRecordURL) || mediaUrl(task?.videoRecordURL),
   )
+  const hasAudio = Boolean(
+    mediaUrl(task?.audioRecordURL) || mediaUrl(task?.moderatorAudioURL),
+  )
+  return hasWebcam && hasAudio
 }

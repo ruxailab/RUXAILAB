@@ -123,6 +123,8 @@ describe('multimodalSentimentTask enqueue', () => {
               '0': {
                 webcamRecordURL:
                   'https://firebasestorage.googleapis.com/v0/b/bucket/o/tests%2Fvid.webm?alt=media',
+                audioRecordURL:
+                  'https://firebasestorage.googleapis.com/v0/b/bucket/o/tests%2Faudio.webm?alt=media',
               },
             },
           },

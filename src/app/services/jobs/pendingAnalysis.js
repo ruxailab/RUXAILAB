@@ -100,12 +100,10 @@ export function canRunTranscription(task) {
 }
 
 export function canRunMultimodalSentiment(task) {
-  return Boolean(
-    webcamMediaUrl(task) ||
-      mediaUrl(task?.audioRecordURL) ||
-      mediaUrl(task?.screenRecordURL) ||
-      mediaUrl(task?.browserTrackingURL),
-  )
+  const hasAudio =
+    Boolean(mediaUrl(task?.audioRecordURL)) ||
+    Boolean(mediaUrl(task?.moderatorAudioURL))
+  return Boolean(webcamMediaUrl(task) && hasAudio)
 }
 
 export function hasMultimodalSentimentResult(task) {
@@ -113,15 +111,17 @@ export function hasMultimodalSentimentResult(task) {
 }
 
 export function hasFacialSentimentResult(task, contribution) {
-  if (hasNumericSignal(contribution?.facial, [
-    'Happy',
-    'Sad',
-    'Angry',
-    'Surprised',
-    'Neutral',
-    'Disgusted',
-    'Fearful',
-  ])) {
+  if (
+    hasNumericSignal(contribution?.facial, [
+      'Happy',
+      'Sad',
+      'Angry',
+      'Surprised',
+      'Neutral',
+      'Disgusted',
+      'Fearful',
+    ])
+  ) {
     return true
   }
   return hasNumericSignal(task?.facialSentimentResults, [
@@ -138,8 +138,8 @@ export function hasFacialSentimentResult(task, contribution) {
 function hasStoredTextAnalysis(data) {
   return Boolean(
     data &&
-      typeof data === 'object' &&
-      Object.prototype.hasOwnProperty.call(data, 'sampleCount'),
+    typeof data === 'object' &&
+    Object.prototype.hasOwnProperty.call(data, 'sampleCount'),
   )
 }
 
@@ -147,7 +147,10 @@ export function hasTextSentimentResult(task, contribution) {
   const keys = ['Positive', 'Neutral', 'Negative']
   if (hasStoredTextAnalysis(contribution?.text)) return true
   if (hasNumericSignal(contribution?.text, keys)) return true
-  if (Array.isArray(contribution?.text?.regions) && contribution.text.regions.length > 0) {
+  if (
+    Array.isArray(contribution?.text?.regions) &&
+    contribution.text.regions.length > 0
+  ) {
     return true
   }
   if (hasStoredTextAnalysis(task?.textSentimentResults)) return true

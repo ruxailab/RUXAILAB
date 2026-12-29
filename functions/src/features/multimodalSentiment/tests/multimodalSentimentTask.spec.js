@@ -250,6 +250,36 @@ describe('multimodalSentimentTask', () => {
     ).rejects.toMatchObject({ code: 'failed-precondition' })
   })
 
+  it('fails when webcam or audio is missing', async () => {
+    mockAnswerGet.mockResolvedValue(
+      snap(true, {
+        studyId: 'study-1',
+        taskAnswers: {
+          'evaluator-1': {
+            tasks: {
+              '0': {
+                webcamRecordURL: 'https://storage/webcam.webm',
+                screenRecordURL: 'https://storage/screen.webm',
+                browserTrackingURL: 'https://storage/mouse.ndjson',
+              },
+            },
+          },
+        },
+      }),
+    )
+
+    await expect(
+      multimodalSentimentTask(
+        request('owner', {
+          answersDocId: 'answer-1',
+          userDocId: 'evaluator-1',
+          taskId: '0',
+          studyId: 'study-1',
+        }),
+      ),
+    ).rejects.toMatchObject({ code: 'failed-precondition' })
+  })
+
   it('fails when task is not found', async () => {
     mockAnswerGet.mockResolvedValue(
       snap(true, {
@@ -387,6 +417,7 @@ describe('multimodalSentimentTask', () => {
             tasks: {
               '0': {
                 webcamRecordURL: 'https://storage/webcam.webm',
+                audioRecordURL: 'https://storage/audio.webm',
                 multimodalSentimentDocId: 'ms-existing',
               },
             },

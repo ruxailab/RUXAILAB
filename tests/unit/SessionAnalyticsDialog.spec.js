@@ -151,6 +151,7 @@ const mountDialog = (props = {}) =>
         EyeTrackingStats: true,
         FacialSentimentPanel: true,
         TextSentimentPanel: true,
+        MultimodalSentimentPanel: true,
         EyeTrackingOverlay: true,
         SessionTranscriptionPanel: true,
         SessionAnnotationsList: true,
@@ -256,6 +257,35 @@ describe('SessionAnalyticsDialog', () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }))
 
     expect(wrapper.emitted('navigate')).toBeUndefined()
+  })
+
+  it('hides multimodal analysis unless the task has webcam and audio', () => {
+    wrapper = mountDialog({
+      taskAnswer: {
+        webcamRecordURL: 'https://example.com/webcam.mp4',
+        screenRecordURL: 'https://example.com/screen.mp4',
+        browserTrackingURL: 'https://example.com/mouse.ndjson',
+      },
+    })
+    expect(wrapper.vm.$.setupState.hasMultimodalSentimentData).toBe(false)
+
+    wrapper.unmount()
+    wrapper = mountDialog({
+      taskAnswer: { audioRecordURL: 'https://example.com/audio.webm' },
+    })
+    expect(wrapper.vm.$.setupState.hasMultimodalSentimentData).toBe(false)
+  })
+
+  it('shows multimodal analysis when the task has webcam and audio', () => {
+    wrapper = mountDialog({
+      taskAnswer: {
+        webcamRecordURL: 'https://example.com/webcam.mp4',
+        audioRecordURL: 'https://example.com/audio.webm',
+      },
+    })
+
+    expect(wrapper.vm.$.setupState.hasMultimodalSentimentData).toBe(true)
+    expect(wrapper.vm.$.setupState.availableTabs).toContain('multimodal')
   })
 
   it('shows an empty state and the notes tab when the task has no media', () => {

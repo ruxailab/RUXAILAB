@@ -1023,20 +1023,23 @@ const hasSentimentData = computed(
   () => Boolean(props.taskAnswer?.webcamRecordURL) || hasTaskAudio.value,
 )
 
-const hasMultimodalMedia = computed(
+const hasMultimodalWebcam = computed(
   () =>
     Boolean(props.taskAnswer?.webcamRecordURL) ||
-    Boolean(props.taskAnswer?.videoRecordURL) ||
-    Boolean(props.taskAnswer?.audioRecordURL) ||
-    Boolean(props.taskAnswer?.screenRecordURL) ||
-    Boolean(props.taskAnswer?.browserTrackingURL),
+    Boolean(props.taskAnswer?.videoRecordURL),
 )
 
-const hasMultimodalSentimentData = computed(
+const hasMultimodalAudio = computed(
   () =>
-    hasMultimodalMedia.value ||
-    Boolean(props.taskAnswer?.multimodalSentimentDocId),
+    Boolean(props.taskAnswer?.audioRecordURL) ||
+    Boolean(props.taskAnswer?.moderatorAudioURL),
 )
+
+const hasMultimodalMedia = computed(
+  () => hasMultimodalWebcam.value && hasMultimodalAudio.value,
+)
+
+const hasMultimodalSentimentData = computed(() => hasMultimodalMedia.value)
 
 const hasAudioFiles = computed(
   () =>

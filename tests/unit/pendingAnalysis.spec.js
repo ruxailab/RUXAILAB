@@ -153,11 +153,20 @@ describe('pendingAnalysis', () => {
 
   it('detects multimodal media and stored Architecture B results', () => {
     expect(
-      canRunMultimodalSentiment({ webcamRecordURL: 'https://cam' }),
+      canRunMultimodalSentiment({
+        webcamRecordURL: 'https://cam',
+        audioRecordURL: 'https://audio',
+      }),
     ).toBe(true)
     expect(
+      canRunMultimodalSentiment({ webcamRecordURL: 'https://cam' }),
+    ).toBe(false)
+    expect(
+      canRunMultimodalSentiment({ audioRecordURL: 'https://audio' }),
+    ).toBe(false)
+    expect(
       canRunMultimodalSentiment({ browserTrackingURL: 'https://mouse' }),
-    ).toBe(true)
+    ).toBe(false)
     expect(canRunMultimodalSentiment({})).toBe(false)
     expect(
       hasMultimodalSentimentResult({ multimodalSentimentDocId: 'ms-1' }),
