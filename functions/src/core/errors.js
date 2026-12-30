@@ -6,21 +6,24 @@ export class AppError extends Error {
   /**
    * @param {string} code
    * @param {string} message
+   * @param {object} [details] Sent to the client as `error.details`
    */
-  constructor(code, message) {
+  constructor(code, message, details) {
     super(message)
     this.name = 'AppError'
     this.code = code
+    this.details = details
   }
 }
 
 /**
  * @param {string} code Firebase HttpsError-compatible code
  * @param {string} message
+ * @param {object} [details] Sent to the client as `error.details`
  * @returns {never}
  */
-export const fail = (code, message) => {
-  throw new AppError(code, message)
+export const fail = (code, message, details) => {
+  throw new AppError(code, message, details)
 }
 
 /**
@@ -38,7 +41,7 @@ export function toHttpsError(
 ) {
   if (err instanceof functions.https.HttpsError) return err
   if (err instanceof AppError) {
-    return new functions.https.HttpsError(err.code, err.message)
+    return new functions.https.HttpsError(err.code, err.message, err.details)
   }
   return new functions.https.HttpsError(
     'internal',

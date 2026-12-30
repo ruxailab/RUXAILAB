@@ -10,6 +10,7 @@ const mockTranscriptionQueryGet = jest.fn()
 const mockTestsWhereGet = jest.fn()
 const mockAnalyticsGet = jest.fn()
 const mockAnalyticsSet = jest.fn()
+const mockAnalyticsDelete = jest.fn()
 
 const mockDb = {
   doc: jest.fn((documentPath) => {
@@ -17,7 +18,7 @@ const mockDb = {
       return {
         get: mockAnalyticsGet,
         set: mockAnalyticsSet,
-        delete: jest.fn(),
+        delete: () => mockAnalyticsDelete(documentPath),
       }
     }
     throw new Error(`Unexpected doc path: ${documentPath}`)
@@ -180,6 +181,7 @@ describe('transcriptionDelete', () => {
     )
     mockAnalyticsGet.mockResolvedValue(snap(false, null))
     mockAnalyticsSet.mockResolvedValue(undefined)
+    mockAnalyticsDelete.mockResolvedValue(undefined)
     mockTranscriptionDelete.mockResolvedValue(undefined)
 
     mockTranscriptionGet.mockImplementation(async (id) => {
@@ -329,6 +331,58 @@ describe('transcriptionDelete', () => {
     expect(result.transcriptionDocId).toBeNull()
   })
 
+  it('removes the participant and study AI summaries', async () => {
+    await transcriptionDelete(
+      request('owner', {
+        transcriptionId: 'tr-1',
+        studyId: 'study-1',
+      }),
+    )
+
+    // Once before deleting the transcriptions and once after.
+    expect(mockAnalyticsDelete).toHaveBeenCalledTimes(4)
+    expect(mockAnalyticsDelete).toHaveBeenCalledWith(
+      'answers/answer-1/analytics/transcriptionSummary__evaluator-1',
+    )
+    expect(mockAnalyticsDelete).toHaveBeenCalledWith(
+      'answers/answer-1/analytics/transcriptionSummary',
+    )
+  })
+
+  it('removes the AI summaries even when the analytics rebuild fails', async () => {
+    mockAnalyticsSet.mockRejectedValue(new Error('rebuild failed'))
+
+    await expect(
+      transcriptionDelete(
+        request('owner', { transcriptionId: 'tr-1', studyId: 'study-1' }),
+      ),
+    ).rejects.toBeDefined()
+    // Once before deleting the transcriptions and once after.
+    expect(mockAnalyticsDelete).toHaveBeenCalledTimes(4)
+  })
+
+  it('deletes nothing when the AI summaries cannot be removed first', async () => {
+    mockAnalyticsDelete.mockRejectedValue(new Error('summary delete failed'))
+
+    await expect(
+      transcriptionDelete(
+        request('owner', { transcriptionId: 'tr-1', studyId: 'study-1' }),
+      ),
+    ).rejects.toBeDefined()
+    expect(mockTranscriptionDelete).not.toHaveBeenCalled()
+  })
+
+  it('keeps the AI summaries when the transcription is not found', async () => {
+    mockTranscriptionGet.mockResolvedValue(snap(false, null, 'missing'))
+
+    await expect(
+      transcriptionDelete(
+        request('owner', { transcriptionId: 'missing', studyId: 'study-1' }),
+      ),
+    ).rejects.toMatchObject({ code: 'not-found' })
+    expect(mockAnalyticsDelete).not.toHaveBeenCalled()
+  })
+
   it('does not change transcriptionDocId when deleting a non-pointer run', async () => {
     answerState.taskAnswers['evaluator-1'].tasks['0'].transcriptionDocId =
       'tr-1'
@@ -342,6 +396,8 @@ describe('transcriptionDelete', () => {
 
     expect(mockTranscriptionDelete).toHaveBeenCalledWith('tr-old')
     expect(mockAnswerUpdate).not.toHaveBeenCalled()
+    // Summaries only use the current run, so they stay valid.
+    expect(mockAnalyticsDelete).not.toHaveBeenCalled()
     expect(mockAnalyticsSet).toHaveBeenCalled()
     expect(result).toEqual({
       id: 'tr-old',

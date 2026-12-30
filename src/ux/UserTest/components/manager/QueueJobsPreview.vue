@@ -343,6 +343,7 @@ const typeIcon = (type) => {
     facialSentiment: 'mdi-emoticon-outline',
     multimodalSentiment: 'mdi-chart-timeline-variant',
     textSentiment: 'mdi-message-text-outline',
+    transcriptionSummary: 'mdi-creation',
   }
   return icons[type] || 'mdi-progress-clock'
 }
@@ -353,12 +354,20 @@ const typeColor = (type) => {
     facialSentiment: 'deep-purple',
     multimodalSentiment: 'indigo',
     textSentiment: 'teal',
+    transcriptionSummary: 'indigo',
   }
   return colors[type] || 'primary'
 }
 
-const participantLabel = (job) =>
-  job.participant || job.userDocId || t('manager.queueJobs.unknownParticipant')
+const isStudySummary = (job) =>
+  job.type === 'transcriptionSummary' && !job.userDocId
+
+const participantLabel = (job) => {
+  if (job.participant || job.userDocId) return job.participant || job.userDocId
+  return isStudySummary(job)
+    ? t('manager.queueJobs.allParticipants')
+    : t('manager.queueJobs.unknownParticipant')
+}
 
 const formatUpdatedAt = (value) => {
   if (!value) return t('manager.queueJobs.notApplicable')
@@ -369,6 +378,9 @@ const taskLabel = (job) => {
   if (job.taskLabel) return job.taskLabel
   if (job.taskNumber) {
     return t('manager.queueJobs.taskFallback', { number: job.taskNumber })
+  }
+  if (job.type === 'transcriptionSummary') {
+    return t('manager.queueJobs.allTasks')
   }
   return t('manager.queueJobs.unknownTask')
 }

@@ -8,6 +8,7 @@ const mockTranscriptionGet = jest.fn()
 const mockTestsWhereGet = jest.fn()
 const mockAnalyticsGet = jest.fn()
 const mockAnalyticsSet = jest.fn()
+const mockAnalyticsDelete = jest.fn()
 const mockBatchDelete = jest.fn()
 const mockBatchCommit = jest.fn()
 
@@ -21,7 +22,7 @@ const mockDb = {
       return {
         get: mockAnalyticsGet,
         set: mockAnalyticsSet,
-        delete: jest.fn(),
+        delete: () => mockAnalyticsDelete(documentPath),
       }
     }
     throw new Error(`Unexpected doc path: ${documentPath}`)
@@ -165,6 +166,7 @@ describe('transcriptionDeleteByUser', () => {
     )
     mockAnalyticsGet.mockResolvedValue(snap(false, null))
     mockAnalyticsSet.mockResolvedValue(undefined)
+    mockAnalyticsDelete.mockResolvedValue(undefined)
     mockBatchCommit.mockResolvedValue(undefined)
     mockTranscriptionGet.mockResolvedValue(snap(false, null))
 
@@ -273,5 +275,68 @@ describe('transcriptionDeleteByUser', () => {
     expect(mockDb.batch).not.toHaveBeenCalled()
     expect(mockAnalyticsSet).toHaveBeenCalled()
     expect(result.deletedCount).toBe(0)
+  })
+
+  it('removes the participant and study AI summaries', async () => {
+    await transcriptionDeleteByUser(
+      request('owner', {
+        answersDocId: 'answer-1',
+        userDocId: 'evaluator-1',
+        studyId: 'study-1',
+      }),
+    )
+
+    // Once before deleting the transcriptions and once after.
+    expect(mockAnalyticsDelete).toHaveBeenCalledTimes(4)
+    expect(mockAnalyticsDelete).toHaveBeenCalledWith(
+      'answers/answer-1/analytics/transcriptionSummary__evaluator-1',
+    )
+    expect(mockAnalyticsDelete).toHaveBeenCalledWith(
+      'answers/answer-1/analytics/transcriptionSummary',
+    )
+  })
+
+  it('removes the AI summaries even when the analytics rebuild fails', async () => {
+    mockAnalyticsSet.mockRejectedValue(new Error('rebuild failed'))
+
+    await expect(
+      transcriptionDeleteByUser(
+        request('owner', {
+          answersDocId: 'answer-1',
+          userDocId: 'evaluator-1',
+          studyId: 'study-1',
+        }),
+      ),
+    ).rejects.toBeDefined()
+    // Once before deleting the transcriptions and once after.
+    expect(mockAnalyticsDelete).toHaveBeenCalledTimes(4)
+  })
+
+  it('deletes nothing when the AI summaries cannot be removed first', async () => {
+    mockAnalyticsDelete.mockRejectedValue(new Error('summary delete failed'))
+
+    await expect(
+      transcriptionDeleteByUser(
+        request('owner', {
+          answersDocId: 'answer-1',
+          userDocId: 'evaluator-1',
+          studyId: 'study-1',
+        }),
+      ),
+    ).rejects.toBeDefined()
+    expect(mockBatchDelete).not.toHaveBeenCalled()
+  })
+
+  it('keeps the AI summaries when the caller has no permission', async () => {
+    await expect(
+      transcriptionDeleteByUser(
+        request('stranger', {
+          answersDocId: 'answer-1',
+          userDocId: 'evaluator-1',
+          studyId: 'study-1',
+        }),
+      ),
+    ).rejects.toMatchObject({ code: 'permission-denied' })
+    expect(mockAnalyticsDelete).not.toHaveBeenCalled()
   })
 })

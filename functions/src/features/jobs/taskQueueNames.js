@@ -6,4 +6,5 @@ export const TASK_QUEUE_BY_TYPE = Object.freeze({
   facial: 'facialSentimentTaskWorker',
   text: 'textSentimentTaskWorker',
   multimodal: 'multimodalSentimentTaskWorker',
+  transcriptionSummary: 'transcriptionSummaryTaskWorker',
 })

@@ -21,6 +21,25 @@ export async function transcribeTask(payload) {
 }
 
 /**
+ * Queues an AI summary of the study's transcriptions, or of one participant's
+ * when userDocId is given. A pending request for the same scope is reused.
+ *
+ * @param {Object} payload
+ * @param {string} payload.answersDocId
+ * @param {string} [payload.studyId]
+ * @param {string} [payload.userDocId]
+ * @param {string} [payload.locale]
+ * @returns {Promise<{ status: 'queued'|'processing', jobId: string, jobDocId: string, reused: boolean }>}
+ */
+export async function requestTranscriptionSummary(payload) {
+  const response = await FirebaseFunctionsController.callHttpsCallableFunction(
+    'transcriptionSummaryTask',
+    payload,
+  )
+  return response?.data ?? response
+}
+
+/**
  * Delete a transcription document and rebuild answer-level analytics.
  *
  * @param {Object} payload

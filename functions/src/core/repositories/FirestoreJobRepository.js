@@ -12,6 +12,21 @@ export class FirestoreJobRepository extends FirestoreCollectionRepository {
   }
 
   /**
+   * Jobs of one type recorded for a study.
+   *
+   * @param {string} studyId
+   * @param {string} type
+   * @returns {Promise<Array<{ id: string } & object>>}
+   */
+  async listByStudyAndType(studyId, type) {
+    const snap = await this.collectionRef
+      .where('studyId', '==', studyId)
+      .where('type', '==', type)
+      .get()
+    return snap.docs.map((doc) => this.fromFirestore(doc.data(), doc.id))
+  }
+
+  /**
    * Moves a queued job to processing when it is still the current job.
    * Cancelled and finished jobs are left untouched.
    *
