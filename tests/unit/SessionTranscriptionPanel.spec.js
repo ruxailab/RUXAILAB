@@ -43,6 +43,9 @@ const i18n = createI18n({
         transcriptionNoAudioDescription:
           "The participant's audio was not captured or failed to upload, so there is nothing to transcribe.",
         transcriptionNoAudio: 'No audio',
+        testDetails: {
+          transcriptJump: 'Go to {time}',
+        },
       },
     },
   },

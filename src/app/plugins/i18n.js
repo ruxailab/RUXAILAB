@@ -1,23 +1,12 @@
 import { createI18n } from 'vue-i18n'
-
-function loadLocaleMessages() {
-  const locales = require.context('./locales', true, /\.json$/i)
-  const messages = {}
-  locales.keys().forEach((key) => {
-    const filename = key.split('/').pop() || ''
-    const match = filename.match(/^([A-Za-z0-9-_]+)\.json$/i)
-    if (!match) return
-    const locale = match[1]
-    if (locale) messages[locale] = locales(key)
-  })
-  return messages
-}
+import en from './locales/en.json'
+import es from './locales/es.json'
 
 const i18n = createI18n({
   legacy: false, // Use Composition API mode
   locale: process.env.VUE_APP_I18N_LOCALE || 'en',
   fallbackLocale: process.env.VUE_APP_I18N_FALLBACK_LOCALE || 'en',
-  messages: loadLocaleMessages(),
+  messages: { en, es },
 })
 
 export default i18n

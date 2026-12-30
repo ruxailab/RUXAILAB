@@ -43,7 +43,7 @@
             <tr>
               <td
                 align="center"
-                style="padding: 28px 30px; background-color: #222222"
+                style="padding: 28px 30px; background-color: #00213f"
               >
                 <img
                   src="https://raw.githubusercontent.com/ruxailab/RUXAILAB/develop/src/assets/logo_full_white.svg"
@@ -63,7 +63,6 @@
             <!-- Main content -->
             <tr>
               <td style="padding: 42px 45px 38px; color: #333333">
-                <!-- Title -->
                 <h1
                   style="
                     margin: 0 0 14px;
@@ -76,11 +75,10 @@
                   {{title}}
                 </h1>
 
-                <!-- Description -->
                 <p
                   style="
                     margin: 0 0 32px;
-                    font-size: 16px;
+                    font-size: 15px;
                     line-height: 1.6;
                     color: #555555;
                   "
@@ -88,7 +86,6 @@
                   {{description}}
                 </p>
 
-                <!-- Study information -->
                 <table
                   role="presentation"
                   width="100%"
@@ -98,7 +95,7 @@
                   style="
                     width: 100%;
                     margin: 0 0 28px;
-                    background-color: #f8f8f8;
+                    background-color: #f8f9fa;
                     border-radius: 8px;
                   "
                 >
@@ -144,7 +141,6 @@
                   </tr>
                 </table>
 
-                <!-- Organizer -->
                 <p
                   style="
                     margin: 0 0 28px;
@@ -157,7 +153,6 @@
                   <strong style="color: #333333">{{adminName}}</strong>
                 </p>
 
-                <!-- Personal message -->
                 <table
                   role="presentation"
                   width="100%"
@@ -169,9 +164,10 @@
                   <tr>
                     <td
                       style="
-                        padding: 18px 20px;
-                        background-color: #fafafa;
-                        border-left: 3px solid #4caf50;
+                        padding: 12px 16px;
+                        background-color: #f8f9fa;
+                        border-left: 3px solid #00213f;
+                        border-radius: 4px;
                       "
                     >
                       <p
@@ -180,9 +176,7 @@
                           font-size: 12px;
                           line-height: 1.4;
                           font-weight: 700;
-                          text-transform: uppercase;
-                          letter-spacing: 0.5px;
-                          color: #777777;
+                          color: #00213f;
                         "
                       >
                         A message from the organizer
@@ -202,7 +196,6 @@
                   </tr>
                 </table>
 
-                <!-- CTA -->
                 <table
                   role="presentation"
                   width="100%"
@@ -211,23 +204,72 @@
                   border="0"
                 >
                   <tr>
-                    <td align="center">
+                    <td align="center" style="padding-bottom: 24px">
                       <a
                         href="{{invitationLink}}"
                         style="
                           display: inline-block;
-                          padding: 14px 32px;
-                          background-color: #1976d2;
+                          padding: 14px 40px;
+                          background-color: #00213f;
                           color: #ffffff;
                           text-decoration: none;
                           border-radius: 6px;
-                          font-size: 15px;
+                          font-size: 16px;
                           font-weight: 700;
                           line-height: 1.2;
                         "
                       >
                         Access RUXAILAB
                       </a>
+                    </td>
+                  </tr>
+                </table>
+
+                <table
+                  role="presentation"
+                  width="100%"
+                  cellpadding="0"
+                  cellspacing="0"
+                  border="0"
+                  style="width: 100%; margin: 0 0 8px"
+                >
+                  <tr>
+                    <td
+                      style="
+                        padding: 12px 16px;
+                        background-color: #f8f9fa;
+                        border-left: 3px solid #00213f;
+                        border-radius: 4px;
+                      "
+                    >
+                      <p
+                        style="
+                          margin: 0 0 8px;
+                          font-size: 12px;
+                          line-height: 1.4;
+                          font-weight: 700;
+                          color: #00213f;
+                        "
+                      >
+                        Button not working? Copy and paste this link into your
+                        browser:
+                      </p>
+
+                      <p
+                        style="
+                          margin: 0;
+                          font-size: 13px;
+                          line-height: 1.5;
+                          color: #666666;
+                          word-break: break-all;
+                        "
+                      >
+                        <a
+                          href="{{invitationLink}}"
+                          style="color: #00213f; text-decoration: underline"
+                          >{{invitationLink}}</a
+                        >
+                      </p>
                     </td>
                   </tr>
                 </table>
@@ -256,9 +298,29 @@
                   <a
                     href="mailto:{{adminEmail}}"
                     style="color: #4caf50; text-decoration: none"
+                    >{{adminEmail}}</a
                   >
-                    {{adminEmail}}
-                  </a>
+                </p>
+
+                <p
+                  style="
+                    margin: 0 0 10px;
+                    font-size: 13px;
+                    line-height: 1.5;
+                    color: #666666;
+                  "
+                >
+                  <a
+                    href="https://ruxailab.com/privacy"
+                    style="color: #4caf50; text-decoration: none"
+                    >Privacy Policy</a
+                  >
+                  &bull;
+                  <a
+                    href="https://ruxailab.com/terms"
+                    style="color: #4caf50; text-decoration: none"
+                    >Terms of Service</a
+                  >
                 </p>
 
                 <p

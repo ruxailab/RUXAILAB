@@ -492,7 +492,7 @@
               <!-- NASA-TLX Form -->
               <div v-else-if="task?.taskType === 'nasa-tlx'">
                 <nasaTlxForm
-                  :nasa-tlx="nasaTlxAnswers"
+                  :nasa-tlx="nasaTlxAnswers || {}"
                   @update:nasa-tlx="onUpdateNasaTlx"
                   @slider-focus="
                     (event) => onStructuredSlider('nasa-tlx', 'focus', event)
@@ -754,7 +754,7 @@ const props = defineProps({
   taskAnswer: String,
   taskObservations: String,
   susAnswers: Array,
-  nasaTlxAnswers: Object,
+  nasaTlxAnswers: { type: Object, default: () => ({}) },
   tamAnswers: Object,
   sartAnswers: Object,
   testId: String,

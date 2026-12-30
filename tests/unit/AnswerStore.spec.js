@@ -113,23 +113,30 @@ describe('Answer store', () => {
       const error = new Error('save rejected')
       mockSaveTestAnswer.mockRejectedValueOnce(error)
       const commit = jest.fn()
-      await expect(
-        AnswerStore.actions.saveTestAnswer(
-          { commit, state: {}, rootState: {} },
-          {
-            data: {},
-            answersDocId: 'answer-1',
-            testType,
-            errorMessage: 'Save failed',
-          },
-        ),
-      ).rejects.toBe(error)
-      expect(commit).toHaveBeenLastCalledWith('setLoading', false)
-      expect(commit).toHaveBeenCalledWith('SET_TOAST', {
-        type: 'error',
-        message: 'Save failed',
-        show: true,
-      })
+      const consoleError = jest
+        .spyOn(console, 'error')
+        .mockImplementation(() => {})
+      try {
+        await expect(
+          AnswerStore.actions.saveTestAnswer(
+            { commit, state: {}, rootState: {} },
+            {
+              data: {},
+              answersDocId: 'answer-1',
+              testType,
+              errorMessage: 'Save failed',
+            },
+          ),
+        ).rejects.toBe(error)
+        expect(commit).toHaveBeenLastCalledWith('setLoading', false)
+        expect(commit).toHaveBeenCalledWith('SET_TOAST', {
+          type: 'error',
+          message: 'Save failed',
+          show: true,
+        })
+      } finally {
+        consoleError.mockRestore()
+      }
     },
   )
 })
@@ -199,5 +206,38 @@ describe('currentUserTestAnswer getter', () => {
       { postTestAnswerId: 1, answer: '' },
     ])
     expect(answer.postTestAnswer).not.toBe(postTest)
+  })
+})
+
+describe('Answer store completion override', () => {
+  it('updates the local task after an admin changes completion', () => {
+    const state = {
+      testAnswerDocument: {
+        taskAnswers: {
+          u1: {
+            tasks: {
+              0: { completed: true, attempted: true },
+            },
+          },
+        },
+      },
+    }
+
+    AnswerStore.mutations.SET_TASK_COMPLETION_OVERRIDE(state, {
+      userId: 'u1',
+      taskId: '0',
+      fields: {
+        completed: false,
+        attempted: true,
+        participantCompleted: true,
+        completedOverridden: true,
+      },
+    })
+
+    expect(state.testAnswerDocument.taskAnswers.u1.tasks[0]).toMatchObject({
+      completed: false,
+      participantCompleted: true,
+      completedOverridden: true,
+    })
   })
 })

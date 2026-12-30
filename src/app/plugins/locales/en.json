@@ -3592,6 +3592,16 @@
     "notCompleted": "Incomplete",
     "notStarted": "Not started",
     "couldNotFinish": "Could not finish",
+    "completionOverride": {
+      "changed": "Changed",
+      "changedByAdmin": "Changed by admin",
+      "participantMarked": "Participant marked: {status}",
+      "markCompleted": "Mark as completed",
+      "markCouldNotFinish": "Mark as could not finish",
+      "updateSuccess": "Task completion updated",
+      "updateError": "Could not update task completion",
+      "editHint": "Change completion status"
+    },
     "timeTaken": "Time Taken",
     "withinEstimate": "Within estimate",
     "overEstimate": "Over estimate",

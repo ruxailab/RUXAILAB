@@ -10,6 +10,10 @@ export default class TaskAnswer {
     taskTime,
     completed,
     attempted,
+    participantCompleted,
+    completedOverridden,
+    completedOverriddenAt,
+    completedOverriddenBy,
     tipPressCount,
     audioRecordURL,
     moderatorAudioURL,
@@ -42,6 +46,10 @@ export default class TaskAnswer {
     this.taskTime = taskTime ?? null
     this.completed = completed ?? null
     this.attempted = attempted ?? false
+    this.participantCompleted = participantCompleted ?? null
+    this.completedOverridden = completedOverridden ?? false
+    this.completedOverriddenAt = completedOverriddenAt ?? null
+    this.completedOverriddenBy = completedOverriddenBy ?? null
     this.tipPressCount = Number.isFinite(tipPressCount) ? tipPressCount : 0
     this.audioRecordURL = audioRecordURL ?? null
     this.moderatorAudioURL = moderatorAudioURL ?? null
@@ -108,6 +116,31 @@ export default class TaskAnswer {
     return task
   }
 
+  /**
+   * Keep an admin completion override when a participant save would otherwise
+   * replace the task with the original self-reported outcome.
+   *
+   * @param {TaskAnswer|object} local
+   * @param {TaskAnswer|object|null|undefined} server
+   * @returns {TaskAnswer}
+   */
+  static withPreservedAdminCompletionOverride(local, server) {
+    const task =
+      local instanceof TaskAnswer ? local : TaskAnswer.toModel(local || {})
+    if (!server) return task
+    const saved =
+      server instanceof TaskAnswer ? server : TaskAnswer.toModel(server)
+    if (saved.completedOverridden !== true) return task
+
+    task.completed = saved.completed
+    task.attempted = saved.attempted === true || task.attempted === true
+    task.participantCompleted = saved.participantCompleted ?? null
+    task.completedOverridden = true
+    task.completedOverriddenAt = saved.completedOverriddenAt ?? null
+    task.completedOverriddenBy = saved.completedOverriddenBy ?? null
+    return task
+  }
+
   toFirestore() {
     let nasaTlxData = null
     if (this.nasaTlxAnswers) {
@@ -162,6 +195,12 @@ export default class TaskAnswer {
     if (this.endedAt != null) payload.endedAt = this.endedAt
     if (this.participationMode != null) {
       payload.participationMode = this.participationMode
+    }
+    if (this.completedOverridden === true) {
+      payload.participantCompleted = this.participantCompleted === true
+      payload.completedOverridden = true
+      payload.completedOverriddenAt = this.completedOverriddenAt ?? null
+      payload.completedOverriddenBy = this.completedOverriddenBy ?? null
     }
     // Same for browser-tracking ingest: never clobber server values with null.
     if (this.browserTrackingURL != null) {

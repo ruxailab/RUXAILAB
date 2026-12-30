@@ -48,15 +48,22 @@
           class="session-summary d-none d-md-flex align-center ga-2 mx-4"
           data-testid="session-dialog-summary"
         >
-          <v-chip
-            size="small"
-            variant="flat"
+          <TaskCompletionEditor
             class="flex-shrink-0"
-            :color="taskSummary.statusColor || 'grey'"
-            :prepend-icon="statusIcon"
-          >
-            {{ taskSummary.statusLabel }}
-          </v-chip>
+            :completed="!!taskSummary.completed"
+            :attempted="!!taskSummary.attempted"
+            :overridden="!!taskSummary.completedOverridden"
+            :participant-completed="taskSummary.participantCompleted"
+            :status-label="taskSummary.statusLabel"
+            :status-color="taskSummary.statusColor || 'grey'"
+            :editable="
+              canEditTaskCompletion &&
+              (!!taskSummary.attempted || !!taskSummary.completed)
+            "
+            :saving="isSavingTaskCompletion(userId, taskId)"
+            variant="flat"
+            @change="onTaskCompletionChange"
+          />
 
           <v-chip
             size="small"
@@ -558,7 +565,9 @@
             <v-window-item v-if="hasMultimodalSentimentData" value="multimodal">
               <MultimodalSentimentPanel
                 :key="`multimodal-${resolvedTaskId}-${taskAnswer?.multimodalSentimentDocId || 'new'}`"
-                :multimodal-sentiment-doc-id="taskAnswer?.multimodalSentimentDocId"
+                :multimodal-sentiment-doc-id="
+                  taskAnswer?.multimodalSentimentDocId
+                "
                 :test-answer="testAnswer"
                 :selected-task="selectedTask"
                 :answers-doc-id="answersDocId"
@@ -702,6 +711,8 @@ import { useI18n } from 'vue-i18n'
 import { useManagedListeners } from '@/shared/composables/useManagedListeners'
 import AnswerController from '@/shared/controllers/AnswerController'
 import { showError, showSuccess } from '@/shared/utils/toast'
+import TaskCompletionEditor from '../UnmoderatedTestAnalytics/TaskCompletionEditor.vue'
+import { useTaskCompletionOverride } from '@/ux/UserTest/composables/useTaskCompletionOverride'
 import SessionTimeline from '../sessions/SessionTimeline.vue'
 import SessionAnnotationsList from '../sessions/SessionAnnotationsList.vue'
 import EyeTrackingStats from '../sessions/EyeTrackingStats.vue'
@@ -747,6 +758,16 @@ const emit = defineEmits(['update:modelValue', 'navigate'])
 const { t } = useI18n()
 const store = useStore()
 const currentUser = computed(() => store.getters.user)
+const { canEditTaskCompletion, updateTaskCompletion, isSavingTaskCompletion } =
+  useTaskCompletionOverride()
+
+const onTaskCompletionChange = async (completed) => {
+  await updateTaskCompletion({
+    userDocId: props.userId,
+    taskId: props.taskId,
+    completed,
+  })
+}
 
 const open = ref(props.modelValue)
 const rightTab = ref('eye')
@@ -843,7 +864,12 @@ async function loadBrowserSignals() {
 }
 
 watch(
-  () => [props.answersDocId, props.userId, props.selectedTask, props.taskAnswer],
+  () => [
+    props.answersDocId,
+    props.userId,
+    props.selectedTask,
+    props.taskAnswer,
+  ],
   loadBrowserSignals,
   { immediate: true },
 )
@@ -997,20 +1023,23 @@ const hasSentimentData = computed(
   () => Boolean(props.taskAnswer?.webcamRecordURL) || hasTaskAudio.value,
 )
 
-const hasMultimodalMedia = computed(
+const hasMultimodalWebcam = computed(
   () =>
     Boolean(props.taskAnswer?.webcamRecordURL) ||
-    Boolean(props.taskAnswer?.videoRecordURL) ||
-    Boolean(props.taskAnswer?.audioRecordURL) ||
-    Boolean(props.taskAnswer?.screenRecordURL) ||
-    Boolean(props.taskAnswer?.browserTrackingURL),
+    Boolean(props.taskAnswer?.videoRecordURL),
 )
 
-const hasMultimodalSentimentData = computed(
+const hasMultimodalAudio = computed(
   () =>
-    hasMultimodalMedia.value ||
-    Boolean(props.taskAnswer?.multimodalSentimentDocId),
+    Boolean(props.taskAnswer?.audioRecordURL) ||
+    Boolean(props.taskAnswer?.moderatorAudioURL),
 )
+
+const hasMultimodalMedia = computed(
+  () => hasMultimodalWebcam.value && hasMultimodalAudio.value,
+)
+
+const hasMultimodalSentimentData = computed(() => hasMultimodalMedia.value)
 
 const hasAudioFiles = computed(
   () =>
@@ -1159,12 +1188,6 @@ const goToTask = (offset) => {
   pendingStartTime = 0
   emit('navigate', nextIndex)
 }
-
-const statusIcon = computed(() => {
-  if (props.taskSummary?.completed) return 'mdi-check-circle'
-  if (props.taskSummary?.attempted) return 'mdi-alert-circle'
-  return 'mdi-circle-outline'
-})
 
 const displayTaskName = computed(() => {
   const nameFromAnswer = String(props.taskAnswer?.taskName || '').trim()

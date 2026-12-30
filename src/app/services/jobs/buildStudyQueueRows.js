@@ -22,11 +22,8 @@ const EXPECTED = [
     type: 'multimodalSentiment',
     when: (task) =>
       Boolean(
-        task?.webcamRecordURL ||
-          task?.videoRecordURL ||
-          task?.audioRecordURL ||
-          task?.screenRecordURL ||
-          task?.browserTrackingURL,
+        (task?.webcamRecordURL || task?.videoRecordURL) &&
+        (task?.audioRecordURL || task?.moderatorAudioURL),
       ),
   },
 ]
@@ -81,9 +78,7 @@ function toMillis(value) {
     return value.seconds * 1000 + Math.floor((value.nanoseconds || 0) / 1e6)
   }
   if (typeof value._seconds === 'number') {
-    return (
-      value._seconds * 1000 + Math.floor((value._nanoseconds || 0) / 1e6)
-    )
+    return value._seconds * 1000 + Math.floor((value._nanoseconds || 0) / 1e6)
   }
   if (typeof value === 'string') {
     const time = Date.parse(value)

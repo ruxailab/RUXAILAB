@@ -113,7 +113,6 @@ const getInvitationTexts = (membershipType, studyTitle) => {
 
 const sendInvitationEmail = async ({
   study,
-  user,
   guest,
   inviteLink,
   membershipType,
@@ -126,17 +125,14 @@ const sendInvitationEmail = async ({
 
   return emailController.send({
     to: guest.email,
-    subject: title,
-    attachments: [],
     template: 'invite',
+    studyId: study.id,
     data: {
       title,
       description,
       message: guest.inviteMessage,
       testTitle: study.testTitle,
       testDescription: study.testDescription,
-      adminEmail: study.testAdmin.email,
-      adminName: user.name || user.email,
       studyId: study.id,
       invitationLink: inviteLink,
     },
@@ -850,9 +846,8 @@ export default {
 
           const emailResult = await emailController.send({
             to: user.email,
-            subject: `New message about "${study?.testTitle || 'your study'}"`,
-            attachments: [],
             template: 'message',
+            studyId: study?.id,
             data: {
               title,
               message: content,

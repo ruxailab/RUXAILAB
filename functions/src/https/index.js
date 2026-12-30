@@ -1,5 +1,4 @@
 export * from './eyeTracking.js'
-export * from './email.js'
 export * from './logEvents.js'
 export * from './invite.js'
 export * from './studyMembership.js'

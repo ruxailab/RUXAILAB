@@ -5,6 +5,8 @@ import FormTestDescription from '@/shared/components/FormTestDescription.vue'
 import en from '@/app/plugins/locales/en.json'
 import es from '@/app/plugins/locales/es.json'
 
+const slot = { template: '<div><slot /></div>' }
+
 const mountForm = (locale) =>
   mount(FormTestDescription, {
     props: {
@@ -16,6 +18,12 @@ const mountForm = (locale) =>
         createStore({ mutations: { SET_LOCAL_CHANGES() {} } }),
       ],
       stubs: {
+        'v-form': slot,
+        'v-row': slot,
+        'v-col': slot,
+        'v-text-field': true,
+        'v-select': slot,
+        'v-icon': true,
         VTextarea: {
           props: ['errorMessages'],
           template:

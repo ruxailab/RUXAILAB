@@ -248,7 +248,6 @@ describe('AuthController', () => {
 
       expect(send).toHaveBeenCalledWith({
         to: 'test@example.com',
-        subject: 'Password Reset',
         template: 'passwordReset',
       })
     })
@@ -278,7 +277,6 @@ describe('AuthController', () => {
 
       expect(send).toHaveBeenCalledWith({
         to: 'test@example.com',
-        subject: 'Verify Your Email Address',
         template: 'emailVerification',
         data: { userName: 'Test' },
       })

@@ -5,9 +5,8 @@ export default class EmailController {
    *
    * @param {Object} payload - Email payload object
    * @param {string} payload.to - Recipient email address
-   * @param {string} payload.subject - Email subject
    * @param {string} payload.template - Email type (e.g., 'invitation')
-   * @param {Array} payload.attachments - Optional attachments
+   * @param {string} [payload.studyId] - Study id required by study emails
    * @param {Object} payload.data - Additional data for the email template
    *
    * @returns {Promise<{success: boolean, message: string}>} Result of email send operation

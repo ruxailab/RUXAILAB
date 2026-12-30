@@ -20,41 +20,47 @@ jest.mock('firebase/database', () => ({
   update: jest.fn(),
   remove: jest.fn(),
 }))
-jest.mock('@/shared/components/videoCall/composables/useLiveKitRoom', () => ({
-  useLiveKitRoom: () => ({
-    room: { value: null },
-    isConnecting: { value: false },
-    connectionError: { value: null },
-    callStarted: { value: false },
-    isObservator: { value: false },
-    isCameraEnabled: { value: true },
-    isMicrophoneEnabled: { value: true },
-    isSharingScreen: { value: false },
-    remoteParticipants: { value: [] },
-    screenShareFeeds: { value: [] },
-    localVideoElement: { value: null },
-    connect: mockConnect,
-    disconnect: jest.fn(),
-    toggleCamera: jest.fn(),
-    toggleMicrophone: jest.fn(),
-    toggleScreenShare: jest.fn(),
-    setRemoteVideoElement: jest.fn(),
-    setScreenShareVideoElement: jest.fn(),
-  }),
-}))
+jest.mock('@/shared/components/videoCall/composables/useLiveKitRoom', () => {
+  const { ref } = require('vue')
+  return {
+    useLiveKitRoom: () => ({
+      room: ref(null),
+      isConnecting: ref(false),
+      connectionError: ref(null),
+      callStarted: ref(false),
+      isObservator: ref(false),
+      isCameraEnabled: ref(true),
+      isMicrophoneEnabled: ref(true),
+      isSharingScreen: ref(false),
+      remoteParticipants: ref([]),
+      screenShareFeeds: ref([]),
+      localVideoElement: ref(null),
+      connect: mockConnect,
+      disconnect: jest.fn(),
+      toggleCamera: jest.fn(),
+      toggleMicrophone: jest.fn(),
+      toggleScreenShare: jest.fn(),
+      setRemoteVideoElement: jest.fn(),
+      setScreenShareVideoElement: jest.fn(),
+    }),
+  }
+})
 jest.mock(
   '@/shared/components/videoCall/composables/useVideoCallBoard',
-  () => ({
-    useVideoCallBoard: () => ({
-      tiles: { value: [] },
-      focusedTile: { value: null },
-      otherTiles: { value: [] },
-      isFocusMode: { value: false },
-      showWaitingMessage: { value: false },
-      tileCols: { value: 12 },
-      participantsList: { value: [] },
-    }),
-  }),
+  () => {
+    const { ref } = require('vue')
+    return {
+      useVideoCallBoard: () => ({
+        tiles: ref([]),
+        focusedTile: ref(null),
+        otherTiles: ref([]),
+        isFocusMode: ref(false),
+        showWaitingMessage: ref(false),
+        tileCols: ref(12),
+        participantsList: ref([]),
+      }),
+    }
+  },
 )
 
 const VideoCallLiveKit =
