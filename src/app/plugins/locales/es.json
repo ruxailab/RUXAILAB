@@ -2110,7 +2110,8 @@
       "privacyItem1": "Informe claramente a los participantes sobre la recopilación de datos",
       "privacyItem2": "Obtenga el consentimiento adecuado antes de iniciar el estudio",
       "privacyItem3": "Siga las regulaciones de protección de datos (GDPR, etc.)",
-      "privacyItem4": "Almacenamiento y manejo seguro de datos grabados"
+      "privacyItem4": "Almacenamiento y manejo seguro de datos grabados",
+      "privacyItemAiSummary": "Informe a los participantes de que los resúmenes con IA envían la transcripción de lo que dicen a un servicio externo de IA"
     },
     "preview": {
       "taskSummary": "Resumen de la Tarea",
@@ -2277,7 +2278,6 @@
       "declinedMessage2": "Si confirmas esta acción, el estudio se terminará inmediatamente ya que tu participación requiere consentimiento explícito para proceder. Tus datos no serán recopilados ni almacenados.",
       "declinedConfirm": "¿Estás seguro de que quieres finalizar el estudio sin participar?",
       "goBack": "Volver",
-      "aiNotice": "La transcripción de lo que digas, que puede incluir tu nombre, puede enviarse a un servicio externo de IA para generar un resumen de este estudio.",
       "endTest": "Sí, finalizar estudio"
     },
     "PreTestStep": {

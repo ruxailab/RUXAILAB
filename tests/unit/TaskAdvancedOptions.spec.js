@@ -3,6 +3,9 @@ import { createI18n } from 'vue-i18n'
 import TaskAdvancedOptions from '@/ux/UserTest/components/task-steps/TaskAdvancedOptions.vue'
 import en from '@/app/plugins/locales/en.json'
 
+const mockStore = { getters: {} }
+jest.mock('vuex', () => ({ useStore: () => mockStore }))
+
 const i18n = createI18n({
   legacy: false,
   locale: 'en',
@@ -37,13 +40,17 @@ const mountOptions = (task = {}) =>
       plugins: [i18n],
       stubs: {
         TaskOptionToggleCard: optionCardStub,
-        'v-alert': true,
+        'v-alert': { template: '<div><slot /></div>' },
         'v-alert-title': true,
       },
     },
   })
 
 const lastPayload = (wrapper) => wrapper.emitted('update:modelValue').at(-1)[0]
+
+beforeEach(() => {
+  mockStore.getters = { test: { subType: 'USER_UNMODERATED' } }
+})
 
 describe('TaskAdvancedOptions', () => {
   it('renders the four always-available options', () => {
@@ -80,5 +87,20 @@ describe('TaskAdvancedOptions', () => {
     const task = lastPayload(wrapper)
     expect(task.hasScreenRecord).toBe(false)
     expect(task.hasEye).toBe(false)
+  })
+
+  it.each([
+    ['USER_UNMODERATED', { hasAudioRecord: true }, true],
+    ['USER_MODERATED', { hasAudioRecord: true }, false],
+    ['USER_UNMODERATED', { hasCamRecord: true }, false],
+  ])('mentions AI summaries for %s with %j: %s', (subType, task, shown) => {
+    mockStore.getters.test.subType = subType
+
+    const text = mountOptions(task).text()
+
+    expect(text).toContain(en.CreateTask.advanced.privacyItem1)
+    expect(text.includes(en.CreateTask.advanced.privacyItemAiSummary)).toBe(
+      shown,
+    )
   })
 })

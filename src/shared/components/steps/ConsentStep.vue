@@ -3,9 +3,6 @@
     <template #content>
       <div class="test-content pa-md-4 rounded-xl">
         <div v-safe-html="consentText" class="rich-text mb-6 pa-md-4" />
-        <v-alert v-if="showAiNotice" type="info" variant="tonal" class="ai-notice mb-6">
-          {{ $t('UserTestView.ConsentStep.aiNotice') }}
-        </v-alert>
         <v-row justify="center">
           <v-col cols="12" md="6">
             <v-text-field
@@ -71,8 +68,7 @@ const props = defineProps({
   testTitle: String,
   consentText: String,
   fullNameModel: String,
-  consentCompletedModel: Boolean,
-  showAiNotice: Boolean
+  consentCompletedModel: Boolean
 });
 const emit = defineEmits(['update:fullNameModel', 'update:consentCompletedModel', 'continue', 'declineConsent']);
 

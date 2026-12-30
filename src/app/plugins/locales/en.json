@@ -2167,7 +2167,8 @@
       "privacyItem1": "Clearly inform participants about data collection",
       "privacyItem2": "Obtain proper consent before starting the study",
       "privacyItem3": "Follow data protection regulations (GDPR, etc.)",
-      "privacyItem4": "Secure storage and handling of recorded data"
+      "privacyItem4": "Secure storage and handling of recorded data",
+      "privacyItemAiSummary": "Tell participants that AI summaries send their transcribed speech to an external AI service"
     },
     "preview": {
       "taskSummary": "Task Summary",
@@ -2334,7 +2335,6 @@
       "declinedMessage2": "If you confirm this action, the study will be terminated immediately as your participation requires explicit consent to proceed. Your data will not be collected or stored.",
       "declinedConfirm": "Are you sure you want to end the study without participating?",
       "goBack": "Go Back",
-      "aiNotice": "Your transcribed speech, which may include your name, may be sent to an external AI service to generate a summary of this study.",
       "endTest": "Yes, End Study"
     },
     "PreTestStep": {

@@ -77,6 +77,9 @@
           <li>{{ $t('CreateTask.advanced.privacyItem2') }}</li>
           <li>{{ $t('CreateTask.advanced.privacyItem3') }}</li>
           <li>{{ $t('CreateTask.advanced.privacyItem4') }}</li>
+          <li v-if="canSummarizeAudio">
+            {{ $t('CreateTask.advanced.privacyItemAiSummary') }}
+          </li>
         </ul>
       </div>
     </v-alert>
@@ -85,6 +88,8 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue'
+import { useStore } from 'vuex'
+import { USER_STUDY_SUBTYPES } from '@/shared/constants/methodDefinitions'
 import TaskOptionToggleCard from './TaskOptionToggleCard.vue'
 
 const props = defineProps({
@@ -108,7 +113,15 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue', 'validate'])
 
+const store = useStore()
+
 const localTask = ref({ ...props.modelValue })
+
+const canSummarizeAudio = computed(
+  () =>
+    localTask.value.hasAudioRecord &&
+    store.getters.test?.subType === USER_STUDY_SUBTYPES.UNMODERATED,
+)
 
 const browserSignalCaptureEnabled =
   process.env.VUE_APP_BROWSER_SIGNAL_CAPTURE_ENABLED === 'true'
